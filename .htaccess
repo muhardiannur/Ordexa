@@ -1,0 +1,4 @@
+# Folder proyek berada di dalam htdocs: tutup SEMUA akses web ke sini (.env, log, database,
+# vendor, kode sumber). Hanya folder public/ yang dibuka lagi oleh public/.htaccess.
+# Di server production, arahkan DocumentRoot ke public/; file ini tetap sebagai lapisan kedua.
+Require all denied

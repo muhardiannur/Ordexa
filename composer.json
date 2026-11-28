@@ -8,7 +8,8 @@
     "require": {
         "php": "^8.2",
         "laravel/framework": "^12.0",
-        "laravel/tinker": "^2.10.1"
+        "laravel/tinker": "^2.10.1",
+        "simplesoftwareio/simple-qrcode": "^4.2"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
@@ -35,7 +36,7 @@
         "setup": [
             "composer install",
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
-            "@php artisan key:generate",
+            "@php -r \"preg_match('/^APP_KEY=base64:/m', file_get_contents('.env')) || passthru(escapeshellarg(PHP_BINARY).' artisan key:generate');\"",
             "@php artisan migrate --force",
             "npm install",
             "npm run build"

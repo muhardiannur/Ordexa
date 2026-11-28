@@ -115,4 +115,21 @@ return [
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Markdown Mail
+    |--------------------------------------------------------------------------
+    |
+    | Semua email Ordexa memakai satu tema berwarna token Figma
+    | (docs/struktur-kode.md 10.2 aturan 12).
+    |
+    */
+
+    'markdown' => [
+        'theme' => 'ordexa',
+        'paths' => [
+            resource_path('views/vendor/mail'),
+        ],
+    ],
+
 ];

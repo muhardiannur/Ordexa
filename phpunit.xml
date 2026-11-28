@@ -19,6 +19,14 @@
     </source>
     <php>
         <env name="APP_ENV" value="testing"/>
+        <!-- Test tidak pernah memanggil Midtrans atau Pawoon asli, dan tidak memakai kunci dari .env. -->
+        <env name="MIDTRANS_FAKE" value="true" force="true"/>
+        <env name="MIDTRANS_SERVER_KEY" value="test-server-key" force="true"/>
+        <env name="MIDTRANS_CLIENT_KEY" value="test-client-key" force="true"/>
+        <env name="MIDTRANS_IS_PRODUCTION" value="false" force="true"/>
+        <env name="PAWOON_FAKE" value="true" force="true"/>
+        <env name="APP_TIMEZONE" value="Asia/Jakarta"/>
+        <env name="APP_LOCALE" value="id"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
