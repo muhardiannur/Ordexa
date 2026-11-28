@@ -1,0 +1,316 @@
+<?php
+
+namespace App\Http\Controllers\Owner;
+
+use App\Enums\PaymentStatus;
+use App\Enums\PaymentType;
+use App\Enums\PlanStatus;
+use App\Http\Controllers\Controller;
+use App\Models\Menu;
+use App\Models\Payment;
+use App\Models\Subscription;
+use App\Models\SubscriptionPlan;
+use App\Models\Table;
+use App\Models\Tenant;
+use App\Services\Billing\SubscriptionBilling;
+use App\Services\Midtrans\MidtransException;
+use App\Services\Report\InvoicePdf;
+use App\Support\Format;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
+
+/** T-13 Langganan & Tagihan. Seluruh query sudah dibatasi ke tenant aktif oleh global scope. */
+class SubscriptionController extends Controller
+{
+    /** Kuota dianggap hampir penuh mulai persentase ini. TBD: KT-93. */
+    private const AMBANG_KUOTA = 0.8;
+
+    public function __construct(private readonly SubscriptionBilling $billing) {}
+
+    public function index(Request $request): View
+    {
+        /** @var Tenant $tenant */
+        $tenant = $request->attributes->get('tenant');
+        $langganan = Subscription::terkini();
+
+        if ($langganan === null) {
+            // Tidak terjadi lewat alur normal: tenant aktif selalu punya langganan.
+            return view('placeholder', ['title' => 'Langganan & Tagihan']);
+        }
+
+        $pemakaian = $this->pemakaian();
+
+        return view('owner.subscription', [
+            'businessName' => $tenant->nama_usaha,
+            'subscription' => [
+                'status' => $langganan->status->value,
+                'nama_paket' => $langganan->paket->nama_paket,
+                'harga' => $langganan->paket->harga,
+                'tanggal_berakhir' => $langganan->tanggal_berakhir,
+                'sisa_hari' => max(0, (int) today()->diffInDays($langganan->tanggal_berakhir, false)),
+                // TBD: KT-11 durasi masa tenggang belum diputuskan.
+                'akhir_tenggang' => null,
+            ],
+            'usage' => [
+                ['label' => 'Menu aktif', 'used' => $pemakaian['menu'], 'max' => $langganan->paket->maksMenu(), 'unit' => 'menu'],
+                ['label' => 'Meja aktif', 'used' => $pemakaian['meja'], 'max' => $langganan->paket->maksMeja(), 'unit' => 'meja'],
+            ],
+            'usageNote' => $this->catatanKuota($langganan->paket, $pemakaian) ?? $this->catatanGantiPaket($langganan),
+            'invoices' => $this->tagihan($request),
+            'plans' => $this->pilihanPaket($langganan->paket, $pemakaian),
+            'payment' => $this->pembayaranBerjalan($request, $tenant),
+            'success' => $this->berhasil($request),
+        ]);
+    }
+
+    /** Perpanjang, Ubah Paket, dan Coba Lagi: hanya QRIS. */
+    public function payWithQris(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'aksi' => ['required', Rule::in(['perpanjang', 'ganti'])],
+            'id_paket' => ['required_if:aksi,ganti', 'nullable', 'integer'],
+        ], ['id_paket.required_if' => 'Pilih paket yang berbeda dari paket saat ini.']);
+
+        /** @var Tenant $tenant */
+        $tenant = $request->attributes->get('tenant');
+        $sekarang = Subscription::terkini()?->paket;
+        abort_if($sekarang === null, 404);
+
+        $paket = $data['aksi'] === 'perpanjang' ? $sekarang : $this->paketBaru((int) $data['id_paket'], $sekarang);
+
+        try {
+            $payment = $this->billing->startPayment($tenant, $paket);
+        } catch (MidtransException $e) {
+            report($e);
+
+            // teks sendiri: tidak ada di Figma
+            return redirect()->route('subscription.index')
+                ->withErrors(['payment' => 'Layanan pembayaran sedang tidak bisa dihubungi. Coba lagi beberapa saat.']);
+        }
+
+        return redirect()->route('subscription.index')
+            ->with('bayar', $payment->getKey())
+            ->with('aksi', $data['aksi']);
+    }
+
+    /** Unduh bukti pembayaran (toast "Bukti diunduh" ditampilkan di sisi tampilan). */
+    public function receipt(Request $request, int $payment, InvoicePdf $pdf): Response
+    {
+        // Pembayaran tenant lain tidak ditemukan karena global scope.
+        $bayar = $this->lunas()->findOrFail($payment);
+        $langganan = $bayar->langganan;
+
+        // teks sendiri: tidak ada di Figma (isi berkas bukti)
+        $isi = $pdf->buat('Bukti Pembayaran Langganan', [
+            'Kode referensi' => $bayar->referensi_gateway,
+            'Nama usaha' => $request->attributes->get('tenant')->nama_usaha,
+            'Paket' => $langganan->paket->nama_paket,
+            'Periode' => Format::periode($langganan->tanggal_mulai, $langganan->tanggal_berakhir),
+            'Nominal' => Format::rupiah($bayar->jumlah),
+            'Metode' => $bayar->metode->label(),
+            'Dibayar pada' => Format::tanggal($bayar->waktu_bayar).', '.Format::jam($bayar->waktu_bayar),
+            'Status' => 'Lunas',
+        ], 'Dokumen ini dibuat otomatis oleh Ordexa dan sah tanpa tanda tangan.');
+
+        return response($isi, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="bukti-'.$bayar->referensi_gateway.'.pdf"',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    /** Pembayaran langganan yang lunas milik tenant aktif. */
+    private function lunas(): Builder
+    {
+        return Payment::query()->with('langganan.paket')
+            ->where('jenis_pembayaran', PaymentType::Langganan)
+            ->where('status_pembayaran', PaymentStatus::Dibayar);
+    }
+
+    private function tagihan(Request $request)
+    {
+        // TBD: KT-94 riwayat hanya memuat pembayaran yang lunas.
+        return $this->lunas()
+            ->orderByDesc('waktu_bayar')->orderByDesc('id_pembayaran')
+            ->paginate(5)
+            // "lunas" tidak ikut, supaya dialog berhasil tidak muncul lagi saat pindah halaman.
+            ->appends($request->except(['page', 'lunas']))
+            ->through(fn (Payment $bayar): array => [
+                'tanggal_bayar' => $bayar->waktu_bayar,
+                'periode_mulai' => $bayar->langganan->tanggal_mulai,
+                'periode_selesai' => $bayar->langganan->tanggal_berakhir,
+                'nama_paket' => $bayar->langganan->paket->nama_paket,
+                'nominal' => $bayar->jumlah,
+                'metode' => $bayar->metode->label(),
+                'status_label' => 'Lunas',
+                'status_color' => $bayar->status_pembayaran->color(),
+                'unduh_url' => route('subscription.receipt', ['payment' => $bayar->getKey()], absolute: false),
+            ]);
+    }
+
+    /** @return array{menu: int, meja: int} */
+    private function pemakaian(): array
+    {
+        // TBD: KT-93 menu bertanda habis tetap memakai kuota.
+        return ['menu' => Menu::query()->count(), 'meja' => Table::query()->count()];
+    }
+
+    /**
+     * Teks kuota meja mengikuti frame T-13; varian menu dan tanpa paket lebih tinggi: teks sendiri.
+     *
+     * @param  array{menu: int, meja: int}  $pemakaian
+     */
+    private function catatanKuota(SubscriptionPlan $sekarang, array $pemakaian): ?string
+    {
+        foreach (['meja' => $sekarang->maksMeja(), 'menu' => $sekarang->maksMenu()] as $unit => $maks) {
+            if ($maks === null || $pemakaian[$unit] < $maks * self::AMBANG_KUOTA) {
+                continue;
+            }
+
+            $batas = fn (SubscriptionPlan $paket): ?int => $unit === 'meja' ? $paket->maksMeja() : $paket->maksMenu();
+            $lebih = SubscriptionPlan::query()->aktif()->orderBy('harga')->get()
+                ->first(fn (SubscriptionPlan $paket) => $batas($paket) === null || $batas($paket) > $maks);
+
+            if ($lebih === null) {
+                return "Kuota {$unit} hampir penuh.";
+            }
+
+            $daya = $batas($lebih) === null ? "{$unit} tanpa batas" : 'hingga '.Format::angka($batas($lebih))." {$unit}";
+
+            return "Kuota {$unit} hampir penuh. Paket {$lebih->nama_paket} mendukung {$daya}.";
+        }
+
+        return null;
+    }
+
+    /** Periode yang berasal dari ganti paket (frame "T-13 (paket Pro)"). TBD: KT-93. */
+    private function catatanGantiPaket(Subscription $langganan): ?string
+    {
+        $terakhir = $this->lunas()->orderByDesc('waktu_bayar')->orderByDesc('id_pembayaran')->limit(2)->get();
+
+        if ($terakhir->count() < 2 || $terakhir[1]->langganan->id_paket === $terakhir[0]->langganan->id_paket
+            || $terakhir[0]->id_pesanan_atau_langganan !== $langganan->getKey()) {
+            return null;
+        }
+
+        return "Semua batas paket {$langganan->paket->nama_paket} berlaku sampai ".Format::tanggal($langganan->tanggal_berakhir).'.';
+    }
+
+    /**
+     * Paket Aktif, ditambah paket saat ini walaupun sudah Nonaktif.
+     *
+     * @param  array{menu: int, meja: int}  $pemakaian
+     * @return list<array<string, mixed>>
+     */
+    private function pilihanPaket(SubscriptionPlan $sekarang, array $pemakaian): array
+    {
+        return SubscriptionPlan::query()
+            ->where(fn (Builder $q) => $q->where('status_paket', PlanStatus::Aktif)->orWhere('id_paket', $sekarang->id_paket))
+            ->orderBy('harga')->orderBy('id_paket')->get()
+            ->map(fn (SubscriptionPlan $paket): array => [
+                'id_paket' => $paket->id_paket,
+                'nama_paket' => $paket->nama_paket,
+                'harga' => $paket->harga,
+                'ringkasan' => $paket->ringkasan('integrasi POS Pawoon'),
+                'saat_ini' => $paket->id_paket === $sekarang->id_paket,
+                'alasan_nonaktif' => $paket->id_paket === $sekarang->id_paket ? null : $this->alasanTolak($paket, $pemakaian),
+            ])->all();
+    }
+
+    /**
+     * TBD: KT-09 pindah ke paket yang batasnya di bawah pemakaian saat ini ditolak.
+     * Teks meja mengikuti frame "T-13 · Ubah Paket"; varian menu: teks sendiri.
+     */
+    private function alasanTolak(SubscriptionPlan $paket, array $pemakaian): ?string
+    {
+        return Collection::make(['meja' => [$paket->maksMeja(), 'meja aktif'], 'menu' => [$paket->maksMenu(), 'menu']])
+            ->filter(fn (array $batas, string $unit) => $batas[0] !== null && $pemakaian[$unit] > $batas[0])
+            ->map(fn (array $batas, string $unit) => 'Tidak bisa dipilih: ada '.Format::angka($pemakaian[$unit])." {$batas[1]}, {$paket->nama_paket} maks. ".Format::angka($batas[0])." {$unit}.")
+            ->first();
+    }
+
+    private function paketBaru(int $id, SubscriptionPlan $sekarang): SubscriptionPlan
+    {
+        $paket = SubscriptionPlan::query()->aktif()->find($id);
+
+        // teks sendiri: tidak ada di Figma
+        $galat = match (true) {
+            $id === $sekarang->id_paket => 'Pilih paket yang berbeda dari paket saat ini.',
+            $paket === null => 'Paket ini sudah tidak tersedia. Pilih paket lain.',
+            default => $this->alasanTolak($paket, $this->pemakaian()),
+        };
+
+        if ($galat !== null) {
+            throw ValidationException::withMessages(['id_paket' => $galat]);
+        }
+
+        return $paket;
+    }
+
+    /** Modal QRIS, sekali sesudah tombol bayar. */
+    private function pembayaranBerjalan(Request $request, Tenant $tenant): ?array
+    {
+        $payment = ($id = $request->session()->get('bayar')) ? Payment::query()->find($id) : null;
+
+        if ($payment === null) {
+            return null;
+        }
+
+        $data = $this->billing->checkoutData($tenant, $payment);
+        $aksi = $request->session()->get('aksi') === 'ganti' ? 'ganti' : 'perpanjang';
+
+        return $data + [
+            'judul' => ($aksi === 'ganti' ? 'Ganti ke ' : 'Perpanjang ').$data['nama_paket'],
+            'aksi' => $aksi,
+            'success_url' => route('subscription.index', ['lunas' => $payment->getKey()], absolute: false),
+        ];
+    }
+
+    /** Dialog berhasil (?lunas=), hanya untuk pembayaran lunas milik tenant ini yang masih baru. */
+    private function berhasil(Request $request): ?array
+    {
+        $bayar = $request->filled('lunas')
+            ? $this->lunas()->where('updated_at', '>=', now()->subHour())->find($request->integer('lunas'))
+            : null;
+
+        if ($bayar === null) {
+            return null;
+        }
+
+        $langganan = $bayar->langganan;
+        $paket = $langganan->paket;
+        $sebelumnya = $this->lunas()
+            ->whereKeyNot($bayar->getKey())->where('waktu_bayar', '<=', $bayar->waktu_bayar)
+            ->orderByDesc('waktu_bayar')->orderByDesc('id_pembayaran')->first()?->langganan->paket;
+        $ganti = $sebelumnya !== null && $sebelumnya->id_paket !== $paket->id_paket;
+
+        return [
+            'judul' => $ganti ? "Paket {$paket->nama_paket} sudah aktif" : 'Langganan diperpanjang',
+            'keterangan' => $ganti
+                ? $this->perubahanBatas($sebelumnya, $paket)
+                : "Paket {$paket->nama_paket} aktif sampai ".Format::tanggal($langganan->tanggal_berakhir).'.',
+            'nama_paket' => $paket->nama_paket,
+            'periode_mulai' => $langganan->tanggal_mulai,
+            'periode_selesai' => $langganan->tanggal_berakhir,
+            'nominal' => $bayar->jumlah,
+            'dibayar_pada' => $bayar->waktu_bayar,
+        ];
+    }
+
+    /** Kalimat kenaikan ke Pro mengikuti frame Figma; arah turun dan batas lain: teks sendiri. */
+    private function perubahanBatas(SubscriptionPlan $lama, SubscriptionPlan $baru): string
+    {
+        $meja = $baru->maksMeja();
+        $arah = $meja === null || ($lama->maksMeja() !== null && $meja > $lama->maksMeja()) ? 'naik' : 'turun';
+        $kalimatMeja = $meja === null ? 'Meja kini tanpa batas' : "Batas meja {$arah} menjadi ".Format::angka($meja);
+        $kalimatMenu = $baru->maksMenu() === null ? 'menu tanpa batas' : 'menu maksimal '.Format::angka($baru->maksMenu());
+
+        return "{$kalimatMeja} dan {$kalimatMenu}.";
+    }
+}

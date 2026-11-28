@@ -1,0 +1,14 @@
+{
+    "status_code": "201",
+    "status_message": "midtrans payment notification",
+    "transaction_id": "00000000-0000-4000-8000-000000000001",
+    "order_id": "LGN-0001-1",
+    "merchant_id": "G000000000",
+    "gross_amount": "149000.00",
+    "currency": "IDR",
+    "payment_type": "qris",
+    "transaction_status": "pending",
+    "fraud_status": "accept",
+    "transaction_time": "2026-11-27 10:00:00",
+    "signature_key": ""
+}
