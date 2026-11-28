@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\TenantStatus;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\DB;
+
+/** tenant: usaha F&B. status dan nomor pesanan sengaja tidak mass assignable. */
+class Tenant extends Model
+{
+    protected $table = 'tenants';
+
+    protected $primaryKey = 'id_tenant';
+
+    protected $fillable = [
+        'nama_usaha',
+        'slug',
+        'logo',
+        'alamat',
+        'jam_operasional',
+        'catatan',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'jam_operasional' => 'array',
+            'status' => TenantStatus::class,
+            'nomor_pesanan_terakhir' => 'integer',
+        ];
+    }
+
+    use HasFactory;
+
+    /**
+     * Kode pesanan berikutnya, berurutan per tenant (ODX-0001). Baris tenant dikunci
+     * supaya dua checkout bersamaan tidak mendapat nomor yang sama.
+     */
+    public function kodePesananBerikutnya(): string
+    {
+        $nomor = DB::transaction(function (): int {
+            $tenant = static::query()->lockForUpdate()->findOrFail($this->getKey());
+            $tenant->forceFill(['nomor_pesanan_terakhir' => $tenant->nomor_pesanan_terakhir + 1])->save();
+
+            return $tenant->nomor_pesanan_terakhir;
+        });
+        $this->setAttribute('nomor_pesanan_terakhir', $nomor)->syncOriginalAttribute('nomor_pesanan_terakhir');
+
+        return 'ODX-'.str_pad((string) $nomor, 4, '0', STR_PAD_LEFT);
+    }
+
+    public function paket(): BelongsTo
+    {
+        return $this->belongsTo(SubscriptionPlan::class, 'id_paket', 'id_paket');
+    }
+
+    public function pengguna(): HasMany
+    {
+        return $this->hasMany(User::class, 'id_tenant', 'id_tenant');
+    }
+
+    public function langganan(): HasMany
+    {
+        return $this->hasMany(Subscription::class, 'id_tenant', 'id_tenant');
+    }
+
+    public function menu(): HasMany
+    {
+        return $this->hasMany(Menu::class, 'id_tenant', 'id_tenant');
+    }
+
+    public function meja(): HasMany
+    {
+        return $this->hasMany(Table::class, 'id_tenant', 'id_tenant');
+    }
+
+    public function pesanan(): HasMany
+    {
+        return $this->hasMany(Order::class, 'id_tenant', 'id_tenant');
+    }
+
+    public function integrasiPos(): HasOne
+    {
+        return $this->hasOne(PosIntegration::class, 'id_tenant', 'id_tenant');
+    }
+}
