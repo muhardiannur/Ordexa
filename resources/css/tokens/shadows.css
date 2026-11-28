@@ -1,0 +1,11 @@
+/* DS/03 Bayangan (effect style Bayangan/*). Shadow bawaan Tailwind direset. */
+@theme {
+    --shadow-*: initial;
+
+    --shadow-xs: 0 1px 2px 0 #1c19170a;
+    --shadow-sm: 0 1px 3px 0 #1c19170f;
+    --shadow-md: 0 4px 12px 0 #1c191714;
+    --shadow-lg: 0 8px 24px 0 #1c19171a;
+    --shadow-xl: 0 16px 40px 0 #1c191724;
+    --shadow-focus: 0 0 0 3px #d4450c66;
+}

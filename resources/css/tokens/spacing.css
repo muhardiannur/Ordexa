@@ -1,0 +1,73 @@
+/*
+ * DS/03 Spacing & Layout. Base 4px (p-5 = 20px).
+ * Nama token layout = code syntax Figma (--layout-*), dipetakan ke --spacing-* supaya
+ * menjadi class: w-sidebar-width, h-topbar-height, max-w-customer-max-width, w-modal-width.
+ */
+:root {
+    --layout-sidebar-width: 248px;
+    --layout-sidebar-item-width: 216px;
+    --layout-topbar-height: 64px;
+    --layout-navbar-height: 72px;
+    --layout-page-padding: 32px;
+    --layout-page-padding-customer: 20px;
+    --layout-card-padding: 20px;
+    --layout-grid-gap: 16px;
+    --layout-section-gap: 24px;
+    --layout-max-content-width: 1200px;
+    --layout-content-width: 1128px;
+    --layout-customer-width: 390px;
+    --layout-customer-max-width: 480px;
+    --layout-app-bar-height: 56px;
+    --layout-bottom-bar-height: 96px;
+    --layout-auth-panel-width: 560px;
+    --layout-modal-width: 440px;
+    --layout-modal-width-destructive: 480px;
+    --layout-modal-width-md: 600px;
+    --layout-modal-width-lg: 720px;
+    --layout-drawer-width: 640px;
+    --layout-side-panel-width: 560px;
+    --layout-notification-panel-width: 376px;
+    --layout-toast-width: 360px;
+    --layout-toast-width-customer: 350px;
+}
+
+@theme {
+    --spacing: 4px;
+    /* Layar lebih lebar dari frame Customer (480px = 30rem): garis tepi frame tampil. */
+    --breakpoint-frame: 30.0625rem;
+    /* 400px: logo lengkap di navbar publik mulai muat. */
+    --breakpoint-xs: 25rem;
+}
+
+/* Kotak QR: paling lebar 290px, dan tidak lebih tinggi dari layar pendek (ponsel lanskap). */
+@utility max-w-qr-fit {
+    max-width: min(290px, 55dvh);
+}
+
+@theme inline {
+    --spacing-sidebar-width: var(--layout-sidebar-width);
+    --spacing-sidebar-item-width: var(--layout-sidebar-item-width);
+    --spacing-topbar-height: var(--layout-topbar-height);
+    --spacing-navbar-height: var(--layout-navbar-height);
+    --spacing-page-padding: var(--layout-page-padding);
+    --spacing-page-padding-customer: var(--layout-page-padding-customer);
+    --spacing-card-padding: var(--layout-card-padding);
+    --spacing-grid-gap: var(--layout-grid-gap);
+    --spacing-section-gap: var(--layout-section-gap);
+    --spacing-max-content-width: var(--layout-max-content-width);
+    --spacing-content-width: var(--layout-content-width);
+    --spacing-customer-width: var(--layout-customer-width);
+    --spacing-customer-max-width: var(--layout-customer-max-width);
+    --spacing-app-bar-height: var(--layout-app-bar-height);
+    --spacing-bottom-bar-height: var(--layout-bottom-bar-height);
+    --spacing-auth-panel-width: var(--layout-auth-panel-width);
+    --spacing-modal-width: var(--layout-modal-width);
+    --spacing-modal-width-destructive: var(--layout-modal-width-destructive);
+    --spacing-modal-width-md: var(--layout-modal-width-md);
+    --spacing-modal-width-lg: var(--layout-modal-width-lg);
+    --spacing-drawer-width: var(--layout-drawer-width);
+    --spacing-side-panel-width: var(--layout-side-panel-width);
+    --spacing-notification-panel-width: var(--layout-notification-panel-width);
+    --spacing-toast-width: var(--layout-toast-width);
+    --spacing-toast-width-customer: var(--layout-toast-width-customer);
+}

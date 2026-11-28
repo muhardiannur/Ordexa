@@ -1,0 +1,94 @@
+/*
+ * DS/01 Warna. Nama variabel = code syntax Figma.
+ * Primitif berisi hex; alias merujuk primitif. Komponen hanya memakai alias.
+ */
+@theme {
+    /* Warna bawaan Tailwind direset: hanya token Figma yang tersedia. */
+    --color-*: initial;
+
+    --color-primary-50: #fff3ed;
+    --color-primary-100: #ffe6db;
+    --color-primary-200: #ffcdb8;
+    --color-primary-300: #ffb08f;
+    --color-primary-400: #ff9061;
+    --color-primary-500: #ff7438;
+    --color-primary-600: #d4450c;
+    --color-primary-700: #b43a0a;
+    --color-primary-800: #9c3b11;
+    --color-primary-900: #753215;
+    --color-primary-950: #461d0b;
+
+    --color-neutral-50: #faf9f7;
+    --color-neutral-100: #f4f2ee;
+    --color-neutral-200: #e8e5df;
+    --color-neutral-300: #d3cfc6;
+    --color-neutral-500: #6f6a62;
+    --color-neutral-600: #54504a;
+    --color-neutral-900: #1c1917;
+    --color-white: #ffffff;
+
+    --color-success-main: #22c55e;
+    --color-success-subtle: #f0fdf4;
+    --color-success-border: #bbf7d0;
+    --color-success-strong: #15803d;
+    --color-warning-main: #f59e0b;
+    --color-warning-subtle: #fffbeb;
+    --color-warning-border: #fde68a;
+    --color-warning-strong: #b45309;
+    --color-error-main: #e11d48;
+    --color-error-subtle: #fff1f2;
+    --color-error-border: #fecdd3;
+    --color-error-strong: #be123c;
+    --color-info-main: #3b82f6;
+    --color-info-subtle: #eff6ff;
+    --color-info-border: #bfdbfe;
+    --color-info-strong: #1d4ed8;
+
+    --color-scrim: #1c191766;
+    --color-focus-ring: #d4450c66;
+}
+
+@theme inline {
+    --color-bg-background: var(--color-neutral-50);
+    --color-bg-surface: var(--color-white);
+    --color-bg-surface-hover: var(--color-neutral-100);
+    --color-bg-hover: var(--color-neutral-50);
+    --color-bg-inverse: var(--color-neutral-900);
+
+    --color-border-default: var(--color-neutral-200);
+    --color-border-strong: var(--color-neutral-300);
+    --color-border-focus: var(--color-primary-500);
+
+    --color-text-primary: var(--color-neutral-900);
+    --color-text-secondary: var(--color-neutral-600);
+    --color-text-muted: var(--color-neutral-500);
+    --color-text-disabled: var(--color-neutral-500);
+    --color-text-link: var(--color-primary-700);
+    --color-text-on-primary: var(--color-white);
+    --color-text-inverse: var(--color-white);
+
+    --color-primary-default: var(--color-primary-600);
+    --color-primary-hover: var(--color-primary-700);
+    --color-primary-pressed: var(--color-primary-800);
+    --color-primary-strong: var(--color-primary-700);
+    --color-primary-subtle: var(--color-primary-50);
+    --color-primary-subtle-hover: var(--color-primary-100);
+    --color-primary-border: var(--color-primary-200);
+
+    --color-icon-primary: var(--color-neutral-900);
+    --color-icon-secondary: var(--color-neutral-600);
+    --color-icon-muted: var(--color-neutral-500);
+    --color-icon-on-primary: var(--color-white);
+    --color-icon-brand: var(--color-primary-700);
+    --color-icon-success: var(--color-success-strong);
+    --color-icon-warning: var(--color-warning-strong);
+    --color-icon-error: var(--color-error-strong);
+    --color-icon-info: var(--color-info-strong);
+
+    --color-chart-inactive: var(--color-neutral-300);
+    --color-chart-current: var(--color-primary-500);
+    --color-chart-compare: var(--color-primary-300);
+    --color-chart-grid: var(--color-neutral-200);
+
+    --color-overlay-scrim: var(--color-scrim);
+}

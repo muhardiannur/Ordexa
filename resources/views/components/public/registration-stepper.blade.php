@@ -1,0 +1,39 @@
+{{-- DS/14 Stepper Registrasi: langkah aktif 1 (P-02) atau 2 (P-03). --}}
+@props([
+    'current' => 1,
+])
+
+@php
+    $current = (int) $current;
+    $steps = [1 => 'Akun & Usaha', 2 => 'Paket & Pembayaran'];
+@endphp
+
+{{-- teks sendiri: tidak ada di Figma (label pembaca layar) --}}
+<ol aria-label="Langkah pendaftaran" {{ $attributes->class('flex flex-wrap items-center gap-3') }}>
+    @foreach ($steps as $number => $label)
+        @if (! $loop->first)
+            <li aria-hidden="true" @class(['h-0.5 w-6 sm:w-26', 'bg-success-main' => $current >= $number, 'bg-border-default' => $current < $number])></li>
+        @endif
+        <li class="flex items-center gap-2" @if ($current === $number) aria-current="step" @endif>
+            <span @class([
+                'flex size-7 shrink-0 items-center justify-center rounded-full text-body-sm-strong',
+                'bg-success-main text-text-on-primary' => $current > $number,
+                'bg-primary-default text-text-on-primary' => $current === $number,
+                'border border-border-strong bg-bg-surface text-text-muted' => $current < $number,
+            ])>
+                @if ($current > $number)
+                    <x-icon name="check" :size="16" />
+                    {{-- teks sendiri: tidak ada di Figma --}}
+                    <span class="sr-only">Selesai:</span>
+                @else
+                    {{ $number }}
+                @endif
+            </span>
+            <span @class([
+                'text-body-sm-strong text-text-primary' => $current === $number,
+                'text-label text-text-primary' => $current > $number,
+                'text-label text-text-muted' => $current < $number,
+            ])>{{ $label }}</span>
+        </li>
+    @endforeach
+</ol>

@@ -1,0 +1,34 @@
+/*
+ * DS/03 Motion. Class: duration-fast | duration-base | duration-slow, ease-standard, animate-spinner.
+ * Breakpoint Figma (sm 640, md 768, lg 1024, xl 1280, 2xl 1536) sama dengan bawaan Tailwind,
+ * jadi tidak di-override.
+ */
+:root {
+    --duration-fast: 150ms;
+    --duration-base: 200ms;
+    --duration-slow: 300ms;
+    --duration-spinner: 800ms;
+    --duration-toast: 3000ms;
+    --duration-loading-min: 300ms;
+}
+
+@theme inline {
+    --transition-duration-fast: var(--duration-fast);
+    --transition-duration-base: var(--duration-base);
+    --transition-duration-slow: var(--duration-slow);
+
+    --default-transition-duration: var(--duration-fast);
+    --default-transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+
+    --ease-*: initial;
+    --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+
+    --animate-*: initial;
+    --animate-spinner: spinner var(--duration-spinner) linear infinite;
+
+    @keyframes spinner {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+}

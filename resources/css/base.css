@@ -1,0 +1,66 @@
+@layer base {
+    body {
+        background-color: var(--color-neutral-50);
+        color: var(--color-neutral-900);
+        font-family: var(--font-family-sans);
+        letter-spacing: var(--letter-spacing-body);
+        -webkit-font-smoothing: antialiased;
+    }
+
+    h1,
+    h2,
+    h3,
+    h4 {
+        letter-spacing: var(--letter-spacing-heading);
+        text-wrap: balance;
+    }
+
+    table,
+    time,
+    data {
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Focus ring (Bayangan/focus). Memakai outline supaya tidak menimpa bayangan elemen. */
+    :focus-visible {
+        outline: 3px solid var(--color-focus-ring);
+        outline-offset: 0;
+    }
+
+    button:not(:disabled),
+    [role='button']:not([aria-disabled='true']),
+    select:not(:disabled),
+    summary,
+    label:has(input:is([type='checkbox'], [type='radio']):not(:disabled)) {
+        cursor: pointer;
+    }
+
+    /* Item FAQ memakai ikon sendiri, bukan penanda bawaan Safari. */
+    summary::-webkit-details-marker {
+        display: none;
+    }
+
+    /* Figma: tebal garis ikon tetap 1,5px di semua ukuran. */
+    svg[data-icon] * {
+        vector-effect: non-scaling-stroke;
+    }
+
+    /* Disembunyikan sampai Alpine siap. */
+    [x-cloak] {
+        display: none !important;
+    }
+
+    /* Latar tidak ikut tergulir saat modal, panel, atau sheet terbuka. */
+    html:has(dialog:modal) {
+        overflow: hidden;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        ::before,
+        ::after {
+            transition-duration: 1ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+}
