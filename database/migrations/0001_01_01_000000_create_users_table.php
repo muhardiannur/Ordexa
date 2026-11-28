@@ -4,19 +4,19 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/** Skema: docs/data-dan-status.md 1 dan 3. */
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('users', function (Blueprint $table) {
-            $table->id();
-            $table->string('name');
+            $table->id('id_pengguna');
+            $table->foreignId('id_tenant')->nullable()->constrained('tenants', 'id_tenant')->restrictOnDelete(); // null: Super Admin
+            $table->string('nama', 150);
             $table->string('email')->unique();
-            $table->timestamp('email_verified_at')->nullable();
-            $table->string('password');
+            $table->string('kata_sandi_hash');
+            $table->string('peran', 20);
+            $table->timestamp('terakhir_buka_pesanan')->nullable(); // penanda pesanan baru T-02
             $table->rememberToken();
             $table->timestamps();
         });
@@ -37,13 +37,10 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::dropIfExists('users');
-        Schema::dropIfExists('password_reset_tokens');
         Schema::dropIfExists('sessions');
+        Schema::dropIfExists('password_reset_tokens');
+        Schema::dropIfExists('users');
     }
 };
