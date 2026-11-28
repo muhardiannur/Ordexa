@@ -4,9 +4,42 @@ Sistem pemesanan makanan dan minuman digital berbasis QR Code.
 
 Ordexa adalah platform SaaS multi-tenant untuk pemesanan mandiri F&B lewat QR meja. Pelanggan memesan dan membayar dari ponsel, pesanan diteruskan ke POS tenant (Pawoon), Owner memantau dari dasbor, dan Super Admin mengelola tenant serta paket.
 
-Teknologi: Laravel 12 (PHP 8.2), Blade, Tailwind CSS, Alpine.js, MySQL/MariaDB, Midtrans (QRIS), Pawoon Open API.
+## Fitur Utama
 
-## Menjalankan di lokal
+| Aktor | Fitur | Keterangan |
+|---|---|---|
+| **Super Admin** | Manajemen Tenant | Lihat, aktifkan, tangguhkan tenant |
+| | Paket Langganan | Atur harga dan batas paket |
+| | Ringkasan Platform | Statistik tenant dan pendapatan |
+| **Owner** | Akun & Profil Usaha | Registrasi, login, profil usaha |
+| | Setup Awal | Panduan 5 langkah persiapan |
+| | Manajemen Menu | CRUD menu, impor dari Pawoon |
+| | Meja & Kode QR | Tambah meja, cetak QR |
+| | Integrasi POS | Koneksi dan pemetaan POS Pawoon |
+| | Pemantauan Pesanan | Pantau pesanan, kirim ulang |
+| | Laporan Penjualan | Rekap, menu terlaris, ekspor |
+| | Langganan | Perpanjang paket via QRIS |
+| **Customer** | Pemesanan | Pindai QR, pilih menu |
+| | Pembayaran | QRIS atau tunai di kasir |
+| | Status & Struk | Lacak pesanan, struk email |
+| | Riwayat Transaksi | Akses riwayat via email |
+
+## Tech Stack
+
+| Layer | Teknologi |
+|---|---|
+| **Backend** | PHP, Laravel 10/11, Laravel Breeze |
+| **Frontend** | Laravel Blade, Tailwind CSS |
+| **Database** | MySQL, Eloquent ORM |
+| **Payment** | Midtrans (QRIS) |
+| **POS** | Pawoon Open API |
+| **QR Code** | simplesoftwareio/simple-qrcode |
+| **Ekspor Laporan** | Library Excel |
+| **Email** | Laravel Mail (SMTP) |
+| **Tools** | Composer, Laragon/XAMPP, Git, VS Code/Antigravity, Figma |
+| **Hosting** | Rumahweb |
+
+## Cara menjalankan di lokal
 
 Yang dibutuhkan: PHP 8.2, Composer, Node.js, dan MySQL atau MariaDB (misalnya dari XAMPP).
 
@@ -17,12 +50,13 @@ Yang dibutuhkan: PHP 8.2, Composer, Node.js, dan MySQL atau MariaDB (misalnya da
    cd Ordexa
    ```
 
-2. Pasang dependensi PHP, lalu salin pengaturan:
+2. Pasang dependensi PHP, lalu salin pengaturan bawaan env:
 
    ```bash
    composer install
    cp .env.example .env
    ```
+   template `.env.example` memakai respons tiruan midtrans dan pawoon (FAKE=TRUE), serta menulis email ke log.
 
 3. Buat kunci aplikasi. Jalankan **hanya sekali** pada pemasangan baru, karena mengganti kunci membuat data terenkripsi tidak bisa dibaca.
 
@@ -55,13 +89,14 @@ Yang dibutuhkan: PHP 8.2, Composer, Node.js, dan MySQL atau MariaDB (misalnya da
 
    Buka http://127.0.0.1:8000
 
-Bawaan `.env.example` memakai respons tiruan Midtrans dan Pawoon (`MIDTRANS_FAKE=true`, `PAWOON_FAKE=true`) serta menulis email ke log. Untuk QRIS sandbox dan pengiriman email, ikuti [panduan-lokal.md](panduan-lokal.md). Jangan pernah meng-commit `.env`.
+Untuk cara kerja pembayaran (QRIS sandbox) dan pengiriman email, ikuti [panduan-lokal.md](panduan-lokal.md).      <-- **WAJIB DIBACA DULU N0 2 & 3**
 
-Menjalankan test:
+## Data User
 
-```bash
-php artisan test
-```
+| Nama | Peran | Email | Kata Sandi |
+| --- | --- | --- | --- |
+| Superadmin | Super Admin | admin@ordexa.test | password |
+| Muhammad Ardian Nurfauzan | Owner Tenant | muhardiannurfauzan@gmail.com | _Tanya sama orangnya_ |
 
 ## Alur Git tim
 
@@ -79,7 +114,8 @@ php artisan test
 
 ## Anggota tim
 
-| Nama | Peran |
-| --- | --- |
-| Ardian | Frontend |
-| Indra | Backend |
+| Nama | NIM | Peran |
+| --- | --- | --- |
+| Ardian | 24.12.3296 | Frontend & UI/UX |
+| Indra | 24.12.3286 | Backend |
+| Malik | 24.12.3292 | PM |
