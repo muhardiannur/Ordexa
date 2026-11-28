@@ -2,24 +2,18 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
+/** Seeder Sprint 1: paket, Super Admin, dan (hanya di komputer pengembang) tenant contoh. */
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
-    /**
-     * Seed the application's database.
-     */
+    // Event model sengaja tetap aktif: isolasi tenant mengisi id_tenant lewat event.
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        $this->call([
+            PlanSeeder::class,
+            SuperAdminSeeder::class,
+            DemoSeeder::class,
         ]);
     }
 }
