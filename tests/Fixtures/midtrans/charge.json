@@ -1,0 +1,21 @@
+{
+    "status_code": "201",
+    "status_message": "QRIS transaction is created",
+    "transaction_id": "00000000-0000-4000-8000-000000000001",
+    "order_id": "LGN-0001-1",
+    "merchant_id": "G000000000",
+    "gross_amount": "149000.00",
+    "currency": "IDR",
+    "payment_type": "qris",
+    "transaction_status": "pending",
+    "fraud_status": "accept",
+    "acquirer": "gopay",
+    "actions": [
+        {
+            "name": "generate-qr-code",
+            "method": "GET",
+            "url": "https://api.sandbox.midtrans.com/v2/qris/00000000-0000-4000-8000-000000000001/qr-code"
+        }
+    ],
+    "qr_string": "00020101021226610014COM.GO-JEK.WWW01189360091434564890910210G4564890910303UMI51440014ID.CO.QRIS.WWW0215ID102008755920303UMI5204581253033605802ID5906ORDEXA6006SLEMAN6304ABCD"
+}
