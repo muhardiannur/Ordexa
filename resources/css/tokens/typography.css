@@ -1,0 +1,171 @@
+/*
+ * DS/02 Tipografi: font-family + 17 text style. Font di-self-host (@fontsource), tanpa CDN.
+ * Satu class memasang seluruh text style: text-h2, text-body-sm, text-mono-h1, ...
+ */
+@import '@fontsource-variable/manrope';
+@import '@fontsource/jetbrains-mono/500.css';
+@import '@fontsource/jetbrains-mono/700.css';
+
+:root {
+    --font-family-sans: 'Manrope Variable', ui-sans-serif, system-ui, sans-serif;
+    --font-family-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+    --letter-spacing-heading: -0.04em;
+    --letter-spacing-body: -0.025em;
+
+    --font-size-display: 3.5rem;
+    --line-height-display: 3.6875rem;
+    --font-weight-display: 700;
+
+    --font-size-h1: 2.25rem;
+    --line-height-h1: 2.5625rem;
+    --font-weight-h1: 700;
+
+    --font-size-h2: 1.75rem;
+    --line-height-h2: 2rem;
+    --font-weight-h2: 700;
+
+    --font-size-kpi: 1.75rem;
+    --line-height-kpi: 2.25rem;
+    --font-weight-kpi: 700;
+
+    --font-size-h3: 1.375rem;
+    --line-height-h3: 1.8125rem;
+    --font-weight-h3: 600;
+
+    --font-size-h4: 1.125rem;
+    --line-height-h4: 1.5rem;
+    --font-weight-h4: 600;
+
+    --font-size-body: 1rem;
+    --line-height-body: 1.5rem;
+    --font-weight-body: 400;
+
+    --font-size-body-sm: 0.875rem;
+    --line-height-body-sm: 1.25rem;
+    --font-weight-body-sm: 400;
+
+    --font-size-label: 0.875rem;
+    --line-height-label: 1.25rem;
+    --font-weight-label: 500;
+
+    --font-size-caption: 0.75rem;
+    --line-height-caption: 1rem;
+    --font-weight-caption: 500;
+}
+
+@theme inline {
+    --font-*: initial;
+    --font-sans: var(--font-family-sans);
+    --font-mono: var(--font-family-mono);
+
+    /* --font-*: initial juga mereset weight bawaan, jadi weight yang dipakai ditulis ulang. */
+    --font-weight-medium: 500;
+    --font-weight-semibold: 600;
+    --font-weight-bold: 700;
+
+    /* Ukuran teks bawaan Tailwind direset: hanya text style Figma yang tersedia. */
+    --text-*: initial;
+
+    --text-display: var(--font-size-display);
+    --text-display--line-height: var(--line-height-display);
+    --text-display--letter-spacing: var(--letter-spacing-heading);
+    --text-display--font-weight: var(--font-weight-display);
+
+    --text-h1: var(--font-size-h1);
+    --text-h1--line-height: var(--line-height-h1);
+    --text-h1--letter-spacing: var(--letter-spacing-heading);
+    --text-h1--font-weight: var(--font-weight-h1);
+
+    --text-h2: var(--font-size-h2);
+    --text-h2--line-height: var(--line-height-h2);
+    --text-h2--letter-spacing: var(--letter-spacing-heading);
+    --text-h2--font-weight: var(--font-weight-h2);
+
+    --text-kpi: var(--font-size-kpi);
+    --text-kpi--line-height: var(--line-height-kpi);
+    --text-kpi--letter-spacing: var(--letter-spacing-heading);
+    --text-kpi--font-weight: var(--font-weight-kpi);
+
+    --text-h3: var(--font-size-h3);
+    --text-h3--line-height: var(--line-height-h3);
+    --text-h3--letter-spacing: var(--letter-spacing-heading);
+    --text-h3--font-weight: var(--font-weight-h3);
+
+    --text-h4: var(--font-size-h4);
+    --text-h4--line-height: var(--line-height-h4);
+    --text-h4--letter-spacing: var(--letter-spacing-heading);
+    --text-h4--font-weight: var(--font-weight-h4);
+
+    --text-body: var(--font-size-body);
+    --text-body--line-height: var(--line-height-body);
+    --text-body--letter-spacing: var(--letter-spacing-body);
+    --text-body--font-weight: var(--font-weight-body);
+
+    --text-body-sm: var(--font-size-body-sm);
+    --text-body-sm--line-height: var(--line-height-body-sm);
+    --text-body-sm--letter-spacing: var(--letter-spacing-body);
+    --text-body-sm--font-weight: var(--font-weight-body-sm);
+
+    --text-label: var(--font-size-label);
+    --text-label--line-height: var(--line-height-label);
+    --text-label--letter-spacing: var(--letter-spacing-body);
+    --text-label--font-weight: var(--font-weight-label);
+
+    --text-caption: var(--font-size-caption);
+    --text-caption--line-height: var(--line-height-caption);
+    --text-caption--letter-spacing: var(--letter-spacing-body);
+    --text-caption--font-weight: var(--font-weight-caption);
+
+    --text-body-strong: var(--font-size-body);
+    --text-body-strong--line-height: var(--line-height-body);
+    --text-body-strong--letter-spacing: var(--letter-spacing-body);
+    --text-body-strong--font-weight: 600;
+
+    --text-body-sm-strong: var(--font-size-body-sm);
+    --text-body-sm-strong--line-height: var(--line-height-body-sm);
+    --text-body-sm-strong--letter-spacing: var(--letter-spacing-body);
+    --text-body-sm-strong--font-weight: 600;
+
+    --text-caption-strong: var(--font-size-caption);
+    --text-caption-strong--line-height: var(--line-height-caption);
+    --text-caption-strong--letter-spacing: var(--letter-spacing-body);
+    --text-caption-strong--font-weight: 600;
+}
+
+/* Mono: juga memasang font-family dan angka tabular. */
+@utility text-mono {
+    font-family: var(--font-family-mono);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+@utility text-mono-caption {
+    font-family: var(--font-family-mono);
+    font-size: 0.75rem;
+    line-height: 1rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+@utility text-mono-h4 {
+    font-family: var(--font-family-mono);
+    font-size: 1.125rem;
+    line-height: 1.5rem;
+    font-weight: 700;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+}
+
+@utility text-mono-h1 {
+    font-family: var(--font-family-mono);
+    font-size: 2.25rem;
+    line-height: 2.5625rem;
+    font-weight: 700;
+    letter-spacing: 0;
+    font-variant-numeric: tabular-nums;
+}

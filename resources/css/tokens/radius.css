@@ -1,0 +1,25 @@
+/* DS/03 Radius. Radius bawaan Tailwind direset; rounded-none dan rounded-full tetap ada. */
+@theme {
+    --radius-*: initial;
+
+    --radius-sm: 8px;
+    --radius-md: 10px;
+    --radius-lg: 12px;
+    --radius-xl: 24px;
+    --radius-full: 9999px;
+
+    /* Dipakai komponen Figma tetapi belum menjadi variabel di Figma. TBD: KT-69 */
+    --radius-bar: 4px;
+    --radius-checkbox: 6px;
+}
+
+/* Ikon centang Hasil Pembayaran memakai garis 2,5px (design.md 8.4). */
+@utility stroke-strong {
+    stroke-width: 2.5;
+}
+
+/* Garis 1,5px Figma (radio kosong, titik status "Belum terhubung"). TBD: KT-69 */
+@utility border-control {
+    border-style: var(--tw-border-style, solid);
+    border-width: 1.5px;
+}
