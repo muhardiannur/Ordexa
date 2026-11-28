@@ -1,0 +1,264 @@
+<?php
+
+namespace App\Services\Billing;
+
+use App\Enums\PaymentMethod;
+use App\Enums\PaymentStatus;
+use App\Enums\PaymentType;
+use App\Enums\SubscriptionStatus;
+use App\Enums\TenantStatus;
+use App\Mail\ActivationMail;
+use App\Models\Payment;
+use App\Models\Subscription;
+use App\Models\SubscriptionPlan;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Services\Midtrans\MidtransClient;
+use App\Services\Midtrans\MidtransException;
+use App\Services\QrCode\QrisQrRenderer;
+use App\Support\TenantContext;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+
+/**
+ * Pembelian langganan lewat QRIS (P-03 dan T-13) dan akibat pembayarannya.
+ * Alurnya: baris langganan "menunggu" -> baris pembayaran per percobaan -> charge Midtrans ->
+ * webhook sukses -> activate().
+ */
+class SubscriptionBilling
+{
+    /** Pembayaran yang sisa waktunya kurang dari ini tidak dipakai ulang (detik). */
+    private const SISA_MINIMAL = 30;
+
+    /** Order ID bisa sudah dipakai di Midtrans (mis. database lokal direset). */
+    private const MAKS_COBA_ORDER_ID = 10;
+
+    public function __construct(
+        private readonly MidtransClient $midtrans,
+        private readonly TenantContext $konteks,
+        private readonly QrisQrRenderer $qr,
+    ) {}
+
+    /**
+     * Pembayaran QRIS yang siap ditampilkan. Yang masih menunggu untuk paket yang sama dipakai
+     * ulang; selain itu dibuat percobaan baru dengan order ID baru.
+     *
+     * @throws MidtransException
+     */
+    public function startPayment(Tenant $tenant, SubscriptionPlan $paket): Payment
+    {
+        return Cache::lock("bayar-langganan:{$tenant->getKey()}", 60)->block(15, fn (): Payment => $this->konteks->run($tenant, function () use ($paket): Payment {
+            $lama = Payment::query()
+                ->where('jenis_pembayaran', PaymentType::Langganan)
+                ->where('status_pembayaran', PaymentStatus::Menunggu)
+                ->where('jumlah', $paket->harga)
+                ->where('waktu_kedaluwarsa', '>', now()->addSeconds(self::SISA_MINIMAL))
+                ->whereIn('id_pesanan_atau_langganan', Subscription::query()
+                    ->where('id_paket', $paket->id_paket)->where('status', SubscriptionStatus::Menunggu)->select('id_langganan'))
+                ->latest('id_pembayaran')
+                ->first();
+
+            if ($lama !== null && $this->qrString($lama) !== null) {
+                return $lama;
+            }
+
+            $langganan = Subscription::query()
+                ->where('id_paket', $paket->id_paket)->where('status', SubscriptionStatus::Menunggu)
+                ->latest('id_langganan')->first()
+                ?? Subscription::query()->create(['id_paket' => $paket->id_paket, 'status' => SubscriptionStatus::Menunggu]);
+
+            return $this->charge($langganan, $paket);
+        }));
+    }
+
+    /** qr_string pembayaran yang masih berlaku (disimpan di cache, tidak ada kolomnya). */
+    public function qrString(Payment $payment): ?string
+    {
+        return Cache::get($this->kunciQr($payment))['qr_string'] ?? null;
+    }
+
+    /** URL gambar QR milik Midtrans, hanya untuk alat uji pengembang (Midtrans QRIS Simulator). */
+    public function qrUrl(Payment $payment): ?string
+    {
+        return Cache::get($this->kunciQr($payment))['qr_url'] ?? null;
+    }
+
+    /**
+     * Data modal QRIS untuk P-03 dan T-13 (docs/struktur-kode.md 10.6).
+     *
+     * @return array<string, mixed>
+     */
+    public function checkoutData(Tenant $tenant, Payment $payment): array
+    {
+        return $this->konteks->run($tenant, function () use ($tenant, $payment): array {
+            $paket = $payment->langganan->paket;
+            $qr = $this->qrString($payment);
+
+            return [
+                'id_paket' => $paket->id_paket,
+                'nama_paket' => $paket->nama_paket,
+                'nama_usaha' => $tenant->nama_usaha,
+                'total' => $payment->jumlah,
+                'referensi' => $payment->referensi_gateway,
+                'sisa_detik' => $payment->sisaDetik(),
+                'status' => $payment->statusTampil()->value,
+                'status_url' => route('payment.status', ['payment' => $payment->getKey()], absolute: false),
+                'qr_svg' => $qr === null ? null : $this->qr->svg($qr),
+            ];
+        });
+    }
+
+    /**
+     * Catat pembayaran lunas dan aktifkan langganan. Idempoten: false bila sudah pernah diproses.
+     */
+    public function activate(Payment $payment, Carbon $waktuBayar): bool
+    {
+        $aktivasi = DB::transaction(function () use ($payment, $waktuBayar): array|false {
+            $baris = Payment::query()->lockForUpdate()->findOrFail($payment->getKey());
+
+            if ($baris->status_pembayaran === PaymentStatus::Dibayar) {
+                return false;
+            }
+
+            $langganan = Subscription::query()->lockForUpdate()->findOrFail($baris->id_pesanan_atau_langganan);
+            // Baris tenant dikunci supaya dua pembayaran bersamaan tidak saling menimpa.
+            $tenant = Tenant::query()->lockForUpdate()->findOrFail($langganan->id_tenant);
+            $paket = $langganan->paket;
+
+            $baris->update(['status_pembayaran' => PaymentStatus::Dibayar, 'waktu_bayar' => $waktuBayar]);
+
+            if ($langganan->status !== SubscriptionStatus::Menunggu) {
+                // TBD: KT-91 dua pembayaran lunas untuk satu pembelian menambah satu periode lagi.
+                Log::warning('langganan.dibayar_lagi', ['referensi' => $baris->referensi_gateway, 'id_langganan' => $langganan->getKey()]);
+                $dasar = $langganan->tanggal_berakhir->copy()->addDay()->max(today());
+                $langganan->update([
+                    'status' => SubscriptionStatus::Aktif,
+                    'tanggal_berakhir' => $this->akhirPeriode($dasar, $paket),
+                ]);
+                $this->akhiriSelain($langganan);
+
+                return [];
+            }
+
+            $berjalan = Subscription::query()
+                ->whereKeyNot($langganan->getKey())
+                ->whereIn('status', [SubscriptionStatus::Aktif, SubscriptionStatus::MasaTenggang])
+                ->latest('tanggal_berakhir')->first();
+
+            // Perpanjangan paket yang sama menyambung dari akhir periode berjalan.
+            // TBD: KT-09 ganti paket memulai periode baru hari ini, tanpa prorata.
+            $mulai = $berjalan !== null && $berjalan->id_paket === $langganan->id_paket
+                ? $berjalan->tanggal_berakhir->copy()->addDay()->max(today())
+                : today();
+
+            $langganan->update([
+                'status' => SubscriptionStatus::Aktif,
+                'tanggal_mulai' => $mulai,
+                'tanggal_berakhir' => $this->akhirPeriode($mulai, $paket),
+            ]);
+            $this->akhiriSelain($langganan);
+
+            // Status Ditangguhkan atau Nonaktif dari Super Admin tidak diubah oleh pembayaran.
+            $baru = $tenant->status === TenantStatus::MenungguPembayaran;
+            $tenant->forceFill([
+                'id_paket' => $paket->id_paket,
+                'status' => $baru ? TenantStatus::Aktif : $tenant->status,
+            ])->save();
+
+            return $baru ? ['tenant' => $tenant] : [];
+        });
+
+        if ($aktivasi === false) {
+            return false;
+        }
+
+        Cache::forget($this->kunciQr($payment));
+
+        if (isset($aktivasi['tenant'])) {
+            $this->kirimAktivasi($aktivasi['tenant']);
+        }
+
+        return true;
+    }
+
+    private function charge(Subscription $langganan, SubscriptionPlan $paket): Payment
+    {
+        $menit = (int) config('midtrans.qris_expiry');
+        $percobaan = $langganan->pembayaran()->count();
+
+        for ($i = 1; ; $i++) {
+            $percobaan++;
+            $orderId = sprintf('LGN-%04d-%d', $langganan->getKey(), $percobaan);
+
+            if (Payment::query()->where('referensi_gateway', $orderId)->exists()) {
+                continue;
+            }
+
+            // Baris dibuat sebelum charge supaya notifikasi secepat apa pun menemukannya.
+            $payment = Payment::query()->create([
+                'id_pesanan_atau_langganan' => $langganan->getKey(),
+                'jenis_pembayaran' => PaymentType::Langganan,
+                'metode' => PaymentMethod::Qris,
+                'status_pembayaran' => PaymentStatus::Menunggu,
+                'jumlah' => $paket->harga,
+                'referensi_gateway' => $orderId,
+                'waktu_kedaluwarsa' => now()->addMinutes($menit),
+            ]);
+
+            try {
+                $qr = $this->midtrans->chargeQris($orderId, $paket->harga, $menit);
+            } catch (MidtransException $e) {
+                $payment->update(['status_pembayaran' => PaymentStatus::Gagal]);
+
+                if ($e->isDuplicateOrderId() && $i < self::MAKS_COBA_ORDER_ID) {
+                    continue;
+                }
+
+                throw $e;
+            }
+
+            Cache::put($this->kunciQr($payment), $qr, $payment->waktu_kedaluwarsa);
+
+            return $payment;
+        }
+    }
+
+    private function akhirPeriode(Carbon $mulai, SubscriptionPlan $paket): Carbon
+    {
+        // TBD: KT-89 satuan durasi paket = bulan.
+        return $mulai->copy()->addMonthsNoOverflow(max(1, $paket->durasi))->subDay();
+    }
+
+    /** Hanya satu langganan yang berjalan per tenant. */
+    private function akhiriSelain(Subscription $langganan): void
+    {
+        Subscription::query()
+            ->whereKeyNot($langganan->getKey())
+            ->whereIn('status', [SubscriptionStatus::Aktif, SubscriptionStatus::MasaTenggang])
+            ->update(['status' => SubscriptionStatus::Berakhir]);
+    }
+
+    private function kirimAktivasi(Tenant $tenant): void
+    {
+        $owner = User::query()->where('id_tenant', $tenant->getKey())->oldest('id_pengguna')->first();
+
+        if ($owner === null) {
+            return;
+        }
+
+        Mail::to($owner->email)->queue(new ActivationMail(
+            $owner->nama,
+            $tenant->nama_usaha,
+            $owner->email,
+            rtrim((string) config('app.url'), '/').route('dashboard', absolute: false),
+        ));
+    }
+
+    private function kunciQr(Payment $payment): string
+    {
+        return "bayar.qr.{$payment->referensi_gateway}";
+    }
+}
