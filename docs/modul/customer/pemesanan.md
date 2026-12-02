@@ -30,7 +30,7 @@ Semua mobile (390x844), aktor Customer. Sprint: 3. Kode: `Customer\MenuControlle
 | ORD-5 | Customer melihat ringkasan pesanan dan total sebelum checkout | Wajib |
 | ORD-6 | Customer menginput email di checkout untuk menerima struk digital; format divalidasi | Wajib |
 | ORD-7 | Customer mengirim pesanan dan memperoleh kode pesanan | Wajib |
-| ORD-8 | Customer memantau status secara langsung: Menunggu Pembayaran, Menunggu Pembayaran Tunai, Pesanan Diterima, Selesai, Dibatalkan. Tidak ada status dapur. Selesai ditandai saat kasir menutup transaksi di POS (polling `GET /transactions`) | Wajib |
+| ORD-8 | Customer memantau status secara langsung: Menunggu Pembayaran (QRIS dan tunai), Pesanan Diterima, Dibatalkan (Selesai ada di database untuk Owner, tidak ditampilkan di C-07). Tidak ada status dapur. Selesai ditandai saat kasir menutup transaksi di POS (polling `GET /transactions`). Pelacak di C-07 tidak memakai status itu: ia menampilkan tiga langkah turunan dari fakta yang diketahui Ordexa (lihat aturan di bawah dan [data-dan-status.md](../../data-dan-status.md) 2.6) | Wajib |
 | ORD-9 | Customer dapat menambah pesanan susulan pada meja yang sama | Penting |
 | RIW-1 | Customer membuka Riwayat Transaksi dari halaman menu tenant | Wajib |
 | RIW-2 | Daftar transaksi Customer pada tenant yang dibuka: kode, tanggal, total, metode, status; terbaru di atas | Wajib |
@@ -89,7 +89,7 @@ flowchart TD
 | State | Kapan tampil | Yang tampil | Aksi dan tujuan |
 | --- | --- | --- | --- |
 | Menu normal | QR valid, tenant buka | Nama dan meja, menu per kategori (urut nama), foto, harga, tombol tambah. Keranjang mengambang bila ada isi | Ketuk item: C-02. Lihat Keranjang: C-03. Ikon riwayat: C-11 atau C-12 |
-| Ada pesanan aktif | Ada pesanan dari perangkat/sesi yang sama berstatus menunggu atau Diterima | Banner B-09 "Pesanan aktif · ODX-0427 · Pesanan Diterima" | Lihat status: C-07 |
+| Ada pesanan aktif | Ada pesanan dari perangkat/sesi yang sama berstatus menunggu atau Diterima | Banner B-09 "Pesanan aktif · ODX-0427 · Pesanan Diterima" (label mengikuti judul kartu C-07) | Lihat status: C-07 |
 | Item habis | Item tidak tersedia | Diredupkan, tanda Habis, tidak bisa ditambah | — |
 | Detail item (C-02) | Mengetuk item | Bottom sheet: foto, deskripsi, grup opsi (wajib atau tidak, tambahan harga), catatan, jumlah | Tambah ke Keranjang |
 | Opsi wajib belum dipilih | Grup Wajib kosong | Tombol tambah nonaktif | Memilih opsi |
@@ -113,7 +113,8 @@ Aturan:
 - **Email wajib** (dipakai untuk struk dan akses riwayat). PRD Bab 13 masih menanyakan wajib/opsional; diperlakukan wajib sesuai ORD-6.
 - Pesanan dibuat saat Bayar ditekan, berstatus **Menunggu Pembayaran** (QRIS) atau **Menunggu Pembayaran Tunai** (kasir).
 - Nama atau nomor telepon Customer **tidak dikumpulkan** (hanya email).
-- Penyimpanan keranjang (sesi server atau localStorage) **[TBD]**.
+- Penyimpanan keranjang: sesi server **[Usulan]** (KT-40).
+- **Validasi ulang saat Bayar [Usulan]:** tenant masih buka dan aktif, setiap item masih tersedia dan terpetakan, opsi wajib terisi, harga dari database. Bila ada item yang berubah, pesanan tidak dibuat dan C-03 menampilkan galat di item itu (teks sendiri).
 
 ---
 
@@ -121,11 +122,12 @@ Aturan:
 
 | State | Kapan tampil | Yang tampil | Aksi dan tujuan |
 | --- | --- | --- | --- |
-| Menunggu Pembayaran | Pesanan QRIS belum lunas (jarang terlihat) | Status dan kode; hero memakai gaya varian Menunggu Pembayaran Tunai (ikon jam, warning) dengan teks Menunggu Pembayaran | Kembali ke C-05 |
-| Menunggu Pembayaran Tunai | Dari C-06, kasir belum konfirmasi | Pesan "tunjukkan kode ke kasir" | Menunggu; pembaruan otomatis |
-| Pesanan Diterima | Pembayaran tercatat (webhook atau konfirmasi kasir) | Status, kode, meja, rincian item, total | Lihat Struk: C-09. Tambah Pesanan: C-01 |
-| Selesai | Kasir menutup transaksi | Status Selesai | Lihat Struk |
-| Dibatalkan | Kedaluwarsa, Customer batal, atau kasir | Status Dibatalkan (alert error) | Kembali ke menu |
+| Menunggu Pembayaran | Pesanan QRIS belum lunas (jarang terlihat) | Status dan kode; hero memakai varian Menunggu Pembayaran (ikon jam, warning). Deskripsi "Selesaikan pembayaran QRIS supaya pesananmu diteruskan ke kasir."; langkah 1 aktif; **tanpa** kartu ringkasan item dan tanpa baris struk (belum ada struk) | Tombol "Kembali ke Pembayaran" (C-05) |
+| Menunggu Pembayaran Tunai | Dari C-06, kasir belum konfirmasi | Deskripsi "Bayar Rp108.000 di kasir dan sebutkan kode pesanan ODX-0427."; pelacak: judul kartu dan langkah 1 sama dengan QRIS (Menunggu Pembayaran), hanya deskripsi yang beda; langkah 2 dan 3 belum terisi; tanpa kartu ringkasan item dan tanpa baris struk | Menunggu; pembaruan otomatis |
+| **Belum tercatat di kasir** (QRIS atau tunai) | Kirim ke POS masih diulang atau gagal (status sinkron bukan Berhasil) | QRIS (sudah bayar): judul Pembayaran Berhasil, deskripsi "Pesananmu sedang diteruskan ke kasir.", langkah 2 aktif, langkah 3 belum terisi. Tunai: judul **Meneruskan Pesanan** (pengecualian dari aturan judul = langkah aktif), deskripsi "Kami sedang meneruskan pesananmu ke kasir. Tunggu sebentar, lalu bayar di kasir.", pelacak: ketiga langkah belum aktif (belum ada langkah bercincin, tanpa jam), karena pembayaran belum bisa dilakukan sampai pesanan tercatat di kasir, tanpa kartu ringkasan item dan tanpa baris struk | Menunggu; pembaruan otomatis |
+| Pembayaran Berhasil (tunai) | Kasir sudah mengonfirmasi pembayaran tunai di POS, langkah Pesanan Diterima belum tampil (jeda 5 detik atau kirim ke POS belum selesai) | Judul Pembayaran Berhasil, deskripsi "Pembayaranmu di kasir sudah tercatat. Tunggu sebentar ya." (disetujui pemilik proyek 2 Des 2026); pelacak: langkah 1 selesai dengan jam, langkah 2 aktif dengan jam, langkah 3 belum terisi; kartu ringkasan item, "Lihat Struk", baris "Struk dikirim ke {email}", tombol Tambah Pesanan | Menunggu; pembaruan otomatis |
+| Pesanan Diterima | Pembayaran tercatat (webhook atau konfirmasi kasir) | Status, kode, meja, rincian item, total; judul kartu **Pesanan Diterima** (QRIS dan tunai), deskripsi "Pesananmu sudah diterima kasir. Tunggu di mejamu ya."; pelacak 3 langkah; baris "Struk dikirim ke {email Customer}" di bawah kartu ringkasan | Lihat Struk: C-09. Tambah Pesanan: C-01 |
+| Dibatalkan | Kedaluwarsa, Customer batal, atau kasir | Alert error "Pesanan Dibatalkan", deskripsi "Pesanan ODX-0427 dibatalkan. Kamu bisa memesan lagi dari menu." (teks sendiri: tidak ada di Figma awal). Tanpa kartu status dan pelacak | Tombol "Kembali ke Menu" |
 
 ```mermaid
 flowchart TD
@@ -136,10 +138,15 @@ flowchart TD
 ```
 
 Aturan:
-- "Lihat Struk" aktif **setelah pembayaran tercatat**.
-- Pelacak 3 langkah: Menunggu Pembayaran (atau Tunai), Pesanan Diterima, Selesai. Tidak ada Diproses / Siap Disajikan (struk dapur di luar sistem).
+- Kartu ringkasan item ("4 item · Rp108.000" dengan "Lihat Struk >") dan baris "Struk dikirim ke {email}" **hanya tampil setelah pembayaran berhasil**, yaitu pada state Pembayaran Berhasil (QRIS belum tercatat di kasir) dan Pesanan Diterima, untuk QRIS dan tunai (diputuskan 2 Des 2026). Pada state Menunggu Pembayaran (QRIS dan tunai, termasuk belum tercatat di kasir) keduanya tidak ada.
+- **C-07 tidak punya state Selesai** (diputuskan 2 Des 2026): Pesanan Diterima adalah tampilan akhir untuk Customer. Bila `status_pesanan` menjadi Selesai di database (kasir menutup transaksi), C-07 tetap menampilkan Pesanan Diterima; status Selesai hanya dipakai Owner dan riwayat.
+- Pelacak 3 langkah turunan (diputuskan 2 Des 2026), tanpa langkah Selesai dan tanpa Diproses / Siap Disajikan (struk dapur di luar sistem). **QRIS:** Menunggu Pembayaran, Pembayaran Berhasil, Pesanan Diterima. **Tunai:** sama persis dengan QRIS (judul kartu dan label langkah tanpa kata Tunai), yang beda hanya deskripsi kartu. Pemetaan ke data di [data-dan-status.md](../../data-dan-status.md) 2.6.
+- **Judul kartu = label langkah aktif pelacak** (diputuskan 2 Des 2026), bukan label status database. Satu pengecualian: tunai belum tercatat di kasir berjudul "Meneruskan Pesanan" (label langkah tetap Menunggu Pembayaran), diputuskan 2 Des 2026. Label status database tetap dipakai di sisi Owner. Banner B-09 memakai label pelacak yang sama dengan judul kartu C-07. Riwayat C-11 hanya menampilkan badge **Lunas** atau **Dibatalkan** (diputuskan 2 Des 2026); filter status C-11: Semua, Lunas, Dibatalkan.
+- Langkah "Pesanan Diterima" (QRIS dan tunai) **jujur**: terisi hanya setelah pengiriman ke POS berhasil, dan **tidak lebih cepat dari 5 detik** setelah Pembayaran Berhasil tampil (jeda minimal hanya efek tampilan supaya transisi terlihat, bukan pemicu status; diputuskan 2 Des 2026). Artinya "diterima kasir", bukan "diproses dapur": Ordexa tidak tahu status dapur (KT-50 belum terbukti). Pada tunai, pesanan masuk POS lebih dulu (belum dibayar), tetapi langkah ini baru ditampilkan setelah pembayaran dikonfirmasi kasir, sehingga urutannya sama dengan QRIS. Selama pengiriman diulang atau gagal, langkah itu belum terisi (Customer melihat langkah terakhir belum selesai), lalu terisi saat berhasil. Customer tidak melihat pesan galat.
+- Frame C-07 Diterima (QRIS dan tunai) dan Menunggu Tunai disesuaikan 2 Des 2026: teks kartu per state ada di tabel di atas (tanpa menyebut dapur selama pencetakan tiket belum terverifikasi, KT-50); baris "Struk dikirim ke {email}" di bawah kartu ringkasan (kata "dikirim", bukan "terkirim", karena status kirim bisa belum selesai atau gagal; kegagalan ditangani di C-09); struk diunduh dari email, tidak ada tombol Unduh di C-09 (KT-96). Badge C-11 hanya Lunas atau Dibatalkan, tanpa Selesai (diputuskan 2 Des 2026).
 - Pembatalan **hanya oleh kasir di POS** (atau Customer di C-08 sebelum bayar), bukan Owner.
-- Status diperbarui otomatis (endpoint status + polling/WebSocket **[TBD]**).
+- Status diperbarui otomatis lewat polling endpoint status Ordexa tiap 3-5 detik (KT-52, KT-44), berhenti di Pesanan Diterima atau Dibatalkan.
+- **Akses halaman pesanan (KT-102, diputuskan 2 Des 2026):** kode pesanan berurutan per tenant sehingga mudah ditebak. C-05 s.d. C-09 hanya terbuka untuk sesi perangkat yang membuat pesanan, atau sesi riwayat dengan email yang sama (dari tautan C-12); selain itu 404.
 
 ---
 
@@ -174,10 +181,10 @@ flowchart TD
 
 | Halaman | State | Kapan tampil | Yang tampil | Aksi dan tujuan |
 | --- | --- | --- | --- | --- |
-| C-11 | Ada transaksi | Sesi ada atau tautan valid | Transaksi tenant ini, terbaru di atas, filter tanggal dan status (bottom sheet) | Pilih: C-09 |
+| C-11 | Ada transaksi | Sesi ada atau tautan valid | Transaksi tenant ini, terbaru di atas, filter tanggal dan status Semua/Lunas/Dibatalkan (bottom sheet); badge baris Lunas atau Dibatalkan | Pilih: C-09 |
 | C-11 | Kosong | Belum ada transaksi | Empty state | |
 | C-12 | Awal | Tidak ada sesi | Kolom email | Kirim Tautan Akses |
-| C-12 | Terkirim | Setelah kirim | Alert "Tautan akses aman telah dikirim ke email Anda. Tautan berlaku selama 15 menit." | Buka tautan: C-11 |
+| C-12 | Terkirim | Setelah kirim | Alert "Tautan akses sudah dikirim ke {email}. Buka tautan itu untuk melihat riwayat di {nama tenant}.", tombol Buka Aplikasi Email, "Kirim ulang dalam 00:45" (hitung mundur sebelum boleh kirim lagi) (KT-104) | Buka tautan: C-11 |
 | C-12 | Kedaluwarsa | Tautan lewat batas | Pesan tautan tidak berlaku | Kirim tautan baru |
 | C-09 | Struk digital | Dari C-07 atau C-11, pembayaran tercatat | Rincian transaksi, pembayaran, total, status kirim email | Kirim Ulang Struk ke Email, Kembali |
 | C-09 | Email gagal terkirim | `status_struk` Gagal | Alert error + kirim ulang | Kirim ulang |
@@ -202,9 +209,9 @@ Tautan akses riwayat (C-12, RIW-4) dan kirim ulang struk (C-09, RIW-5). Tabel se
 
 | Varian | Kapan tampil | Yang tampil | Aksi |
 | --- | --- | --- | --- |
-| QR tidak dikenali | Kode meja tidak ada, meja dihapus, atau salah | "QR tidak dikenali", saran memindai ulang atau bertanya ke staf | Tidak ada tautan lanjut |
+| QR tidak dikenali | Kode meja tidak ada, meja dihapus, atau salah; juga alamat tenant tanpa meja (`/{tenant}`, KT-100) | "QR tidak dikenali", saran memindai ulang atau bertanya ke staf | Tidak ada tautan lanjut |
 | Tenant tutup | Di luar jam operasional | "Sedang tutup" dan jam buka kembali (misalnya "Kedai Rimbun buka kembali pukul 08.00.") | Tidak ada |
-| Tenant nonaktif | Langganan **Berakhir**, atau tenant Ditangguhkan atau Nonaktif | "Pemesanan belum tersedia" · "Pemesanan online di tempat ini sedang tidak aktif. Silakan pesan langsung ke kasir." **Tidak membocorkan alasan internal** | Tidak ada |
+| Tenant nonaktif | Langganan **Berakhir**, tenant Ditangguhkan atau Nonaktif, atau integrasi POS Nonaktif / Belum terhubung (KT-48) | "Pemesanan belum tersedia" · "Pemesanan online di tempat ini sedang tidak aktif. Silakan pesan langsung ke kasir." **Tidak membocorkan alasan internal** | Tidak ada |
 
 C-10 adalah respons error dari C-01, bukan tujuan navigasi.
 
@@ -216,12 +223,12 @@ Satu section per alur.
 
 | Section | Frame |
 | --- | --- |
-| 01 Pesan & Bayar QRIS | `C-01 · Menu`, `C-01 · Menu (Es Kopi ditambahkan)`, `C-02 · Detail Item (bottom sheet)`, `C-03 · Keranjang`, `C-04 · Checkout (QRIS)`, `C-05 · Pembayaran QRIS`, `C-07 · Status Pesanan (Diterima)`, `C-09 · Struk Digital`, `C-01 · Menu (pesanan susulan, ada pesanan aktif)` |
-| 02 Bayar Tunai di Kasir | `C-04 · Checkout (Bayar di Kasir)`, `C-06 · Instruksi Bayar di Kasir`, `C-07 · Status Pesanan (Menunggu Tunai)`, `C-07 · Status Pesanan (Diterima · tunai)` |
+| 01 Pesan & Bayar QRIS | `C-01 · Menu`, `C-01 · Menu (Es Kopi ditambahkan)`, `C-02 · Detail Item (bottom sheet)`, `C-03 · Keranjang`, `C-04 · Checkout (QRIS)`, `C-05 · Pembayaran QRIS`, `C-07 · Status Pesanan (Menunggu Pembayaran)`, `C-07 · Status Pesanan (Pembayaran Berhasil, belum tercatat di kasir)`, `C-07 · Status Pesanan (Diterima)`, `C-09 · Struk Digital`, `C-01 · Menu (pesanan susulan, ada pesanan aktif)` |
+| 02 Bayar Tunai di Kasir | `C-04 · Checkout (Bayar di Kasir)`, `C-06 · Instruksi Bayar di Kasir`, `C-07 · Status Pesanan (Menunggu Tunai, belum tercatat di kasir)`, `C-07 · Status Pesanan (Menunggu Tunai)`, `C-07 · Status Pesanan (Pembayaran Berhasil · tunai)`, `C-07 · Status Pesanan (Diterima · tunai)`, `C-07 · Status Pesanan (Dibatalkan)` |
 | 03 Riwayat | `C-12 · Akses Riwayat (isi email)`, `C-12 · Akses Riwayat (tautan terkirim)`, `Simulasi · Email Tautan Akses`, `C-11 · Riwayat Transaksi`, `C-11 · Filter Riwayat (bottom sheet)`, `C-09 · Struk Digital (email gagal terkirim)`, `C-09 · Toast kirim ulang (overlay)` |
 | 04 Gagal | `C-08 · Pembayaran Gagal / Kedaluwarsa`, `C-08 · Konfirmasi Batal (bottom sheet)`, `C-10 · Error (QR tidak dikenali)`, `C-10 · Error (tenant tutup)`. Varian Tenant nonaktif hanya ada sebagai komponen DS (Layar Error, Jenis = Tenant nonaktif), belum ada frame layarnya |
 
-Catatan: C-07 hanya punya frame Menunggu Tunai dan Diterima (Diproses dan Siap Disajikan dihapus 10 Nov 2026). Frame "bantu buka/tutup" ada untuk C-02, C-08, C-11. `Simulasi · Email Tautan Akses` hanya alat bantu prototype.
+Catatan: C-07 punya 8 frame untuk state di tabel 6 (2 Des 2026), tanpa frame Selesai; Diproses dan Siap Disajikan dihapus 10 Nov 2026. Frame "bantu buka/tutup" ada untuk C-02, C-08, C-11. `Simulasi · Email Tautan Akses` hanya alat bantu prototype.
 
 ---
 
@@ -233,10 +240,7 @@ Catatan: C-07 hanya punya frame Menunggu Tunai dan Diterima (Diproses dan Siap D
 
 ## 12. TBD modul ini
 
-- Penomoran kode pesanan (per tenant atau global).
 - Pesanan susulan digabung ke satu tagihan? (saat ini: pesanan baru).
 - Lama penyimpanan riwayat.
 - Riwayat lintas tenant? (saat ini: hanya tenant yang dibuka).
 - Status C-07 bila pesanan tunai dihapus kasir (tetap menunggu atau Dibatalkan).
-- Perilaku menu bila POS tenant terputus.
-- Penyimpanan opsi terpilih per item pesanan (model data).

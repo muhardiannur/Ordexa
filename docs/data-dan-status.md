@@ -37,7 +37,7 @@ Field dalam [kurung siku] adalah fitur fase lanjutan.
 
 | Tabel | Kolom | Alasan |
 | --- | --- | --- |
-| tenants | `slug` | Identitas tenant di URL `/{tenant}` |
+| tenants | `slug` | Identitas tenant di URL `/{tenant}`. Dibuat saat registrasi dan **tidak berubah** saat nama usaha diubah, supaya QR tercetak tetap berlaku (KT-100) |
 | tenants | `catatan` | Alasan tangguhkan/nonaktifkan, opsional (KT-16) |
 | tenants | `nomor_pesanan_terakhir` | Penomoran `ODX-NNNN` per tenant |
 | subscription_plans | `deskripsi`, `populer` | Kartu harga P-01 dan S-04 |
@@ -48,7 +48,14 @@ Field dalam [kurung siku] adalah fitur fase lanjutan.
 | menu_pos_mappings | `id_tenant` | Produk POS unik per tenant |
 | pos_products | `id` | Kunci utama; `id_produk_pos` unik per tenant |
 
-`subscription_plans.batas_fitur` (JSON): `maks_menu`, `maks_meja` (`null` = tanpa batas), `integrasi_pos`, `laporan_penjualan`, `ekspor`. `durasi` dalam bulan (KT-89).
+Kolom tambahan Sprint 2 (diputuskan 2 Des 2026, migrasi baru karena tabel sudah ada):
+
+| Tabel | Kolom | Alasan |
+| --- | --- | --- |
+| pos_integrations | `nama_tipe_penjualan_pos`, `nama_metode_bayar_qris_pos` | Nama yang tampil di kartu Terhubung T-04, disimpan saat Owner memilih supaya tetap terisi walau koneksi Gagal atau Nonaktif (KT-88) |
+| tenants | `setup_selesai_pada` (nullable) | Diisi sekali saat lima langkah onboarding pertama kali selesai; sejak terisi `/dashboard` selalu T-01 (KT-101) |
+
+`subscription_plans.batas_fitur` (JSON): `maks_menu`, `maks_meja` (`null` = tanpa batas), `integrasi_pos` (selalu `true`, tidak bisa diubah di S-04, KT-10), `laporan_penjualan`, `ekspor`. `durasi` dalam bulan (KT-89).
 
 ### 1.1 Aturan data lintas tabel
 
@@ -91,7 +98,7 @@ Diputuskan 27 Nov 2026 sebelum migrasi: grup opsi menjadi tabel `menu_option_gro
 | Menunggu Pembayaran | Pesanan QRIS dibuat, belum dibayar | Customer menekan Bayar di C-04 dengan QRIS | C-05, C-07, C-11 |
 | Menunggu Pembayaran Tunai | Pesanan tunai dibuat, menunggu kasir menerima uang | Customer memilih Bayar di Kasir | C-06, C-07, C-11 |
 | Pesanan Diterima | Pembayaran sudah tercatat | Webhook Midtrans sukses (QRIS), atau kasir mengonfirmasi bayar di POS (tunai) | C-07, C-09, C-11, T-02 dan T-10 (kolom Status), T-03 |
-| Selesai | Pesanan selesai | Kasir menutup transaksi di POS (dibaca lewat polling `GET /transactions`; field pemicu dikonfirmasi saat implementasi) | C-07, C-11, T-02 (kolom Status dan tab Selesai), T-10 |
+| Selesai | Pesanan selesai | Kasir menutup transaksi di POS (dibaca lewat polling `GET /transactions`; field pemicu dikonfirmasi saat implementasi) | C-11 (badge Lunas), T-02 (kolom Status dan tab Selesai), T-10 |
 | Dibatalkan | Pesanan batal | QRIS: Customer membatalkan di C-08 atau batas waktu habis. Tunai: kasir menghapus pesanan di POS | C-07, C-11. **Tidak tampil di Owner** (tidak masuk T-02, T-10, T-09) |
 
 Tidak ada status Diproses dan Siap Disajikan (dihapus 10 Nov 2026).
@@ -138,6 +145,24 @@ Badge "Dikembalikan" ada di design system tetapi tidak dipakai oleh alur mana pu
 
 Nilai tetap hanya **Berhasil** dan **Gagal**. Nama tab di T-02 untuk status Gagal adalah "Gagal Terkirim". Tampilan (teks tanpa badge di tabel, badge di T-01) diatur di [design.md](design.md).
 
+### 2.6 Pelacak C-07 (turunan, bukan status baru)
+
+Pelacak 3 langkah di C-07 **tidak punya kolom sendiri**. Ia dihitung dari kolom yang sudah ada (diputuskan 2 Des 2026), dan langkah Selesai tidak termasuk karena C-07 berakhir di Pesanan Diterima (keputusan produk 2 Des 2026, KT-97 ditutup).
+
+| Langkah QRIS | Terisi bila |
+| --- | --- |
+| Menunggu Pembayaran | Pesanan dibuat |
+| Pembayaran Berhasil | `status_pembayaran` = Dibayar |
+| Pesanan Diterima | `status_sinkron_pos` = Berhasil (ada `id_pesanan_pos`), paling cepat 5 detik setelah langkah Pembayaran Berhasil tampil |
+
+| Langkah tunai | Terisi bila |
+| --- | --- |
+| Menunggu Pembayaran (judul kartu "Meneruskan Pesanan" selama `status_sinkron_pos` belum Berhasil, tanpa langkah aktif) | Pesanan dibuat |
+| Pembayaran Berhasil | `status_pembayaran` = Dibayar (kasir mengonfirmasi, terbaca lewat polling) |
+| Pesanan Diterima | `status_sinkron_pos` = Berhasil (pengiriman ke POS terjadi saat pesanan dibuat, tetapi langkah baru tampil setelah Pembayaran Berhasil, paling cepat 5 detik) |
+
+Endpoint status C-07 mengirim penanda boolean "tercatat di POS", tanpa pesan galat dan tanpa isi `log_sinkronisasi`. `status_pesanan` (Pesanan Diterima, Selesai, dst.) tetap dipakai untuk C-11 dan sisi Owner. Judul kartu C-07 mengikuti label langkah aktif pelacak, bukan `status_pesanan`.
+
 ### 2.4 Status langganan tenant (`langganan.status`)
 
 | Nilai DB | Label UI | Arti | Akibat bagi Owner | Akibat bagi Customer |
@@ -145,7 +170,7 @@ Nilai tetap hanya **Berhasil** dan **Gagal**. Nama tab di T-02 untuk status Gaga
 | `menunggu` | *(tidak ditampilkan)* | Pembelian (daftar, perpanjang, ganti paket) belum dibayar; tanggal masih kosong. Webhook sukses mengubahnya jadi `aktif` | — | — |
 | `aktif` | Aktif | Langganan berlaku | Akses penuh | Menu normal |
 | `masa_tenggang` | Masa Tenggang | Jatuh tempo terlewati, belum diperpanjang (durasi **[TBD]**) | Akses dasbor tetap penuh; pengingat di blok Perlu tindakan T-01, banner B-08 di T-13, notifikasi T-15 | Menu normal |
-| `berakhir` | Berakhir / Nonaktif | Masa tenggang habis tanpa pembayaran | Akses dasbor dibatasi hanya ke T-13 sampai bayar | C-10 varian "tenant tutup" |
+| `berakhir` | Berakhir / Nonaktif | Masa tenggang habis tanpa pembayaran | Akses dasbor dibatasi hanya ke T-13 sampai bayar | C-10 varian "tenant nonaktif" |
 
 ```mermaid
 stateDiagram-v2
@@ -167,8 +192,8 @@ Transisi dijalankan oleh command terjadwal `CheckSubscriptionStatus` (harian) da
 | Label UI | Arti | Akibat |
 | --- | --- | --- |
 | Aktif | Berjalan normal | Normal |
-| Ditangguhkan | Dihentikan sementara oleh Super Admin | Customer melihat C-10 varian tenant tutup. Dasbor Owner **[TBD]** |
-| Nonaktif | Dinonaktifkan oleh Super Admin | Customer melihat C-10 varian tenant tutup. Dasbor Owner **[TBD]** |
+| Ditangguhkan | Dihentikan sementara oleh Super Admin | Customer melihat C-10 varian tenant nonaktif. Dasbor Owner **[TBD]** |
+| Nonaktif | Dinonaktifkan oleh Super Admin | Customer melihat C-10 varian tenant nonaktif. Dasbor Owner **[TBD]** |
 | *(menunggu pembayaran)* **[Usulan]** | Akun dibuat di P-02, langganan belum dibayar | Belum bisa memakai dasbor. Tidak tampil di label UI mana pun di wireframe |
 
 **Status tenant berbeda dengan status langganan.** Status langganan berubah otomatis mengikuti pembayaran; status tenant diubah manual oleh Super Admin. Jangan menyamakan "Nonaktif" (tenant) dengan "Berakhir" (langganan); lihat inkonsistensi di [keputusan-terbuka.md](keputusan-terbuka.md).
@@ -245,16 +270,16 @@ Satu kondisi dan dampaknya di tiap peran. Pakai tabel ini untuk memeriksa konsis
 
 | Kondisi | Super Admin | Owner | Customer |
 | --- | --- | --- | --- |
-| Tenant **Ditangguhkan** | Status di S-02, bisa Aktifkan kembali | Akses dasbor **[TBD]**, usulan: hanya pesan penangguhan | C-10 tenant tutup |
-| Tenant **Nonaktif** (oleh Super Admin) | Status di S-02 | **[TBD]** | C-10 tenant tutup |
+| Tenant **Ditangguhkan** | Status di S-02, bisa Aktifkan kembali | Akses dasbor **[TBD]**, usulan: hanya pesan penangguhan | C-10 tenant nonaktif |
+| Tenant **Nonaktif** (oleh Super Admin) | Status di S-02 | **[TBD]** | C-10 tenant nonaktif |
 | Langganan **Masa Tenggang** | Terlihat di S-01 (Daftar tenant), S-02, S-03 | Perlu tindakan di T-01, chip dan banner B-08 di T-13, notifikasi T-15 | Normal, bisa memesan |
-| Langganan **Berakhir** | Terlihat di S-02, S-03 | Akses dibatasi ke T-13 | C-10 tenant tutup |
-| POS **terputus** atau nonaktif | Tidak ada tampilan | T-04 Nonaktif/Gagal, Perlu tindakan dan Status sistem di T-01 | Pesanan baru tidak dapat diteruskan **[TBD]**: usulan menu tetap tampil, Owner diperingatkan |
-| Kirim ke POS **gagal** | Tidak ada | Banner B-03, tab Gagal Terkirim, Perlu tindakan, notifikasi | Tetap melihat Pesanan Diterima karena sudah bayar |
+| Langganan **Berakhir** | Terlihat di S-02, S-03 | Akses dibatasi ke T-13 | C-10 tenant nonaktif |
+| POS **terputus** atau nonaktif | Tidak ada tampilan | T-04 Nonaktif/Gagal, Perlu tindakan dan Status sistem di T-01 | Nonaktif atau Belum terhubung → C-10 tenant nonaktif; Gagal → menu tetap tampil, pesanan diulang lewat retry (KT-48) |
+| Kirim ke POS **gagal** | Tidak ada | Banner B-03, tab Gagal Terkirim, Perlu tindakan, notifikasi | Pelacak C-07: langkah "Pesanan Diterima" belum terisi sampai pengiriman berhasil (2.6). Judul kartu Pembayaran Berhasil (QRIS) atau Meneruskan Pesanan (tunai), tanpa pesan galat |
 | Menu **habis** | Tidak ada | Toggle di T-05 | Tampil redup, tidak bisa dipesan |
 | Menu **belum terhubung** ke produk POS | Tidak ada | Badge dan banner B-04 di T-05, banner B-05 di T-14, notifikasi | Tidak tampil di C-01 sampai dipetakan |
 | POS **belum terhubung** saat mengisi menu | Tidak ada | Impor dari Pawoon tidak tersedia (T-05 kosong: tombol tidak ditampilkan; T-05 berisi menu: tombol nonaktif), Tambah Manual tetap bisa | Menu belum tampil karena belum terhubung ke produk POS |
-| Pesanan tunai **dihapus kasir** sebelum dibayar | Tidak ada | Tidak pernah muncul | C-07 tetap menunggu atau Dibatalkan **[TBD]** |
+| Pesanan tunai **dihapus kasir** sebelum dibayar | Tidak ada | Tidak pernah muncul | C-07 Dibatalkan **[Usulan]** (KT-41) |
 | Pesanan **di-void kasir** setelah lunas | Tidak ada | Tidak ada tab Dibatalkan **[TBD]** | Status Dibatalkan **[TBD]** |
 | QRIS dibayar **setelah kedaluwarsa** | Tidak ada | **[TBD]** | **[TBD]**, usulan ditolak atau refund |
 | Di **luar jam operasional** | Tidak ada | Mengatur di T-12 | C-10 tenant tutup |

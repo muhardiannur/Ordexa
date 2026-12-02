@@ -39,19 +39,19 @@ Frame berakhiran "bantu buka" dan "bantu tutup" adalah bantuan animasi drawer; j
 
 ## 3. Isi form paket
 
-Nama paket, harga per bulan (awalan Rp), durasi, deskripsi (opsional), **batas fitur** (maksimal menu dan meja, atau "Tanpa batas"), dan fitur yang disertakan (toggle: Integrasi POS Pawoon, Laporan penjualan, Ekspor CSV atau Excel).
+Nama paket, harga per bulan (awalan Rp), durasi, deskripsi (opsional), **batas fitur** (maksimal menu dan meja, atau "Tanpa batas"), dan fitur yang disertakan (toggle: Laporan penjualan, Ekspor CSV atau Excel). **Integrasi POS Pawoon selalu termasuk di semua paket** dan tidak punya toggle (KT-10, 2 Des 2026), karena tanpa POS menu tidak bisa dipetakan dan tidak tampil ke Customer.
 
-Kolom DB: `paket_langganan` (id_paket, nama_paket, harga, batas_fitur, durasi, status_paket). Jumlah tenant pemakai dihitung dari `langganan`, bukan kolom. Struktur `batas_fitur` (JSON atau kolom terpisah) **[TBD]**.
+Kolom DB: `paket_langganan` (id_paket, nama_paket, harga, batas_fitur, durasi, status_paket). Jumlah tenant pemakai dihitung dari `langganan`, bukan kolom. `batas_fitur` berupa JSON: `maks_menu`, `maks_meja` (`null` = tanpa batas), `integrasi_pos` (selalu `true`), `laporan_penjualan`, `ekspor` ([data-dan-status.md](../../data-dan-status.md) 1). Menurunkan batas di bawah pemakaian tenant tidak menghapus data; tenant hanya tidak bisa menambah sampai di bawah batas **[Usulan]**.
 
 ---
 
 ## 4. Aturan
 
 - Harga dan batas fitur tiap paket **belum ditentukan** (PRD Bab 13). Nilai di wireframe hanya contoh (misalnya Basic 15 meja / 50 menu, Pro).
-- Apakah integrasi POS termasuk di semua paket **[TBD]**.
 - Perubahan paket memengaruhi pilihan di P-03 dan T-13. Efek ke tenant yang sedang berlangganan paket itu **[TBD]** (usulan: berlaku pada pembayaran berikutnya).
 - Kuota menu dan meja dipakai di T-05 (impor dan tambah menu), T-07 (tambah meja), dan T-13 (pemakaian paket).
 - Pagination hanya bila paket lebih dari 5.
+- Fitur yang tidak termasuk paket tenant **disembunyikan**, bukan dikunci (KT-10, 2 Des 2026): tanpa `laporan_penjualan`, menu Laporan di sidebar tidak tampil dan `/dashboard/laporan` mengembalikan 404; tanpa `ekspor`, tombol Ekspor di T-09 dan Ekspor CSV di T-10 tidak tampil dan rute ekspor mengembalikan 404.
 - Hapus paket tidak disebut di dokumen asal (hanya buat dan ubah). Pengganti hapus: **Nonaktifkan**.
 - **Status paket** (`status_paket`: `aktif` / `nonaktif`, diputuskan 25 Nov 2026): paket **Nonaktif tidak tampil** di harga landing P-01, pilihan paket P-03, dan Ubah Paket T-13. Tenant yang sedang memakai paket itu **tetap berjalan** dan masih bisa memperpanjang paket yang sama. Paket baru dibuat berstatus Aktif.
 - Nonaktifkan dan Aktifkan kembali tidak merusak data, jadi tanpa dialog konfirmasi; hasilnya toast. Frame dan teks toastnya tidak digambar di Figma (aturan microcopy).
@@ -67,8 +67,6 @@ Kolom DB: `paket_langganan` (id_paket, nama_paket, harga, batas_fitur, durasi, s
 ## 6. TBD modul ini
 
 - Harga dan batas fitur paket.
-- Integrasi POS di semua paket atau tidak.
 - Free trial.
 - Efek perubahan paket ke pelanggan aktif.
 - Hapus paket permanen (saat ini cukup Nonaktifkan).
-- Fitur yang dinonaktifkan per paket (misalnya Ekspor) harus disembunyikan atau dikunci di dasbor Owner.

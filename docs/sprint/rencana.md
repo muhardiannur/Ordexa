@@ -60,7 +60,7 @@ Kolom **Modul** menunjuk file yang berisi aturan lengkap fitur tersebut. Sebelum
 | Urutan kerja backend | Koneksi POS lebih dulu, karena impor menu dan pemetaan bergantung pada autentikasi Pawoon. Endpoint ambil produk dibuat sekali dan dipakai bersama |
 | Kenapa POS di sprint ini | Menu yang belum dipetakan tidak tampil ke Customer, jadi Sprint 3 butuh menu yang sudah terpetakan |
 | Bila waktu mepet | Impor menu, varian menu, dan ringkasan pemetaan digeser (menu tetap bisa ditambah manual). Koneksi POS, menu manual, pemetaan, serta meja dan QR tidak boleh digeser |
-| Perhatian | Model data opsi menu belum menampung grup opsi (Wajib, jumlah pilihan). Diputuskan di langkah 1.1 checklist backend, sebelum migrasi; lihat [data-dan-status.md](../data-dan-status.md) 1.2 |
+| Perhatian | Grup opsi sudah punya tabel `menu_option_groups` (data-dan-status 1.2). Sprint 2 butuh migrasi tambahan: dua kolom nama di `pos_integrations` (KT-88) dan `tenants.setup_selesai_pada` (KT-101); slug tenant tidak berubah saat nama usaha diubah (KT-100) |
 
 ---
 
@@ -109,4 +109,4 @@ Kolom **Modul** menunjuk file yang berisi aturan lengkap fitur tersebut. Sebelum
 | Prasyarat | Akun Pawoon khusus uji dari Sprint 2. Pesanan uji masuk ke kasir akun itu (production), bukan ke tenant sungguhan |
 | Urutan kerja backend | Dahulukan pengiriman ke POS dan polling, karena alur bayar di kasir baru tuntas setelah itu |
 | Bila waktu mepet | Dashboard platform, menu terlaris, ekspor laporan, suara notifikasi, dan masa tenggang digeser ke awal tahap uji akhir |
-| Perhatian | Notifikasi "Menu belum punya produk POS" (T-15) tidak tercantum di baris Panel notifikasi; tambahkan bila diputuskan. Jeda dan batas retry ke POS masih TBD (KT-42, usulan 1, 5, 15 menit, batas 1 jam). Interval polling (KT-44), cara tahu kasir mengonfirmasi atau menghapus pesanan (KT-43), dan nilai `order_accepted_type` (KT-49) diverifikasi dengan akun Pawoon khusus uji |
+| Perhatian | Notifikasi "Menu belum punya produk POS" (T-15) dipakai karena digambar di Figma panel notifikasi. Pesanan tunai Gagal terkirim tampil sebagai pengecualian di tab Gagal Terkirim (KT-105); jendela polling mulai dari pesanan tertua yang masih menunggu (KT-106). Jeda dan batas retry ke POS masih TBD (KT-42, usulan 1, 5, 15 menit, batas 1 jam). Interval polling (KT-44), cara tahu kasir mengonfirmasi atau menghapus pesanan (KT-43), dan nilai `order_accepted_type` (KT-49) diverifikasi dengan akun Pawoon khusus uji |

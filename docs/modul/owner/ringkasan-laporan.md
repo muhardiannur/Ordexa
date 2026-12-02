@@ -48,7 +48,7 @@ T-01 menjawab tiga hal: (1) apa yang perlu ditindak sekarang, (2) bagaimana penj
 | Ada menu Ordexa tanpa produk POS | "n menu Ordexa belum punya produk POS. Menu ini belum tampil ke pelanggan sampai dipetakan." | Petakan menu: T-14 |
 | Langganan akan berakhir atau Masa Tenggang | Pengingat tanggal berakhir | Perpanjang: T-13 |
 
-- Batas "akan berakhir" (berapa hari sebelum jatuh tempo) **[TBD]**.
+- "Akan berakhir" = 7 hari atau kurang sebelum jatuh tempo (KT-12).
 - Lebih dari 3 kondisi: 3 teratas sesuai urutan tabel.
 - Bila tidak ada kondisi: blok **tetap tampil** memakai komponen Blok Perlu Tindakan Isi = Kosong: "Semua beres. Tidak ada yang perlu ditindak." (diputuskan 25 Nov 2026, I-10).
 - Masa Tenggang masuk blok ini, **bukan** banner terpisah di T-01.
@@ -89,6 +89,7 @@ Aturan:
 - Kartu "Pesanan dibatalkan" di wireframe sudah diganti "Item terjual" (inventaris 10 Nov 2026).
 - Toolbar: periode segmented kiri, pemilih tanggal kanan sejajar tombol Ekspor.
 - Mingguan tidak punya frame Figma sendiri.
+- Fitur yang tidak termasuk paket tenant **disembunyikan**, bukan dikunci (KT-10, 2 Des 2026): tanpa `laporan_penjualan`, menu Laporan di sidebar tidak tampil dan `/dashboard/laporan` mengembalikan 404; tanpa `ekspor`, tombol Ekspor di T-09 dan Ekspor CSV di T-10 tidak tampil dan rute ekspor mengembalikan 404.
 
 ---
 
@@ -100,6 +101,5 @@ Aturan:
 
 ## 5. TBD modul ini
 
-- Batas hari "akan berakhir".
 - Apakah pajak dan service charge perlu tampil dan diselaraskan dengan POS.
 - Format Excel (library) dan kolom ekspor.

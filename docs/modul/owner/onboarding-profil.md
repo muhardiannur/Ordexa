@@ -80,6 +80,7 @@ Tampil di `/dashboard` selama lima langkah belum selesai. Setelah semua selesai,
 - Kartu langkah 4 tetap tampil supaya Owner tahu menu manual perlu dipetakan.
 - Bila Owner kemudian menambah menu manual yang belum terhubung, langkah 4 kembali belum selesai selama setup belum tuntas **[Usulan]**. Setelah setup tuntas, kondisi itu cukup tampil sebagai banner di T-05, T-14, dan blok Perlu tindakan T-01.
 - Selama setup belum selesai, T-01 versi "setup belum selesai" menampilkan kartu progres dengan tombol Lanjutkan ([ringkasan-laporan.md](ringkasan-laporan.md)).
+- **Penyimpanan status (KT-101):** status lima langkah dihitung tiap request selama setup belum tuntas. Saat kelimanya pertama kali selesai, waktunya disimpan di `tenants.setup_selesai_pada`; sejak itu `/dashboard` selalu menampilkan T-01 dan banner setup tidak tampil lagi.
 - Tombol "Simulasi" di wireframe P-06 hanya alat bantu demo prototype, bukan fitur.
 
 ### 3.3 Banner di halaman tujuan langkah setup **[Usulan]**
@@ -113,7 +114,7 @@ Spesifikasi visual: `setup-banner` di [design.md](../../design.md) 8.8; daftar s
 Aturan:
 - Informasi profil tampil di halaman pemesanan Customer (customer-header) dan di struk digital.
 - **Jam operasional:** di luar jam yang diatur, Customer melihat C-10 varian tenant tutup.
-- Tautan halaman menu (`ordexa.id/<slug>`) menyiratkan identitas tenant berbentuk path; format final masih **[TBD]**.
+- Tautan halaman menu (`ordexa.id/<slug>`) memakai `tenants.slug` yang dibuat saat registrasi. Slug **tidak berubah** saat nama usaha diubah, supaya QR yang sudah tercetak tetap berlaku. Alamat `/{slug}` tanpa meja menampilkan C-10 varian QR tidak dikenali (KT-100, diputuskan 2 Des 2026).
 - design.md menyebut field "kontak" di form profil, tetapi wireframe dan PRD tidak; lihat [keputusan-terbuka.md](../../keputusan-terbuka.md).
 
 ---
@@ -129,4 +130,3 @@ Aturan:
 - Kriteria selesai tiap langkah onboarding (semua masih **[Usulan]**).
 - Format slug/identitas tenant di URL.
 - Field "kontak" di profil usaha.
-- Penyimpanan status langkah (dihitung tiap request vs disimpan di kolom).

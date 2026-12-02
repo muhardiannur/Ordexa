@@ -30,7 +30,7 @@ Sprint: backend data di Sprint 3, UI di Sprint 4. Kode: `Owner\OrderController` 
 ## 2. Aturan pemantauan
 
 - Dapur bekerja dari struk cetak POS, bukan dari T-02.
-- **Semua pesanan yang tampil sudah lunas**; tidak ada kolom Pembayaran. Pesanan tunai baru tampil setelah kasir menerima uang dan mengonfirmasi di POS. Pesanan yang dihapus kasir tidak pernah tampil.
+- **Semua pesanan yang tampil sudah lunas**; tidak ada kolom Pembayaran. Satu pengecualian (KT-105, 2 Des 2026): pesanan tunai yang Gagal terkirim ke POS tampil hanya di tab Gagal Terkirim T-02 (badge "Belum dibayar"), blok Perlu tindakan T-01, dan notifikasi, supaya bisa dikirim ulang; tidak dihitung di KPI, T-10, dan T-09. Pesanan tunai baru tampil setelah kasir menerima uang dan mengonfirmasi di POS. Pesanan yang dihapus kasir tidak pernah tampil.
 - Kolom tabel T-02: Pesanan (kode + jam), Meja, Item, Total, Metode, **Status** (badge Pesanan Diterima atau Selesai), **Terkirim ke POS** (teks Berhasil atau Gagal), Aksi (titik tiga). T-10 sama, tetapi **Waktu** menggantikan Item dan chevron menggantikan Aksi.
 - **Aksi Owner hanya dua:** Lihat detail (semua baris) dan Kirim ulang ke POS (khusus Gagal Terkirim). Tidak ada ubah status, batalkan, atau tandai dibayar.
 - Tab **Aktif** = pesanan lunas yang belum Selesai. Selesai ditandai saat kasir menutup transaksi di POS.
@@ -76,7 +76,7 @@ Bila kirim ulang gagal lagi, Owner memeriksa koneksi di T-04 atau menginput pesa
 | Toast | `Toast · Kirim ulang` | Setelah kirim ulang | Pesan singkat | |
 
 Penanda baris:
-- **Pesanan baru** (garis kiri primary + latar primary-subtle): pesanan lunas yang masuk setelah Owner terakhir membuka T-02. Yang masuk saat halaman terbuka langsung ditandai. Meninggalkan lalu membuka lagi T-02, atau muat ulang, menghapus semua penanda. Membuka T-03 menghapus penanda baris itu. **Waktu terakhir membuka T-02 disimpan per akun Owner** (kolom belum ada di model data; lihat [data-dan-status.md](../../data-dan-status.md) 1.2).
+- **Pesanan baru** (garis kiri primary + latar primary-subtle): pesanan lunas yang masuk setelah Owner terakhir membuka T-02. Yang masuk saat halaman terbuka langsung ditandai. Meninggalkan lalu membuka lagi T-02, atau muat ulang, menghapus semua penanda. Membuka T-03 menghapus penanda baris itu. **Waktu terakhir membuka T-02 disimpan per akun Owner** di `users.terakhir_buka_pesanan`.
 - **Gagal terkirim** (garis kiri merah + latar error-subtle): bukan penanda baru; tetap selama status Gagal, hilang setelah kirim ulang berhasil.
 
 Pagination 5 baris; jumlah tab menghitung total; pindah tab kembali ke halaman 1. Di wireframe T-02 hanya 5 pesanan sehingga pagination tidak tampil.
@@ -119,7 +119,7 @@ Panel dari lonceng di top bar Owner. **Tidak ada di sisi Super Admin.**
 | Pesanan baru | Pesanan lunas baru masuk | T-02 | `NewOrderNotification` |
 | Gagal terkirim ke POS | Tetap gagal setelah percobaan otomatis | T-02 filter Gagal Terkirim | `OrderSyncFailedNotification` |
 | Langganan akan berakhir / masuk Masa Tenggang | Beberapa hari sebelum jatuh tempo, dan saat masuk tenggang | T-13 | `SubscriptionReminderNotification` |
-| Menu belum punya produk POS | Ada menu Ordexa tanpa produk POS | T-14 | `MenuUnmappedNotification` **[Usulan]** |
+| Menu belum punya produk POS | Ada menu Ordexa tanpa produk POS (digambar di frame `Notifikasi (panel)`); satu notifikasi per hari selama kondisi ada, hanya setelah setup tuntas **[Usulan]** | T-14 | `MenuUnmappedNotification` |
 
 ```mermaid
 flowchart TD
@@ -133,7 +133,7 @@ flowchart TD
 Aturan:
 - Pesanan baru juga memicu **suara** di dasbor (PSN-4).
 - Tandai sudah dibaca (Sprint 4).
-- Batas jumlah item di panel (5 terbaru + "Lihat semua"?) **[TBD]**.
+- Panel menampilkan 5 notifikasi terbaru **tanpa** "Lihat semua" (frame Figma tidak punya tautan itu dan tidak ada halaman daftar notifikasi) **[Usulan]** (KT-53).
 
 ---
 
@@ -148,5 +148,4 @@ Aturan:
 - Mekanisme pembaruan otomatis (polling atau WebSocket) dan intervalnya.
 - Pesanan QRIS lunas lalu di-void kasir: tidak ada tab Dibatalkan, belum ada status refund.
 - Batas item di panel notifikasi.
-- Penyimpanan "waktu terakhir membuka T-02".
 - Apakah pesanan susulan pada meja yang sama digabung ke satu tagihan (saat ini: pesanan baru dengan kode baru).

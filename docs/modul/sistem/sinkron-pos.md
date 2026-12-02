@@ -76,7 +76,7 @@ sequenceDiagram
   P-->>C: Pesanan Menunggu Pembayaran, tampil QRIS
   C->>M: Bayar QRIS
   M->>P: Webhook pembayaran sukses
-  P-->>C: Status Pesanan Diterima
+  P-->>C: Pembayaran Berhasil (pelacak C-07)
   P->>E: Kirim struk digital
   P->>S: Kirim pesanan dan pembayaran (cegah kirim ganda)
   alt Pengiriman berhasil
@@ -103,6 +103,8 @@ sequenceDiagram
 
 ## 4. Kapan pesanan dikirim ke POS
 
+**Tujuan pengiriman QRIS (diputuskan 2 Des 2026):** pesanan QRIS dikirim ke POS sebagai **rekap penjualan** (item, jumlah, total, metode "QRIS Ordexa") dan sebagai dasar tiket dapur. Customer QRIS **tidak menerima struk cetak**; struk digital (C-09 dan email) adalah satu-satunya struk Customer. Pencetakan tiket dapur oleh POS masih asumsi (KT-50). Dukungan API: Submit Order dibuat untuk aplikasi pihak ketiga, menerima blok `payment` (`others` + `company_payment_method_id`) dan `order_accepted_type` `auto`; dokumentasi tidak menyebut pencetakan.
+
 | Jenis | Saat pengiriman |
 | --- | --- |
 | QRIS | Setelah webhook Midtrans sukses (pesanan lunas), beserta data pembayaran (POS-7) memakai metode bayar kustom tenant (misalnya "QRIS Ordexa") |
@@ -125,7 +127,9 @@ Data yang dikirim: outlet, tipe penjualan (dari `integrasi_pos`), nomor meja, it
 5. **Idempotensi (POS-10):** sistem mencocokkan pesanan yang sama sebelum mengirim ulang; tidak boleh membuat pesanan ganda di POS. Pencocokan memakai `receipt_code` = `kode_pesanan` yang sama di setiap percobaan, dan `id_pesanan_pos` disimpan dari respons `data.id`; bila `id_pesanan_pos` sudah ada, pesanan tidak dikirim lagi. Perilaku Pawoon terhadap `receipt_code` ganda belum diverifikasi.
 6. Semua percobaan tercatat di `log_sinkronisasi` (status, jumlah percobaan, pesan galat dari Pawoon, waktu) untuk penelusuran pengembang. **Tidak ada halaman log** (T-11 dihapus 10 Nov 2026; kode T-11 tidak dipakai ulang).
 
-Customer tetap melihat **Pesanan Diterima** walau kirim ke POS gagal, karena sudah bayar.
+Pesanan **tunai** yang Gagal terkirim belum lunas dan kasir belum pernah melihatnya, jadi tampil sebagai pengecualian di tab Gagal Terkirim T-02 (badge "Belum dibayar"), Perlu tindakan T-01, dan notifikasi, tanpa masuk KPI, T-10, dan T-09 (KT-105). Setelah terkirim, pesanan itu hilang lagi dari T-02 sampai kasir mengonfirmasi bayar.
+
+Customer QRIS tetap melihat judul kartu **Pembayaran Berhasil** walau kirim ke POS gagal, karena sudah bayar. Namun langkah pelacak "Pesanan Diterima" belum terisi sampai pengiriman berhasil ([data-dan-status.md](../../data-dan-status.md) 2.6).
 
 Keandalan (NFR): pesanan sah tidak boleh hilang saat POS tidak bisa dihubungi. Job dipakai agar gagal kirim tidak memblokir respons ke Customer.
 
@@ -133,10 +137,10 @@ Keandalan (NFR): pesanan sah tidak boleh hilang saat POS tidak bisa dihubungi. J
 
 ## 6. Sinkronisasi dari POS (polling)
 
-- Command terjadwal `PollPosTransactions` men-dispatch Job `SyncOrderStatusFromPos` per tenant yang terhubung; Job membaca `GET /transactions` (interval `config('pawoon.poll_interval')`, **[TBD]**).
+- Command terjadwal `PollPosTransactions` men-dispatch Job `SyncOrderStatusFromPos` per tenant yang terhubung; Job membaca `GET /transactions` (interval `config('pawoon.poll_interval')`, **[Usulan]** adaptif, KT-44: 10 detik untuk tenant yang punya pesanan tunai menunggu bayar, 60 detik untuk tenant tanpa pesanan menunggu (hanya menangkap pesanan yang dihapus kasir); angka diverifikasi dengan akun uji Pawoon, termasuk batas request).
 - Dipakai untuk: konfirmasi pembayaran tunai oleh kasir (→ Pesanan Diterima, tampil di T-02, kirim struk email), pesanan dihapus kasir (→ Dibatalkan untuk Customer, tidak pernah tampil di Owner), dan transaksi ditutup (→ Selesai).
-- Karena `GET /transactions` tidak bisa difilter `receipt_code` atau `id`, Job membaca jendela waktu sejak polling terakhir (`outlet_id` + `start_device_timestamp` / `end_device_timestamp`, semua halaman), lalu mencocokkan `id` dengan `id_pesanan_pos`.
-- Konfirmasi bayar tunai: transaksi punya baris di `GET /transactions/{id}/payments` **[Usulan]** (KT-43).
+- Karena `GET /transactions` tidak bisa difilter `receipt_code` atau `id`, Job membaca jendela waktu sejak polling terakhir (`outlet_id` + `start_device_timestamp` / `end_device_timestamp`, semua halaman), lalu mencocokkan `id` dengan `id_pesanan_pos`. **Jendela waktu (KT-106, diputuskan 2 Des 2026; arti `device_timestamp` diverifikasi dengan akun uji):** bila `device_timestamp` adalah waktu pesanan dibuat, membaca "sejak polling terakhir" tidak akan menangkap pesanan lama yang baru dibayar atau dihapus. Jendela dimulai dari waktu pesanan tertua milik tenant yang masih menunggu bayar tunai atau belum Selesai (maksimal 24 jam ke belakang), bukan dari polling terakhir.
+- Konfirmasi bayar tunai: transaksi punya baris di `GET /transactions/{id}/payments` **[Usulan]** (KT-43). Panggilan `payments` hanya untuk transaksi yang masih menunggu bayar, supaya hemat request. Layar C-07 Customer tidak memanggil Pawoon: ia membaca database Ordexa tiap 3 sampai 5 detik **[Usulan]**.
 - Pawoon tidak punya status dapur; platform memang tidak memakai Diproses / Siap Disajikan.
 
 ---
@@ -158,13 +162,15 @@ Keandalan (NFR): pesanan sah tidak boleh hilang saat POS tidak bisa dihubungi. J
 ## 8. TBD modul ini
 
 - Jeda dan batas waktu retry (usulan 1, 5, 15 menit, batas 1 jam).
-- Interval polling `GET /transactions`.
-- Field pemicu status Selesai.
+- Interval polling `GET /transactions` (usulan ada di bagian 6, perlu diverifikasi dengan akun uji).
+- Field pemicu status Selesai (tidak menghalangi tampilan Customer: C-07 tanpa state Selesai).
 - Perlakuan pesanan tunai yang dihapus kasir di sisi Customer (Dibatalkan atau tetap menunggu).
 - Pesanan QRIS lunas lalu di-void kasir.
 - Pembatalan atau perubahan pesanan yang sudah terkirim ke POS dan struknya sudah tercetak.
 - Verifikasi usulan `order_accepted_type` (QRIS `auto`, tunai `manual`) dengan akun uji.
+- Apakah pesanan `auto` mencetak tiket dapur otomatis, atau kasir harus mencetak sendiri (KT-50). **[Usulan]** uji dengan akun Pawoon: kirim satu pesanan QRIS `auto` dan satu pesanan tunai, catat (1) apakah kertas tercetak otomatis, (2) di bagian mana pesanan muncul di layar POS, (3) isi `online_order_status`. Klien pertama: dapur bekerja dari kertas struk tercetak, jadi pesanan yang tidak tercetak berarti tidak dibuat. Bila hasilnya tidak tercetak otomatis: tambah langkah di panduan setup tenant (aktifkan cetak otomatis bila ada, kasir memantau pesanan online), tanpa kode atau layar baru.
+- Apakah transaksi QRIS (dikirim dengan `payment`) sudah tertutup sejak masuk, sehingga pemicu Selesai tidak bermakna (KT-44). Pelacak Customer di C-07 tidak bergantung pada ini.
+- Tenant membuat sendiri metode bayar kustom "QRIS Ordexa" di Pawoon; tidak ada endpoint pembuatan (KT-98). **[Usulan]** bila daftar metode bayar kosong, T-04 menampilkan petunjuk membuat metode di dasbor Pawoon dan tautan Muat ulang; Simpan & Mulai Sinkron nonaktif sampai satu metode dipilih.
 - Pajak dan service outlet (`tax_and_services`) terhadap harga Ordexa dan nominal QRIS.
 - Opsi menu Ordexa dikirim sebagai `notes` item atau dipetakan ke modifier Pawoon.
-- Perilaku saat integrasi diputus Owner: pesanan baru tidak dikirim ke POS; apakah Customer masih bisa memesan.
 - Target waktu pengiriman ke POS (NFR performa).

@@ -44,7 +44,7 @@ Alur: belum terhubung → form kredensial → memverifikasi → pilih outlet dan
 | Gagal **[Usulan]** | tidak digambar | Autentikasi gagal | Status Gagal dengan pesan galat jelas | Perbaiki kredensial |
 | Pilih outlet dan pesanan | `T-04 · Hubungkan POS: Outlet & Pesanan` | Autentikasi berhasil | Outlet tujuan (`GET /outlets`), Tipe penjualan (`GET /company-sales-types`), Metode bayar QRIS (`GET /company-payment-methods`) | Simpan dan Mulai Sinkron: terhubung. Kembali |
 | Baru terhubung | `T-04 · Koneksi POS (baru terhubung)` | Setelah Simpan dan Mulai Sinkron | Ringkasan read-only, toast POS terhubung, banner B-06. Onboarding: "Langkah 2 selesai · Berikutnya: Tambah menu beserta kategorinya" | Impor Menu: T-05 (modal). Lanjut ke langkah 3: T-05 |
-| Terhubung | `T-04 · Koneksi POS` | Koneksi aktif | Pill status Terhubung + outlet, "Token akses aktif sampai ...", Application ID dan Secret Key read-only tersamar, ringkasan pencatatan pesanan di Pawoon (Outlet, Tipe penjualan, Pembayaran QRIS, Bayar di kasir), tombol Ganti Kredensial dan Putuskan Integrasi | Ganti Kredensial: form. Putuskan: konfirmasi |
+| Terhubung | `T-04 · Koneksi POS` | Koneksi aktif | Pill status Terhubung + outlet, "Token akses aktif sampai ...", Application ID dan Secret Key read-only tersamar, ringkasan pencatatan pesanan di Pawoon (tiga baris data: Outlet tujuan, Tipe penjualan, Metode bayar untuk QRIS; tanpa teks petunjuk), tombol Ganti Kredensial dan Putuskan Integrasi | Ganti Kredensial: form. Putuskan: konfirmasi |
 | Konfirmasi putus | `T-04 · Putuskan Integrasi (konfirmasi)` | Putuskan Integrasi | Dialog konfirmasi (tombol danger) | Putuskan: nonaktif, dan Application ID, Secret Key, serta access token **dihapus dari database**. Batal |
 | Nonaktif | `T-04 · Koneksi POS (nonaktif)` | Integrasi diputus | Pill status Nonaktif, banner B-07, ajakan hubungkan ulang | Hubungkan ulang: form |
 | Toast | `Toast · POS terhubung`, `Toast · Integrasi diputus` | Setelah aksi | Pesan singkat | |
@@ -53,10 +53,11 @@ Aturan:
 - Verifikasi **otomatis** saat kredensial disimpan (`POST /oauth/token`). **Tidak ada tombol Uji Koneksi.** Hasil langsung Terhubung atau Gagal.
 - Kredensial disimpan terenkripsi dan tidak pernah ditampilkan utuh lagi (boleh 4 karakter akhir).
 - **Putuskan Integrasi menghapus kredensial**, bukan hanya mengubah status: Application ID, Secret Key, dan access token dikosongkan dari `integrasi_pos`. Pilihan outlet, tipe penjualan, metode bayar, produk POS, dan pemetaan menu **tidak dihapus**. Hubungkan ulang berarti memasukkan kredensial lagi lewat form. Command `RefreshPosTokens` dan `PollPosTransactions` melewati integrasi Nonaktif.
+- ID dan nama outlet, tipe penjualan, serta metode bayar disimpan saat Owner memilih (KT-88), jadi kartu Terhubung tidak memanggil Pawoon dan tetap terisi saat koneksi Gagal atau Nonaktif.
 - Outlet, tipe penjualan, dan metode bayar **tidak bisa diedit** di tampilan Terhubung. Untuk mengubahnya, perbarui data di dasbor Pawoon lalu Ganti Kredensial.
 - Token akses diperpanjang otomatis oleh Ordexa (lihat [sinkron-pos.md](../sistem/sinkron-pos.md)).
 - Pembayaran QRIS dicatat di Pawoon memakai satu metode bayar kustom (misalnya "QRIS Ordexa") yang dibuat tenant di akun Pawoon-nya.
-- Memutus integrasi menghentikan pengiriman pesanan ke POS. Perilaku menu Customer saat POS tidak terhubung **[TBD]** (usulan: menu tetap tampil, Owner diperingatkan).
+- Memutus integrasi menghentikan pengiriman pesanan ke POS. Selama integrasi Nonaktif atau Belum terhubung, Customer melihat C-10 varian tenant nonaktif; saat Gagal, menu tetap tampil dan pesanan diulang lewat retry (KT-48, diputuskan 2 Des 2026).
 - B-06 teks bergantung kondisi: belum ada menu → ajakan impor; ada menu belum terhubung → ajakan memetakan.
 - Status koneksi: Belum terhubung, Terhubung, Gagal, Nonaktif ([data-dan-status.md](../../data-dan-status.md) 2.6).
 
@@ -130,7 +131,6 @@ Pintu masuk T-14: kartu langkah 4 di P-06, banner dan badge di T-05 ("Petakan di
 
 - Produk POS dihapus atau diganti nama di Pawoon.
 - Pemetaan satu menu ke banyak produk (tetap 1:1 untuk MVP).
-- Perilaku menu Customer saat POS terputus.
 - Algoritma "kemiripan nama" (ambang kecocokan).
 - Skema tabel cache produk POS.
 - Endpoint `GET /products` dan `GET /products/categories` belum termasuk daftar endpoint yang "terverifikasi" di PRD (yang terverifikasi hanya outlets, sales types, payment methods, orders); konfirmasi saat implementasi.

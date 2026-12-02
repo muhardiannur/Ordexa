@@ -385,10 +385,9 @@ qris-panel:             # C-05
 payment-result:
   success: "ikon status 80: lingkaran success-subtle berisi lingkaran 56 success-main + check putih 28 (stroke 2,5) + 'Pembayaran Berhasil' + kode (mono) + 'Lihat Status Pesanan'; otomatis begitu webhook sukses"
   failed: "C-08: alert error ('Pembayaran Gagal' / 'Batas Waktu Habis') + 'Coba Lagi' + 'Bayar di Kasir'; sheet 'Konfirmasi Batal'"
-cash-instruction:       # C-06
-  badge: "'Menunggu Pembayaran Tunai'"
-  code: "kode pesanan mono h1, center"
-  text: "'Tunjukkan kode ini ke kasir untuk menyelesaikan pembayaran. Pesanan akan segera diproses dapur setelah kasir memvalidasi transaksi di POS.'"
+cash-instruction:       # C-06, kartu kode pesanan (sesuai wireframe)
+  card: "border putus-putus 1px (dash 4-4) warna border-strong, radius lg, padding 20, isi rata tengah: label 'Kode pesanan' (caption, muted) + kode (mono h1) + 'Meja 07 · Kedai Rimbun' (caption, muted); properti Label kode, Kode, Meja"
+  page: "judul 'Tunjukkan kode ini ke kasir' (h3) + deskripsi, dan baris Total dibayar tunai adalah elemen halaman C-06, bukan bagian komponen; tanpa badge dan tanpa catatan status"
 error-states: "C-10, Figma: Layar Error tiga jenis, ikon dalam lingkaran + judul + deskripsi: QR tidak dikenali; Tenant tutup ('Sedang tutup' · 'Kedai Rimbun buka kembali pukul 08.00.', hanya di luar jam operasional); Tenant nonaktif ('Pemesanan belum tersedia' · 'Pemesanan online di tempat ini sedang tidak aktif. Silakan pesan langsung ke kasir.', langganan Berakhir atau tenant Ditangguhkan/Nonaktif); tidak membocorkan alasan internal"
 ```
 
@@ -400,15 +399,16 @@ order-status-hero:      # C-07
   radius: lg
   padding: 16
   content: "ikon status 48 | pill kode (mono) kanan-atas | judul (h3 'Pesanan Diterima') | deskripsi"
-  status-icon: "lingkaran 48 latar {status}-subtle + ikon 24 warna icon-{status}, stroke 2: Menunggu Pembayaran Tunai = clock (warning), Pesanan Diterima = receipt (info), Selesai = check (success)"
-  figma: "Status Pesanan Hero hanya punya 3 status (Menunggu Pembayaran Tunai, Pesanan Diterima, Selesai). Menunggu Pembayaran (QRIS) memakai gaya varian Menunggu Pembayaran Tunai (clock, warning) dengan teks Menunggu Pembayaran; Dibatalkan memakai alert error (order-tracker)"
+  status-icon: "lingkaran 48 latar {status}-subtle + ikon 24 outline (Lucide, tanpa solid) warna icon-{status}, stroke 2: Menunggu Pembayaran (QRIS dan tunai, judul sama) = clock (warning), Meneruskan Pesanan (tunai belum tercatat di kasir) = tanpa lingkaran latar, hanya ikon loader-circle 32 netral (icon/secondary) berputar (class `animate-spin`, `motion-reduce:animate-none`), Pembayaran Berhasil = circle-check (success), Pesanan Diterima = receipt (info); tanpa Selesai"
+  figma: "Status Pesanan Hero punya 4 varian (Menunggu Pembayaran, Meneruskan Pesanan, Pembayaran Berhasil, Pesanan Diterima), properti Kode dan Status; variant disusun 2x2 agar blok 1280 px. Tunai memakai varian Menunggu Pembayaran dengan deskripsi diganti. Dibatalkan memakai instance Alert Warna=Error (order-tracker)"
 order-tracker:          # 3 langkah vertikal
-  steps: "Menunggu Pembayaran (atau Menunggu Pembayaran Tunai), Pesanan Diterima, Selesai"   # tanpa Diproses / Siap Disajikan
+  steps: "QRIS dan tunai sama: Menunggu Pembayaran, Pembayaran Berhasil, Pesanan Diterima (tanpa kata Tunai; beda hanya deskripsi kartu). Penanda langkah hanya titik, tanpa ikon centang"   # tanpa Selesai, tanpa Diproses / Siap Disajikan; turunan data (data-dan-status 2.6)
   done: "titik terisi success + garis terisi; label 14/500 + jam 12 muted"
   current: "titik bercincin info, label 600"
   upcoming: "lingkaran kosong border-strong, label muted"
   cancelled: "diganti alert error 'Pesanan Dibatalkan'"
-  summary-row: "kartu border lg: '4 item · Rp108.000' | 'Lihat Struk >'"
+  figma: "Order Tracker = component set, properti Langkah aktif 0/1/2/3 (0 = tidak ada langkah aktif, dipakai tunai belum tercatat di kasir; ketiga langkah Belum dan tanpa jam), 3 instance Langkah Tracker diekspos (properti Label, Waktu, Tampilkan waktu, Status Selesai/Sekarang/Belum, Langkah terakhir). Jam hanya untuk langkah yang sudah tercapai"
+  summary-row: "kartu border lg: '4 item · Rp108.000' | 'Lihat Struk >'; properti Ringkasan, Label, Tampilkan tautan. Hanya tampil setelah pembayaran berhasil (Pembayaran Berhasil dan Pesanan Diterima), bersama baris 'Struk dikirim ke {email}'; tidak ada saat Menunggu Pembayaran"
   bottom-bar: "button-secondary 'Tambah Pesanan' (ORD-9)"
 receipt-card:           # C-09
   bg: surface
@@ -423,8 +423,8 @@ receipt-card:           # C-09
   email-status: "di luar card: check + 'Struk terkirim ke …'; gagal → alert error + kirim ulang"
   bottom-bar: "button-secondary 'Kirim Ulang Struk ke Email'"
 history:                # C-11, C-12
-  item: "kode (mono) + tanggal + total + status-badge, terbaru di atas; Filter → bottom sheet"
-  access: "email-field + button-primary 'Kirim Tautan Akses Riwayat'; sukses: alert 'Tautan akses aman telah dikirim ke email Anda. Tautan berlaku selama 15 menit.'"
+  item: "kode (mono) + tanggal + total + badge Lunas (success) atau Dibatalkan (error), terbaru di atas; Filter → bottom sheet dengan chip status Semua, Lunas, Dibatalkan. Tidak ada badge Pesanan Diterima, Selesai, atau Menunggu Pembayaran"
+  access: "email-field + button-primary 'Kirim Tautan Akses Riwayat'; sukses: alert 'Tautan akses sudah dikirim ke {email}. Buka tautan itu untuk melihat riwayat di {nama tenant}.' + Buka Aplikasi Email + 'Kirim ulang dalam 00:45' (KT-104)"
 ```
 
 ### 8.6 Pemantauan pesanan Owner
@@ -467,14 +467,14 @@ order-actions-menu:    # PSN-3, popover titik tiga di T-02
 Tab **Koneksi · Pemetaan Menu** (tanpa tab Log Sinkronisasi).
 
 ```yaml
-connection-header: "logo Pawoon 48 + badge ('Terhubung · outlet Kedai Rimbun – Kaliurang') kiri | 'Token akses aktif s.d. 6 Nov 2027' + 'Diperpanjang otomatis oleh Ordexa' kanan"
+connection-header: "logo Pawoon 48 + badge ('Terhubung · outlet Kedai Rimbun - Kaliurang') kiri | 'Token akses aktif s.d. 6 Nov 2027' kanan (tanpa teks 'Diperpanjang otomatis oleh Ordexa')"
 credentials-form:
   guide: "tautan 'Panduan kredensial Pawoon' → modal"
   fields: "'Application ID *', secret-input 'Secret Key *'"
   action: "button-primary 'Simpan & Hubungkan' (loading saat POST /oauth/token); verifikasi otomatis, TIDAK ada 'Uji Koneksi'"
 credentials-card: "kiri: 'Kredensial aplikasi Pawoon' + gembok; Application ID & Secret Key read-only (surface-hover); button-secondary 'Ganti Kredensial'"
 connect-step: "'Hubungkan POS: Outlet & Pesanan': select Outlet tujuan, Tipe penjualan, Metode bayar QRIS; 'Kembali' + primary 'Simpan & Mulai Sinkron'"
-connected-card: "kanan: 'Pencatatan pesanan di Pawoon' (Outlet, Tipe penjualan, Pembayaran QRIS, Bayar di kasir) read-only + petunjuk 'Untuk mengubahnya, perbarui data di dasbor Pawoon lalu klik Ganti Kredensial…'; secondary 'Putuskan Integrasi' rata kanan (dialog pakai button-danger)"
+connected-card: "kanan: 'Pencatatan pesanan di Pawoon' (Outlet tujuan, Tipe penjualan, Metode bayar untuk QRIS) read-only, tanpa teks petunjuk; secondary 'Putuskan Integrasi' rata kanan (dialog pakai button-danger)"
 connection-badge: "memakai status-pill-pos (8.10), bukan badge: Terhubung titik success · Gagal titik error · Nonaktif titik abu · Belum terhubung titik kosong"
 mapping-table:    # T-14
   columns: "Produk Pawoon (nama + kode · kategori) | Harga | Menu Ordexa (select) | Status"
@@ -555,7 +555,7 @@ tenant-detail: "S-03: kartu Profil usaha dan Langganan (baca saja) dua kolom 556
 plan-page:         # S-04
   list: "baris/kartu paket (nama, harga, batas, fitur) + 'Buat Paket'"
   row: "Figma: Baris Paket, Status Aktif/Nonaktif: nama + keterangan 'n tenant memakai paket ini', harga '/ bulan', batas ('50 menu · 15 meja'), fitur ('POS · Laporan'), badge status (Aktif success, Nonaktif netral), tombol ubah (pensil) + menu titik tiga (Nonaktifkan / Aktifkan kembali)"
-  drawer: "640: Nama paket, Harga per bulan (prefix Rp), Durasi, Deskripsi (opsional), 'Batas fitur' (Maks. menu & meja + checkbox 'Tanpa batas'), toggle fitur (Integrasi POS Pawoon, Laporan penjualan, Ekspor CSV/Excel), footer 'Batal' + 'Simpan Paket'"
+  drawer: "640: Nama paket, Harga per bulan (prefix Rp), Durasi, Deskripsi (opsional), 'Batas fitur' (Maks. menu & meja + checkbox 'Tanpa batas'), toggle fitur (Laporan penjualan, Ekspor CSV/Excel; Integrasi POS selalu termasuk tanpa toggle, KT-10), footer 'Batal' + 'Simpan Paket'"
 ```
 
 ### 8.9 Navigasi
@@ -688,7 +688,7 @@ Pesan lebar penuh satu baris di bawah page header, di atas tab, toolbar, atau ko
 | B-06 | Koneksi berhasil | T-04 | Sukses | Belum ada menu: "Pawoon terhubung ke outlet nama outlet. Lanjutkan dengan mengimpor produk Pawoon sebagai menu." Sudah ada menu belum terhubung: "... Lanjutkan dengan memetakan menu ke produk Pawoon." | Setelah Simpan dan Mulai Sinkron berhasil | Pindah tab atau muat ulang | Impor Menu: T-05 (modal). Atau Petakan Menu: T-14 |
 | B-07 | Integrasi nonaktif | T-04 | Peringatan | "Integrasi dinonaktifkan. Pesanan baru tidak dikirim ke POS sampai dihubungkan lagi." | Integrasi Nonaktif | Otomatis setelah dihubungkan lagi. Tidak bisa ditutup | Hubungkan Lagi |
 | B-08 | Tagihan belum dibayar | T-13 | Peringatan | **[TBD]** | Langganan Masa Tenggang | Otomatis setelah bayar | Perpanjang Sekarang |
-| B-09 | Pesanan aktif | C-01 | Info | "Pesanan aktif · ODX-0427 · Pesanan Diterima" | Customer punya pesanan dari perangkat atau sesi yang sama di tenant itu berstatus Menunggu Pembayaran, Menunggu Pembayaran Tunai, atau Pesanan Diterima; bila > 1, yang terbaru | Pesanan Selesai atau Dibatalkan | Lihat status: C-07 |
+| B-09 | Pesanan aktif | C-01 | Info | "Pesanan aktif · ODX-0427 · Pesanan Diterima" (label terakhir mengikuti judul kartu C-07: Menunggu Pembayaran, Meneruskan Pesanan, Pembayaran Berhasil, atau Pesanan Diterima) | Customer punya pesanan dari perangkat atau sesi yang sama di tenant itu berstatus Menunggu Pembayaran, Menunggu Pembayaran Tunai, atau Pesanan Diterima; bila > 1, yang terbaru | Pesanan Selesai atau Dibatalkan | Lihat status: C-07 |
 
 Varian B-05 (T-14):
 
@@ -894,3 +894,20 @@ Urutan penerapan ke layar: shell dulu (Sidebar, Top Bar, Customer Header/App Bar
 | 1.17.25 | 27 Nov 2026 | Input `helper-on-focus`: helper melayang di jarak bawah isian (tidak lagi menyediakan tempat kosong). Jarak ke elemen berikutnya minimal 20px; form P-07 memakai 20px. |
 | 1.17.26 | 27 Nov 2026 | P-02 dan P-07: jarak sesudah isian kata sandi menjadi 32px supaya helper tidak mepet. |
 | 1.17.27 | 28 Nov 2026 | Ikon tab browser memakai logo Mark, dibuat persegi: `public/images/favicon.png` (192) dan `public/favicon.ico` (16 dan 32), dipasang di `layouts/base`. Judul tab P-01 hanya "Ordexa"; halaman lain "Nama halaman · Ordexa". |
+| 1.17.28 | 2 Des 2026 | `order-tracker`: langkah menjadi Menunggu Pembayaran, Pembayaran Berhasil, Tercatat di Kasir (QRIS) dan Tercatat di Kasir, Menunggu Pembayaran Tunai, Pembayaran Berhasil (tunai); langkah Selesai dihapus. Frame C-07 dan pratinjau Order Tracker di Figma disamakan. |
+| 1.17.29 | 2 Des 2026 | `order-tracker` QRIS: langkah 3 menjadi "Pesanan Diterima" (sebelumnya "Tercatat di Kasir"); judul kartu Diterima ikut menjadi "Pesanan Diterima". Frame C-07 QRIS dan pratinjau Order Tracker di Figma disamakan. |
+| 1.17.30 | 2 Des 2026 | `order-tracker` tunai disamakan dengan QRIS: Menunggu Pembayaran Tunai, Pembayaran Berhasil, Pesanan Diterima. Frame C-07 tunai di Figma disamakan. |
+| 1.17.31 | 2 Des 2026 | Komponen DS C-07 di Figma disesuaikan: Status Pesanan Hero tanpa varian Selesai, ditambah varian Menunggu Pembayaran; Langkah Tracker ditambah properti Waktu dan Tampilkan waktu; Order Tracker menjadi component set (Langkah aktif 1/2/3); Baris Ringkasan Status ditambah Keterangan dan Tampilkan keterangan. |
+| 1.17.32 | 2 Des 2026 | Judul kartu dan langkah 1 tunai disamakan dengan QRIS ("Menunggu Pembayaran", tanpa kata Tunai). (Ikon centang sempat dipasang di langkah pelacak, dibatalkan: yang dimaksud adalah kartu hero, lihat 1.17.33.) Frame C-07 disamakan. |
+| 1.17.33 | 2 Des 2026 | Status Pesanan Hero: varian Menunggu Pembayaran Tunai dihapus (duplikat, judul sama dengan QRIS; tunai cukup mengganti deskripsi), ditambah varian Pembayaran Berhasil (ikon circle-check, success). Varian sekarang: Menunggu Pembayaran, Pembayaran Berhasil, Pesanan Diterima. |
+| 1.17.34 | 2 Des 2026 | Ikon kartu Status Pesanan Hero tetap outline (sempat diubah ke solid, dibatalkan). Varian Pembayaran Berhasil memakai ikon circle-check dengan stroke color/icon/success. |
+| 1.17.35 | 2 Des 2026 | Item Riwayat: varian Selesai, Pesanan Diterima, Menunggu Pembayaran diganti Lunas (Success) dan Dibatalkan (Error). Banner B-09 memakai label pelacak C-07. Frame C-11 dan chip filter disamakan. |
+| 1.17.36 | 2 Des 2026 | Kartu ringkasan item dan baris struk di C-07 hanya tampil setelah pembayaran berhasil (QRIS dan tunai). Properti Keterangan dan Tampilkan keterangan di Baris Ringkasan Status dihapus (tidak terpakai). Frame Menunggu Pembayaran (3 frame) disamakan. |
+| 1.17.37 | 2 Des 2026 | Order Tracker: ditambah variant Langkah aktif=0 (semua langkah belum aktif, tanpa jam) untuk C-07 tunai belum tercatat di kasir; variant disusun grid 2x2 agar blok tetap 1280 px. |
+| 1.17.38 | 2 Des 2026 | Status Pesanan Hero: ditambah variant Meneruskan Pesanan (ikon refresh-cw, warna netral agar beda dari warning, success, info) untuk C-07 tunai belum tercatat di kasir. Total 4 variant. |
+| 1.17.39 | 2 Des 2026 | Komponen Instruksi Tunai (cash-instruction) disamakan dengan wireframe C-06: kartu Kode pesanan (label, kode mono, meja) tanpa badge dan tanpa paragraf; properti Label kode, Kode, Meja. Badge Menunggu Pembayaran dan teks 'Tunjukkan kode ini ke kasir untuk membayar.' dihapus dari komponen. |
+| 1.17.40 | 2 Des 2026 | Status Pesanan Hero: ikon variant Meneruskan Pesanan diganti dari refresh-cw ke arrow-right (tetap netral, outline). Jumlah ikon tetap 64. |
+| 1.17.41 | 2 Des 2026 | Status Pesanan Hero: variant Meneruskan Pesanan tanpa lingkaran latar dan tanpa ikon statis; hanya ikon loader-circle 32 netral yang berputar (Tailwind `animate-spin`, dimatikan bila pengguna memilih kurangi gerak). Di Figma tampil statis. Menggantikan arrow-right (1.17.40). |
+| 1.17.42 | 2 Des 2026 | Kartu Pencatatan Pesanan (T-04): "Pembayaran QRIS" menjadi "Metode bayar untuk QRIS" (sama dengan langkah setup), "Outlet" menjadi "Outlet tujuan", baris "Bayar di kasir" dihapus (bukan data pilihan), teks petunjuk di bawah kartu dihapus (tombol Ganti Kredensial sudah terlihat di kartu sebelahnya). Di halaman T-04 tinggi kartu disamakan dengan kartu Kredensial (dua kolom sejajar, stretch), baris data diberi jarak lebih lega (komponen DS: jarak antarbaris 65, garis pemisah 1px token border/default di bawah dua baris pertama). |
+| 1.17.43 | 2 Des 2026 | T-04: teks "Diperpanjang otomatis oleh Ordexa" (di bawah "Token akses aktif s.d. ...") dan teks "Terdeteksi otomatis dari akun Pawoon saat menghubungkan." (kartu Pencatatan pesanan) dihapus. Baris data kartu Pencatatan diratakan ulang (jarak 73), teks token di header koneksi dipusatkan vertikal. |
+| 1.17.44 | 2 Des 2026 | S-04: toggle "Integrasi POS Pawoon" dihapus dari drawer Buat/Ubah Paket (9 frame Figma termasuk bantu); Integrasi POS selalu termasuk di semua paket (KT-10) |

@@ -50,7 +50,7 @@ Alur detail "di balik layar" (pesanan, pembayaran, POS, email) ada di [modul/sis
 ## 2. Tujuan
 
 - Mempercepat pemesanan dengan membiarkan pelanggan memesan dan membayar sendiri dari meja.
-- Mengurangi kesalahan pencatatan dengan mengirim pesanan digital langsung ke POS tenant, sehingga struk dapur tercetak otomatis tanpa pencatatan ulang.
+- Mengurangi kesalahan pencatatan dengan mengirim pesanan digital langsung ke POS tenant, sehingga penjualan tercatat di POS dan struk dapur diharapkan tercetak otomatis tanpa pencatatan ulang (pencetakan otomatis masih asumsi, KT-50). Customer yang membayar QRIS cukup memakai struk digital.
 - Memastikan platform berjalan berdampingan dengan POS tenant (Pawoon) tanpa mengubah atau merusak sistem tersebut.
 - Memusatkan pengelolaan menu, meja, integrasi POS, dan pemantauan pesanan dalam satu dasbor Owner.
 - Menyediakan data penjualan dan menu terlaris sebagai dasar keputusan bisnis, dengan data pesanan yang selaras antara platform dan POS.
@@ -75,7 +75,7 @@ Alur detail "di balik layar" (pesanan, pembayaran, POS, email) ada di [modul/sis
 3. **Tab Pesanan Owner murni pemantauan.** Hanya dua aksi: Lihat detail dan Kirim ulang ke POS (khusus baris Gagal Terkirim).
 4. **Pembatalan hanya oleh kasir**, dengan menghapus pesanan di POS sebelum pembayaran. Pesanan yang dihapus kasir tidak tampil di rekap Owner (T-02, T-10). Tidak ada tab Dibatalkan di sisi Owner.
 5. **Pesanan QRIS yang sudah dibayar tidak dapat dibatalkan dari platform.** Pengembalian dana mengikuti kebijakan tenant **[TBD]**.
-6. **Semua pesanan yang tampil di Owner sudah lunas.** Karena itu tidak ada kolom Pembayaran maupun status "menunggu" di tab Pesanan.
+6. **Semua pesanan yang tampil di Owner sudah lunas.** Karena itu tidak ada kolom Pembayaran maupun status "menunggu" di tab Pesanan. Satu pengecualian (KT-105, 2 Des 2026): pesanan tunai yang Gagal terkirim ke POS tampil hanya di tab Gagal Terkirim T-02 (badge "Belum dibayar"), blok Perlu tindakan T-01, dan notifikasi, supaya bisa dikirim ulang; tidak dihitung di KPI, T-10, dan T-09.
 7. **Pembayaran Customer hanya QRIS dan Bayar di Kasir.** Langganan tenant hanya QRIS (Midtrans), tanpa Virtual Account. Perpanjangan manual, tanpa auto-debit.
 8. **Customer tidak punya akun.** Identitasnya: nomor meja, kode pesanan, dan email (wajib) saat checkout.
 9. **Satu tenant satu usaha** (bukan multi-outlet). Data antartenant terpisah penuh.

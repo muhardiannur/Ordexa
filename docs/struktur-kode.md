@@ -137,7 +137,7 @@ QR meja → /{tenant}/meja/{kode_meja}
 │   │       └── C-06 Kasir ──► C-07
 │   └── ikon riwayat → C-11 (atau C-12 bila sesi tidak ada) → C-09
 ├── C-07 Status ──► C-09 Struk, C-01 (Tambah Pesanan)
-└── C-10 Error (QR tidak dikenali / tenant tutup / langganan berakhir)
+└── C-10 Error (QR tidak dikenali / tenant tutup / tenant nonaktif)
 ```
 
 ---
@@ -198,7 +198,7 @@ app/Http/Middleware/
 
 - Isolasi tenant tidak hanya dari middleware: model memakai global scope `BelongsToTenant` ([data-dan-status.md](data-dan-status.md) 1.1). Middleware adalah lapisan tambahan di level request.
 - `EnsureSubscriptionActive` membaca `langganan.status`: `aktif` dan `masa_tenggang` lolos (saat tenggang, dasbor menampilkan pengingat di Perlu tindakan T-01 dan notifikasi); `berakhir` mengalihkan semua rute selain `/dashboard/langganan` ke T-13.
-- Untuk sisi Customer, `EnsureTenantIsActive` + cek langganan + cek jam operasional menghasilkan C-10 varian tenant tutup.
+- Untuk sisi Customer, `EnsureTenantIsActive` + cek langganan menghasilkan C-10 varian tenant nonaktif; cek jam operasional menghasilkan varian tenant tutup.
 
 ---
 
@@ -231,6 +231,7 @@ app/Services/
 │   └── QrisQrRenderer.php             # qr_string Midtrans → SVG untuk x-data.qr-code (Jenis QRIS)
 └── Report/
     ├── InvoicePdf.php                 # bukti pembayaran langganan T-13 (PDF sederhana, KT-92)
+    ├── ReceiptPdf.php                 # lampiran PDF struk digital di email Customer (KT-96)
     └── SalesReportExporter.php        # ekspor CSV/Excel (LAP-4)
 ```
 
@@ -282,7 +283,7 @@ app/Notifications/
 
 app/Console/Commands/
 ├── UjiEmail.php                 # ordexa:uji-email, memeriksa pengaturan MAIL_*
-├── UjiMidtrans.php              # ordexa:midtrans, alat uji sandbox (status, alamat QR, pengganti notifikasi); ditolak di production
+├── UjiMidtrans.php              # ordexa:midtrans, alat uji sandbox (status, alamat QR, pengganti notifikasi; --tunggu menunggu dibayar di simulator lalu memprosesnya); ditolak di production
 ├── CheckSubscriptionStatus.php  # harian; transisi aktif → masa_tenggang → berakhir, memicu SubscriptionReminderNotification
 ├── PollPosTransactions.php      # terjadwal (config pawoon.poll_interval); dispatch SyncOrderStatusFromPos per tenant terhubung
 └── RefreshPosTokens.php         # harian; perpanjang token Pawoon yang mendekati kedaluwarsa; gagal → status koneksi Gagal
@@ -291,7 +292,7 @@ app/Console/Commands/
 - **Job** untuk apa pun yang harus bisa diulang otomatis, supaya gagal kirim tidak memblokir respons ke Customer.
 - **Notification** untuk mengisi T-15 (dan email bila perlu).
 - **Command terjadwal** untuk evaluasi berkala yang bukan retry.
-- Interval `PollPosTransactions` dari `config('pawoon.poll_interval')`, nilainya **[TBD]** (KT-44).
+- Interval `PollPosTransactions` dari `config('pawoon.poll_interval')`, **[Usulan]** adaptif 10 detik (ada pesanan tunai menunggu bayar) / 60 detik (tidak ada), KT-44.
 - Job dan Command yang terikat tenant memasang konteks tenant sendiri karena tidak ada sesi; aturannya di [data-dan-status.md](data-dan-status.md) 1.1.
 - Mailable (`app/Mail/`) untuk email aktivasi, reset kata sandi, struk digital (juga kirim ulang), tautan akses riwayat, dan pengingat langganan; templatenya di `resources/views/emails/` memakai Markdown Mail dengan tema tunggal (10.2 aturan 12).
 
@@ -306,7 +307,7 @@ routes/
 ├── console.php      # Schedule::command(CheckSubscriptionStatus::class)->dailyAt('01:00');
 ├── super_admin.php  # S-01..S-04, prefix /admin, middleware ['auth','role:super-admin']
 ├── owner.php        # P-06, T-01..T-15, prefix /dashboard, middleware ['auth','role:owner']
-└── customer.php     # C-01..C-13, prefix /{tenant}, middleware ['tenant']
+└── customer.php     # C-01..C-13, prefix /{tenant}, middleware ['tenant']; GET /{tenant} tanpa meja → C-10 QR tidak dikenali (KT-100)
 ```
 
 Dokumen asal menaruh P-02 dan P-03 di `owner.php` dengan middleware `auth`, padahal calon tenant belum login. Lihat [keputusan-terbuka.md](keputusan-terbuka.md).
@@ -542,10 +543,10 @@ Angka = jumlah file di folder itu. Isi tiap folder ada di tabel "Daftar komponen
 | `customer/add-more.blade.php` | `<x-customer.add-more>` | Tambah Menu Lain | |
 | `customer/order-summary.blade.php` | `<x-customer.order-summary>` | Ringkasan Pesanan | |
 | `customer/payment-method-option.blade.php` | `<x-customer.payment-method-option>` | Opsi Metode Bayar | QRIS / Bayar di Kasir |
-| `customer/cash-instruction.blade.php` | `<x-customer.cash-instruction>` | Instruksi Tunai | C-06 |
-| `customer/order-status-hero.blade.php` | `<x-customer.order-status-hero>` | Status Pesanan Hero | Figma: Menunggu Pembayaran Tunai, Pesanan Diterima, Selesai; Menunggu Pembayaran memakai gaya Menunggu Pembayaran Tunai |
-| `customer/order-tracker/index.blade.php` | `<x-customer.order-tracker>` | Order Tracker | |
-| `customer/order-tracker/step.blade.php` | `<x-customer.order-tracker.step>` | Langkah Tracker | |
+| `customer/cash-instruction.blade.php` | `<x-customer.cash-instruction>` | Instruksi Tunai | C-06, hanya kartu kode pesanan (label, kode, meja) |
+| `customer/order-status-hero.blade.php` | `<x-customer.order-status-hero>` | Status Pesanan Hero | Figma: 4 varian Status (Menunggu Pembayaran, Meneruskan Pesanan, Pembayaran Berhasil, Pesanan Diterima), tanpa Selesai |
+| `customer/order-tracker/index.blade.php` | `<x-customer.order-tracker>` | Order Tracker | Figma: component set Langkah aktif 0/1/2/3 |
+| `customer/order-tracker/step.blade.php` | `<x-customer.order-tracker.step>` | Langkah Tracker | Figma: Status Selesai/Sekarang/Belum, Langkah terakhir, Label, Waktu, Tampilkan waktu |
 | `customer/status-summary-row.blade.php` | `<x-customer.status-summary-row>` | Baris Ringkasan Status | |
 | `customer/receipt-card.blade.php` | `<x-customer.receipt-card>` | Kartu Struk | C-09 |
 | `customer/history-item.blade.php` | `<x-customer.history-item>` | Item Riwayat | C-11 |

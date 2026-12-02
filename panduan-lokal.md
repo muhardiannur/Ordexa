@@ -32,27 +32,20 @@ Untuk mematikan: klik terminalnya, tekan **Ctrl+C**.
 
 QR berlaku **10 menit**.
 
-1. Di aplikasi, tampilkan QR dengan salah satu cara:
+1. Di aplikasi, tampilkan QR dan **biarkan halamannya terbuka**:
    - **Pendaftaran baru:** klik **Daftar**, isi data, pilih paket, klik **Bayar & Aktifkan Akun**.
    - **Akun yang sudah ada:** masuk, buka **Langganan**, klik **Perpanjang** atau **Ubah Paket**.
-2. **Biarkan halaman QR terbuka.**
-3. **Terminal 3**, ketik:
+2. **Terminal 3**, ketik:
 
    ```powershell
-   php artisan ordexa:midtrans
+   php artisan ordexa:midtrans --tunggu
    ```
 
-4. Salin alamat di baris **Tempel alamat**.
-5. Buka https://simulator.sandbox.midtrans.com/v2/qris/index, tempel alamat tadi, lanjutkan sampai bayar. Tanda berhasil: **PAID**.
-6. Kembali ke terminal 3, ketik:
+3. Salin alamat di baris **Tempel alamat**.
+4. Buka https://simulator.sandbox.midtrans.com/v2/qris/index, tempel alamat tadi, lanjutkan sampai bayar. Tanda berhasil: **PAID**.
+5. Selesai. Dalam beberapa detik terminal 3 menulis `Webhook : HTTP 200` dan halaman Ordexa berubah sendiri menjadi **berhasil**.
 
-   ```powershell
-   php artisan ordexa:midtrans --kirim
-   ```
-
-7. Tunggu beberapa detik. Halaman Ordexa berubah sendiri menjadi **berhasil**.
-
-> Langkah 6 menggantikan pemberitahuan dari Midtrans. Statusnya tetap ditanyakan ke Midtrans, jadi pembayaran yang belum dibayar di simulator tidak akan dianggap lunas.
+> Selama menunggu, perintah menanyakan status ke Midtrans tiap 3 detik, lalu menggantikan pemberitahuan dari Midtrans begitu statusnya dibayar. Pembayaran yang belum dibayar di simulator tidak akan dianggap lunas. Perintah berhenti sendiri bila QR kedaluwarsa; untuk berhenti lebih awal tekan **Ctrl+C**.
 
 Alamat tunnel lama di Midtrans (**Payment Notification URL**) boleh dibiarkan. Paling Midtrans mengirim email bahwa pemberitahuan gagal, dan itu bisa diabaikan.
 
@@ -61,9 +54,12 @@ Alamat tunnel lama di Midtrans (**Payment Notification URL**) boleh dibiarkan. P
 Perintah di atas memakai pembayaran **paling baru**. Untuk yang lain, tambahkan kode referensi yang tampil di bawah QR:
 
 ```powershell
-php artisan ordexa:midtrans LGN-0007-4
-php artisan ordexa:midtrans LGN-0007-4 --kirim
+php artisan ordexa:midtrans LGN-0007-4 --tunggu
 ```
+
+Pilihan lain:
+- `php artisan ordexa:midtrans` saja: hanya menampilkan status dan alamat, tanpa menunggu.
+- `php artisan ordexa:midtrans --kirim`: bila sudah terlanjur bayar di simulator tanpa `--tunggu`, ini memproses pembayarannya sekali.
 
 ---
 
@@ -116,8 +112,8 @@ Email berakhiran `.test` tidak nyata, jadi tidak bisa menerima email. Halaman Ri
 | --- | --- |
 | Halaman galat soal koneksi database | MySQL di XAMPP belum menyala |
 | `php artisan serve` memakai port selain 8000 | Masih ada server lama. Tutup terminalnya, lalu jalankan lagi |
-| Sudah **PAID**, halaman tetap menunggu | Jalankan `php artisan ordexa:midtrans --kirim` |
-| QR habis atau **Batas Waktu Habis** | Klik **Coba Lagi**, lalu ulangi dari langkah 3 bagian 2 |
+| Sudah **PAID**, halaman tetap menunggu | Perintah `--tunggu` belum dijalankan atau sudah dihentikan. Jalankan `php artisan ordexa:midtrans --kirim` |
+| QR habis atau **Batas Waktu Habis** | Klik **Coba Lagi**, lalu ulangi dari langkah 2 bagian 2 |
 | Tidak ada baris **Tempel alamat** | Pembayaran itu sudah tidak menunggu. Buat QR baru |
 | Muncul "Layanan pembayaran sedang tidak bisa dihubungi" | Periksa internet, lalu coba lagi |
 | Email tidak datang | Periksa `queue:work` dan folder Spam. Cek kegagalan: `php artisan queue:failed`, kirim ulang: `php artisan queue:retry all` |
@@ -141,5 +137,5 @@ Hanya bila ingin menguji tanpa `--kirim`. Alamatnya berganti setiap kali dijalan
 
 3. Salin alamat `https://....trycloudflare.com` yang muncul.
 4. Di dasbor Midtrans **sandbox**: **Settings → Configuration → Payment Notification URL**, isi alamat itu ditambah `/webhook/midtrans`, lalu simpan.
-5. Bayar seperti bagian 2, tanpa langkah 6.
+5. Bayar seperti bagian 2, tetapi jalankan `php artisan ordexa:midtrans` tanpa `--tunggu` (hanya untuk mengambil alamat).
 6. Selesai: Ctrl+C pada tunnel, kembalikan `APP_DEBUG=true`.

@@ -18,6 +18,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Sleep;
 
 /** Backend 1.6: webhook Midtrans (signature, cek ulang, jumlah, idempoten, pemetaan status). */
 class MidtransWebhookTest extends BillingTestCase
@@ -197,6 +198,45 @@ class MidtransWebhookTest extends BillingTestCase
 
         config(['midtrans.is_production' => true]);
         $this->artisan('ordexa:midtrans')->assertFailed();
+    }
+
+    public function test_alat_uji_tunggu_memproses_setelah_dibayar_di_simulator(): void
+    {
+        config(['midtrans.fake' => true]);
+        $orderId = $this->payment->referensi_gateway;
+        MidtransFake::set($orderId, 'pending', $this->payment->jumlah);
+
+        // Jeda kedua: pembayaran dianggap sudah dibayar di simulator.
+        Sleep::fake();
+        $jeda = 0;
+        Sleep::whenFakingSleep(function () use (&$jeda, $orderId) {
+            if (++$jeda === 2) {
+                MidtransFake::set($orderId, 'settlement', $this->payment->jumlah);
+            }
+        });
+
+        $this->artisan('ordexa:midtrans', ['order_id' => $orderId, '--tunggu' => true])
+            ->expectsOutputToContain('Menunggu pembayaran di simulator')
+            ->expectsOutputToContain('Webhook        : HTTP 200')->assertSuccessful();
+
+        $this->assertSame(PaymentStatus::Dibayar, $this->terakhir()->status_pembayaran);
+        Sleep::assertSleptTimes(2);
+    }
+
+    public function test_alat_uji_tunggu_berhenti_bila_qr_kedaluwarsa(): void
+    {
+        config(['midtrans.fake' => true]);
+        $orderId = $this->payment->referensi_gateway;
+        MidtransFake::set($orderId, 'pending', $this->payment->jumlah);
+        Payment::query()->withoutGlobalScopes()->whereKey($this->payment->getKey())
+            ->update(['waktu_kedaluwarsa' => now()->subMinute()]);
+
+        Sleep::fake(syncWithCarbon: true);
+
+        $this->artisan('ordexa:midtrans', ['order_id' => $orderId, '--tunggu' => true])
+            ->expectsOutputToContain('QR sudah kedaluwarsa')->assertFailed();
+
+        $this->belumBerubah();
     }
 
     private function belumBerubah(): void

@@ -25,7 +25,7 @@ Aturan ini berlaku di semua modul. Bila dokumen modul tampak bertentangan dengan
 2. **Tidak ada layar kasir, dapur, atau akun staf.** Dapur bekerja dari struk cetak POS. Platform tidak punya status Diproses atau Siap Disajikan.
 3. **Tab Pesanan Owner murni pemantauan.** Aksi Owner hanya **Lihat detail** dan **Kirim ulang ke POS** (khusus baris Gagal Terkirim). Tidak ada ubah status, batalkan, atau tandai dibayar.
 4. **Pembatalan hanya oleh kasir** (menghapus pesanan di POS sebelum dibayar). Pesanan QRIS yang sudah lunas tidak bisa dibatalkan dari platform.
-5. **Semua pesanan yang tampil di sisi Owner sudah lunas** (QRIS berhasil, atau tunai yang sudah dikonfirmasi kasir di POS).
+5. **Semua pesanan yang tampil di sisi Owner sudah lunas** (QRIS berhasil, atau tunai yang sudah dikonfirmasi kasir di POS). Satu pengecualian (KT-105, 2 Des 2026): pesanan tunai yang Gagal terkirim ke POS tampil hanya di tab Gagal Terkirim T-02 (badge "Belum dibayar"), blok Perlu tindakan T-01, dan notifikasi, supaya bisa dikirim ulang; tidak dihitung di KPI, T-10, dan T-09.
 6. **Metode bayar:** Customer hanya **QRIS** dan **Bayar di Kasir (tunai)**. Langganan tenant hanya **QRIS**. Tidak ada Virtual Account, e-wallet terpisah, atau auto-debit di MVP.
 7. **Transisi pembayaran sukses selalu dari webhook Midtrans.** Tidak ada tombol "Simulasi" di produk.
 8. **Customer tidak punya akun.** Identitasnya: kode QR meja, kode pesanan, dan email (wajib) saat checkout.

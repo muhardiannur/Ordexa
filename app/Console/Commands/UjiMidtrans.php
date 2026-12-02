@@ -10,16 +10,19 @@ use App\Services\Midtrans\MidtransFake;
 use App\Services\Midtrans\MidtransSignature;
 use App\Services\Midtrans\MidtransWebhookHandler;
 use Illuminate\Console\Command;
+use Illuminate\Support\Sleep;
 
 /**
  * Alat uji pengembang untuk pembayaran sandbox (bukan fitur produk). Tanpa tunnel, --kirim
- * menggantikan notifikasi Midtrans: statusnya tetap ditanyakan ke Midtrans.
+ * menggantikan notifikasi Midtrans: statusnya tetap ditanyakan ke Midtrans. --tunggu menunggu
+ * sampai pembayaran tidak lagi pending di Midtrans (dibayar di simulator), lalu menjalankan --kirim.
  */
 class UjiMidtrans extends Command
 {
     protected $signature = 'ordexa:midtrans
         {order_id? : Kode referensi, mis. LGN-0007-1. Kosong = pembayaran terbaru}
         {--kirim : Jalankan webhook untuk order ini}
+        {--tunggu : Tunggu sampai dibayar di simulator, lalu jalankan webhook otomatis}
         {--tiru= : Hanya MIDTRANS_FAKE=true: ubah status tiruan (settlement, expire, deny, ...)}';
 
     protected $description = 'Periksa atau proses satu pembayaran Midtrans sandbox (hanya pengembangan)';
@@ -74,7 +77,14 @@ class UjiMidtrans extends Command
             }
         }
 
-        if (! $this->option('kirim')) {
+        if ($this->option('tunggu') && $status['transaction_status'] === 'pending') {
+            $status = $this->tunggu($midtrans, $payment, $orderId);
+            if ($status === null) {
+                return self::FAILURE;
+            }
+        }
+
+        if (! $this->option('kirim') && ! $this->option('tunggu')) {
             return self::SUCCESS;
         }
 
@@ -90,5 +100,41 @@ class UjiMidtrans extends Command
         $this->line('Di database    : '.Payment::query()->withoutGlobalScope('tenant')->find($payment->getKey())->status_pembayaran->label());
 
         return $kode === 200 ? self::SUCCESS : self::FAILURE;
+    }
+
+    /**
+     * Cek status ke Midtrans tiap 3 detik sampai tidak lagi pending atau QR kedaluwarsa.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function tunggu(MidtransClient $midtrans, Payment $payment, string $orderId): ?array
+    {
+        $this->newLine();
+        $this->line('Menunggu pembayaran di simulator... (berhenti: Ctrl+C)');
+
+        // Beri jeda sedikit setelah waktu habis supaya status expire dari Midtrans ikut terbaca.
+        $batas = now()->addSeconds($payment->sisaDetik() + 15);
+
+        while (now()->lessThan($batas)) {
+            Sleep::for(3)->seconds();
+
+            try {
+                $status = $midtrans->status($orderId);
+            } catch (MidtransException $e) {
+                $this->warn('Gagal cek status, dicoba lagi: '.$e->getMessage());
+
+                continue;
+            }
+
+            if ($status['transaction_status'] !== 'pending') {
+                $this->line("Di Midtrans    : {$status['transaction_status']}");
+
+                return $status;
+            }
+        }
+
+        $this->error('QR sudah kedaluwarsa dan belum dibayar. Klik Coba Lagi di Ordexa, lalu jalankan perintah ini lagi.');
+
+        return null;
     }
 }

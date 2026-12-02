@@ -35,8 +35,8 @@ Mobile, aktor Customer. Sprint: 3 (webhook langganan sudah dibuat di Sprint 1). 
 3. Sistem menerima konfirmasi (webhook), status menjadi **Pesanan Diterima**.
 4. Sistem mengirim struk digital ke email dan mencatat transaksi di riwayat.
 5. Sistem mengirim pesanan beserta pembayaran ke POS ([sinkron-pos.md](../sistem/sinkron-pos.md)).
-6. POS mencetak struk nota; dapur langsung memproses.
-7. Status menjadi **Selesai** saat kasir menutup transaksi di POS.
+6. POS mencatat penjualan sebagai rekap. Tiket dapur diharapkan tercetak otomatis (asumsi, KT-50). Customer **tidak** menerima struk cetak; struk digital yang diunduh dari email (juga bisa dilihat di C-09) adalah satu-satunya struk Customer (format di email: KT-96).
+7. Status menjadi **Selesai** saat kasir menutup transaksi di POS. Pelacak C-07 tidak menampilkan langkah Selesai; status ini dipakai Owner dan riwayat, dan pemicunya belum pasti untuk QRIS (KT-44).
 
 C-05 menampilkan QRIS dari Midtrans dengan hitung mundur. Setelah webhook sukses, halaman pindah otomatis ke C-07.
 
@@ -52,9 +52,9 @@ flowchart TD
 
 1. Customer checkout dan memilih Bayar di Kasir.
 2. Pesanan dibuat berstatus **Menunggu Pembayaran Tunai** dan kode ditampilkan.
-3. Pesanan langsung diteruskan ke POS sebagai pesanan **belum dibayar**, sehingga kasir dan dapur bisa melihatnya.
+3. Pesanan langsung diteruskan ke POS sebagai pesanan **belum dibayar**, sehingga kasir bisa melihatnya. Kasir tidak langsung melihatnya bila pengiriman diulang atau gagal; Customer melihat "Meneruskan Pesanan" di C-07 sampai tercatat.
 4. Customer membayar di kasir; pembayaran diproses di POS Pawoon, bukan di Ordexa.
-5. POS mencetak struk nota untuk dapur.
+5. Kasir memproses pesanan di POS. Pencetakan tiket dapur diharapkan otomatis tetapi belum terverifikasi (KT-50).
 6. Setelah kasir mengonfirmasi di POS, status menjadi **Pesanan Diterima** (dibaca lewat polling) dan baru saat itu pesanan tampil di T-02.
 7. Setelah pembayaran tercatat, struk digital dikirim ke email dan riwayat diperbarui.
 8. Bila Customer berubah pikiran sebelum bayar, kasir menghapus pesanan di POS; pesanan tidak pernah masuk ke Owner.
@@ -74,7 +74,7 @@ flowchart TD
 ```
 
 1. Pembayaran QRIS gagal atau melewati batas waktu.
-2. Status pembayaran menjadi Gagal atau Kedaluwarsa; pesanan **belum diteruskan** ke POS maupun dapur.
+2. Status pembayaran menjadi Gagal atau Kedaluwarsa; pesanan **belum diteruskan** ke POS.
 3. Customer bisa mencoba lagi (QRIS baru) atau pindah ke tunai.
 4. Tidak ada tindakan sampai batas waktu (**[TBD]**): status pesanan Dibatalkan.
 5. Pesanan QRIS yang sudah dibayar tidak bisa dibatalkan dari platform; refund mengikuti kebijakan tenant **[TBD]**.
@@ -96,7 +96,7 @@ Batas waktu bayar (wireframe ±10 menit) **[TBD]**.
 
 | State | Kapan tampil | Yang tampil | Aksi dan tujuan |
 | --- | --- | --- | --- |
-| Instruksi | Memilih Bayar di Kasir | Badge Menunggu Pembayaran Tunai, kode pesanan besar (mono h1), nomor meja, total, langkah: sebutkan kode ke kasir lalu bayar | Lihat Status Pesanan: C-07 |
+| Instruksi | Memilih Bayar di Kasir | Judul "Tunjukkan kode ini ke kasir" dan deskripsi "Sebutkan kode pesanan ini ke kasir, lalu bayar tunai sesuai total." (netral, tanpa klaim pesanan sudah masuk ke kasir), kartu kode pesanan (mono h1) dengan nomor meja, baris "Total dibayar tunai"; tanpa badge dan tanpa catatan status (dihapus 2 Des 2026 agar bersih) (disamakan dengan wireframe, 2 Des 2026) | Lihat Status Pesanan: C-07 |
 
 ### C-08 Pembayaran Gagal atau Kedaluwarsa
 
@@ -111,6 +111,7 @@ Aturan:
 - Selama di C-08 pesanan **belum diteruskan** ke POS.
 - Batalkan Pesanan: status **Dibatalkan**, kembali ke C-01; tetap tampil di C-11.
 - QRIS ternyata dibayar setelah kedaluwarsa **[TBD]**: usulan tolak atau refund lewat Midtrans.
+- Coba Lagi membuat baris `pembayaran` dan order ID baru (`PSN-{id}-{percobaan}`). Bila QR lama ternyata juga dibayar, pesanan tetap satu (webhook idempoten per pesanan) dan pembayaran kedua dicatat di log untuk refund manual (KT-103, diputuskan 2 Des 2026).
 
 ---
 
@@ -135,6 +136,7 @@ Aturan:
 
 - Dikirim setelah pembayaran tercatat (QRIS: webhook; tunai: konfirmasi kasir terbaca lewat polling).
 - Isi (PAY-6): nama tenant, kode pesanan, nomor meja, item + catatan, total, metode, status bayar, waktu.
+- Bentuk (diputuskan 2 Des 2026): struk sebagai lampiran PDF, ringkasan yang sama di isi email. Customer mengunduh struk dari email.
 - `pesanan.status_struk`: Menunggu, Terkirim, Gagal. Gagal → job `ResendDigitalReceipt` mencoba ulang otomatis; C-09 menampilkan alert dan tombol kirim ulang.
 - Jumlah maksimal percobaan kirim ulang **[TBD]**.
 - Kirim ulang atas permintaan Customer (RIW-5) dari C-09 ([pemesanan.md](pemesanan.md)).

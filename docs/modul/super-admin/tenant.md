@@ -84,8 +84,8 @@ Aksi per status tenant:
 
 Aturan:
 - Perubahan status **selalu lewat dialog konfirmasi** dan diakhiri toast.
-- Alasan di dialog untuk pencatatan; wajib diisi atau tidak **[TBD]**. Penyimpanan alasan belum ada di model data.
-- Efek ke Customer: Ditangguhkan atau Nonaktif → C-10 tenant tutup. Efek ke dasbor Owner **[TBD]**.
+- Alasan di dialog untuk pencatatan, disimpan di `tenants.catatan`; wajib diisi atau tidak **[TBD]** (KT-16, usulan opsional).
+- Efek ke Customer: Ditangguhkan atau Nonaktif → C-10 tenant nonaktif. Efek ke dasbor Owner **[TBD]**.
 - Pagination 5 baris; tab dan pencarian difilter dulu.
 - Status langganan tenant (Aktif, Masa Tenggang, Berakhir) tampil baca saja.
 
@@ -117,7 +117,7 @@ Aturan:
 ## 7. TBD modul ini
 
 - Akses dasbor Owner saat tenant Ditangguhkan atau Nonaktif (usulan: pesan penangguhan saja).
-- Alasan wajib diisi atau tidak; tempat penyimpanannya.
+- Alasan wajib diisi atau tidak (disimpan di `tenants.catatan`).
 - Kriteria "akan berakhir" di kartu Daftar tenant (usulan 30 hari).
 - Keamanan tambahan Super Admin (2FA, batas IP).
 - Isi "ringkasan pesanan" di S-03 (metrik apa saja).

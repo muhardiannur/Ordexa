@@ -23,10 +23,10 @@ Sprint: halaman di Sprint 1; masa tenggang dan scheduler di Sprint 4. Kode: `Own
 ## 2. Alur perpanjangan dan masa tenggang (PRD 7.4a)
 
 1. Owner melihat status dan tanggal berakhir di T-13.
-2. Beberapa hari sebelum berakhir, sistem mengirim pengingat (T-15 dan email).
+2. **7 hari** sebelum berakhir, sistem mengirim pengingat (T-15 dan email) (KT-12).
 3. Owner menekan "Perpanjang" atau "Ganti Paket", lalu membayar lewat QRIS. Langganan diperbarui otomatis setelah webhook sukses Midtrans.
-4. Bila tanggal berakhir terlewati tanpa perpanjangan, status menjadi **Masa Tenggang** (durasi **[TBD]**). Dasbor tetap penuh, dengan pengingat untuk segera membayar.
-5. Bila masa tenggang habis tanpa pembayaran, akses dasbor dibatasi hanya ke T-13 sampai bayar, dan Customer melihat menu dalam kondisi tutup (C-10).
+4. Bila tanggal berakhir terlewati tanpa perpanjangan, status menjadi **Masa Tenggang** selama **3 hari** (KT-11). Dasbor tetap penuh, dengan pengingat untuk segera membayar.
+5. Bila masa tenggang habis tanpa pembayaran, akses dasbor dibatasi hanya ke T-13 sampai bayar, dan Customer melihat C-10 varian tenant nonaktif.
 
 ```mermaid
 flowchart TD
@@ -47,7 +47,7 @@ Siklus status langganan (Aktif, Masa Tenggang, Berakhir): [data-dan-status.md](.
 | State | Frame Figma | Kapan tampil | Yang tampil | Aksi dan tujuan |
 | --- | --- | --- | --- | --- |
 | Aktif | `T-13 · Langganan & Tagihan` | Langganan Aktif | Kartu paket aktif (nama, harga per bulan, tanggal berakhir), chip status, pemakaian paket (menu aktif dan meja aktif terhadap batas), riwayat tagihan (tanggal, periode, paket, nominal, metode, status, unduh bukti) | Perpanjang. Ubah Paket. Unduh bukti |
-| Masa tenggang | `T-13 · Langganan & Tagihan (masa tenggang)` | Jatuh tempo terlewati, belum bayar | Chip Masa Tenggang (warning), tanggal berakhir dan batas tenggang, banner B-08 dengan tombol Perpanjang Sekarang | Perpanjang |
+| Masa tenggang | `T-13 · Langganan & Tagihan (masa tenggang)` | Jatuh tempo terlewati, belum bayar | Chip Masa Tenggang (warning), "Berakhir 30 Nov 2026 · masa tenggang sampai 3 Des 2026", banner B-08 "Tagihan belum dibayar. Setelah masa tenggang berakhir, akses dasbor dibatasi hingga Anda memperpanjang." (teks dari frame Figma) dengan tombol Perpanjang | Perpanjang |
 | Bayar QRIS (Perpanjang) | `T-13 · QRIS Perpanjang` | Perpanjang (juga Perpanjang Sekarang) | Modal kode QR, hitung mundur, total | Otomatis berhasil lewat webhook |
 | Berhasil (Perpanjang) | `T-13 · Perpanjangan Berhasil`, `T-13 · Langganan & Tagihan (diperpanjang)` | Webhook sukses | Konfirmasi, tanggal baru, riwayat tagihan bertambah | |
 | Ubah paket | `T-13 · Ubah Paket (belum memilih paket)`, `T-13 · Ubah Paket (Pro dipilih)` | Ubah Paket | Daftar paket berstatus Aktif (paket Nonaktif yang sedang dipakai tetap tampil sebagai paket saat ini), tombol bayar nonaktif sampai paket baru dipilih | Pilih paket, lalu bayar |
@@ -102,9 +102,6 @@ Pengingat langganan akan berakhir dan saat masuk masa tenggang, ke Owner, mengar
 
 ## 7. TBD modul ini
 
-- Durasi masa tenggang.
-- Berapa hari sebelum jatuh tempo pengingat dikirim.
-- Teks banner B-08.
 - Efek perubahan paket oleh Super Admin ke tenant yang sedang berlangganan (usulan: berlaku pada pembayaran berikutnya).
 - Ganti paket di tengah periode: prorata atau mulai periode baru.
 - Downgrade ke paket dengan kuota lebih kecil dari pemakaian saat ini.
