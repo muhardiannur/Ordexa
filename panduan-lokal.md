@@ -33,21 +33,21 @@ Untuk mematikan: klik terminalnya, tekan **Ctrl+C**.
 QR berlaku **10 menit**.
 
 1. Di aplikasi, tampilkan QR dan **biarkan halamannya terbuka**:
-   - **Pendaftaran baru:** klik **Daftar**, isi data, pilih paket, klik **Bayar & Aktifkan Akun**.
+   - **Daftar baru:** klik **Daftar**, isi data, pilih paket, klik **Bayar & Aktifkan Akun**.
    - **Akun yang sudah ada:** masuk, buka **Langganan**, klik **Perpanjang** atau **Ubah Paket**.
-2. **Terminal 3**, ketik:
+2. **Terminal 3**, jalankan:
 
    ```powershell
    php artisan ordexa:midtrans --tunggu
    ```
 
 3. Salin alamat di baris **Tempel alamat**.
-4. Buka https://simulator.sandbox.midtrans.com/v2/qris/index, tempel alamat tadi, lanjutkan sampai bayar. Tanda berhasil: **PAID**.
-5. Selesai. Dalam beberapa detik terminal 3 menulis `Webhook : HTTP 200` dan halaman Ordexa berubah sendiri menjadi **berhasil**.
+4. Buka https://simulator.sandbox.midtrans.com/v2/qris/index, tempel alamatnya, lalu bayar sampai muncul **PAID**.
+5. Beberapa detik kemudian terminal 3 menulis `Webhook : HTTP 200` dan halaman Ordexa berubah sendiri jadi **berhasil**.
 
-> Selama menunggu, perintah menanyakan status ke Midtrans tiap 3 detik, lalu menggantikan pemberitahuan dari Midtrans begitu statusnya dibayar. Pembayaran yang belum dibayar di simulator tidak akan dianggap lunas. Perintah berhenti sendiri bila QR kedaluwarsa; untuk berhenti lebih awal tekan **Ctrl+C**.
+Perintah berhenti sendiri saat QR kedaluwarsa. Mau berhenti lebih awal: **Ctrl+C**.
 
-Alamat tunnel lama di Midtrans (**Payment Notification URL**) boleh dibiarkan. Paling Midtrans mengirim email bahwa pemberitahuan gagal, dan itu bisa diabaikan.
+Alamat tunnel lama di Midtrans (**Payment Notification URL**) boleh dibiarkan. Kalau Midtrans mengirim email pemberitahuan gagal, abaikan saja.
 
 ### Memeriksa satu pembayaran tertentu
 
