@@ -17,6 +17,7 @@ class SyncLog extends Model
 
     protected $primaryKey = 'id_log';
 
+    // Satu catatan percobaan sinkron.
     protected $fillable = [
         'id_pesanan',
         'jenis_aksi',
@@ -26,6 +27,7 @@ class SyncLog extends Model
         'waktu',
     ];
 
+    // Jenis aksi dan status dibaca sebagai enum.
     protected function casts(): array
     {
         return [
@@ -36,11 +38,13 @@ class SyncLog extends Model
         ];
     }
 
+    // Pemilik tenant catatan ditentukan lewat pesanannya.
     public static function tenantParent(): array
     {
         return [Order::class, 'id_pesanan'];
     }
 
+    // Pesanan yang disinkronkan.
     public function pesanan(): BelongsTo
     {
         return $this->belongsTo(Order::class, 'id_pesanan', 'id_pesanan');

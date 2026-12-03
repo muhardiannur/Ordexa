@@ -16,10 +16,12 @@ use LogicException;
  */
 trait BelongsToTenant
 {
+    // Otomatis jalan saat model dipakai: memasang filter dan penjaga tenant.
     public static function bootBelongsToTenant(): void
     {
         static::addGlobalScope(new TenantScope);
 
+        // Data baru otomatis diberi tenant aktif.
         static::creating(function (Model $model): void {
             $model->id_tenant ??= app(TenantContext::class)->id();
 
@@ -48,6 +50,7 @@ trait BelongsToTenant
         static::deleting($guard);
     }
 
+    // Tenant pemilik data.
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class, 'id_tenant', 'id_tenant');

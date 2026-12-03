@@ -16,11 +16,13 @@
 @php
     use App\Support\Format;
 
+    // Nilai bawaan bila controller tidak mengirim data.
     $plans ??= [];
     $payment ??= null;
     $success ??= null;
     $selected = (string) old('id_paket', $selected ?? $payment['id_paket'] ?? '');
 
+    // Teks ringkasan tiap paket, dipakai Alpine saat pilihan berganti.
     $summaries = collect($plans)->mapWithKeys(fn (array $plan) => [
         (string) $plan['id_paket'] => [
             'baris' => 'Paket '.$plan['nama_paket'].' · 1 bulan',
@@ -33,6 +35,7 @@
 
 @section('content')
     <div class="flex flex-col gap-6">
+        {{-- Penanda langkah 2 dari 2. --}}
         <x-public.registration-stepper :current="2" />
 
         <div class="flex flex-col gap-1">
@@ -45,6 +48,7 @@
             <x-feedback.alert color="error" title="Pembayaran belum bisa dibuat">{{ $errors->first('payment') }}</x-feedback.alert>
         @endif
 
+        {{-- Pilih paket; tampil pesan kosong bila belum ada paket. --}}
         @if (count($plans))
             <form
                 method="POST"
@@ -56,6 +60,7 @@
             >
                 @csrf
 
+                {{-- Daftar paket yang bisa dipilih. --}}
                 <fieldset class="flex flex-col gap-3" @if ($errors->has('id_paket')) aria-describedby="paket-galat" @endif>
                     {{-- teks sendiri: tidak ada di Figma (label pembaca layar) --}}
                     <legend class="sr-only">Paket langganan</legend>
@@ -75,6 +80,7 @@
                     @enderror
                 </fieldset>
 
+                {{-- Ringkasan biaya yang berubah mengikuti pilihan. --}}
                 <div class="flex flex-col gap-1 rounded-lg bg-bg-surface-hover p-4" aria-live="polite">
                     <p class="text-body-sm-strong text-text-primary">Ringkasan</p>
                     <div class="flex items-start justify-between gap-3 py-1 text-body-sm text-text-primary">
@@ -87,6 +93,7 @@
                     </div>
                 </div>
 
+                {{-- Tombol kembali dan bayar. --}}
                 <div class="flex flex-wrap gap-3">
                     <x-action.button variant="secondary" :size="44" :href="url('/daftar')">Kembali</x-action.button>
                     <x-action.button
@@ -108,6 +115,7 @@
         <x-action.link :href="url('/masuk')" prompt="Sudah punya akun?" class="pt-2 text-center">Masuk</x-action.link>
     </div>
 
+    {{-- Modal QR muncul setelah tombol bayar ditekan. --}}
     @if ($payment && ! $success)
         <x-shared.qris-modal
             name="bayar-langganan"
@@ -127,6 +135,7 @@
         </x-shared.qris-modal>
     @endif
 
+    {{-- Dialog berhasil setelah pembayaran masuk; sengaja tidak bisa ditutup. --}}
     @if ($success)
         <x-overlay.modal name="bayar-berhasil" bare :dismissible="false" show>
             <x-shared.payment-result

@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Scope;
 /** Hanya data tenant aktif. Tanpa tenant aktif: tidak ada baris (gagal tertutup). */
 final class TenantScope implements Scope
 {
+    // Ditambahkan otomatis ke setiap query model bertenant.
     public function apply(Builder $builder, Model $model): void
     {
         $id = app(TenantContext::class)->id();

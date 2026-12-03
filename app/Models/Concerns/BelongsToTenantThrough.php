@@ -16,8 +16,10 @@ trait BelongsToTenantThrough
     /** @return array{0: class-string<Model>, 1: string} */
     abstract public static function tenantParent(): array;
 
+    // Otomatis jalan saat model dipakai: memasang filter dan penjaga tenant.
     public static function bootBelongsToTenantThrough(): void
     {
+        // Baca hanya data yang induknya milik tenant aktif.
         static::addGlobalScope('tenant', function (Builder $query): void {
             [$parent, $foreignKey] = static::tenantParent();
 
@@ -28,6 +30,7 @@ trait BelongsToTenantThrough
             );
         });
 
+        // Tolak simpan atau hapus bila induknya milik tenant lain.
         $guard = function (Model $model): void {
             [$parent, $foreignKey] = static::tenantParent();
 

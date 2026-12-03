@@ -18,17 +18,21 @@ use Illuminate\Support\Facades\Log;
  */
 class MidtransClient
 {
+    // Alamat API untuk uji coba dan untuk transaksi asli.
     public const SANDBOX_URL = 'https://api.sandbox.midtrans.com';
 
     public const PRODUCTION_URL = 'https://api.midtrans.com';
 
+    // Penyaring untuk membuang rahasia dari teks galat.
     public function __construct(private readonly SaringRahasia $saring) {}
 
+    // Pilih alamat sesuai mode di .env.
     public function baseUrl(): string
     {
         return config('midtrans.is_production') ? self::PRODUCTION_URL : self::SANDBOX_URL;
     }
 
+    // Minta QRIS baru ke Midtrans untuk satu order.
     /**
      * @return array{qr_string: string, qr_url: ?string}
      *
@@ -49,6 +53,7 @@ class MidtransClient
             $this->tolak('/v2/charge', $balasan);
         }
 
+        // Alamat gambar QR dari Midtrans, bisa tidak ada.
         $url = collect($balasan['actions'] ?? [])->firstWhere('name', 'generate-qr-code')['url'] ?? null;
 
         return ['qr_string' => $qr, 'qr_url' => is_string($url) ? $url : null];
@@ -74,6 +79,7 @@ class MidtransClient
         return $balasan;
     }
 
+    // Satu pintu kirim permintaan, termasuk menangani koneksi putus.
     /** @return array<string, mixed> */
     private function send(string $method, string $path, array $data = []): array
     {
@@ -93,6 +99,7 @@ class MidtransClient
         return $this->isi($response, $path);
     }
 
+    // Siapkan permintaan HTTP berikut server key atau mode tiruan.
     private function request(): PendingRequest
     {
         $key = (string) config('midtrans.server_key');
@@ -120,6 +127,7 @@ class MidtransClient
         return $fake ? $request->preventStrayRequests() : $request;
     }
 
+    // Ambil isi balasan; balasan tidak wajar dianggap ditolak.
     /** @return array<string, mixed> */
     private function isi(Response $response, string $path): array
     {
@@ -132,6 +140,7 @@ class MidtransClient
         return $isi;
     }
 
+    // Catat penolakan ke log lalu lempar galat.
     /** @param  array<string, mixed>  $balasan */
     private function tolak(string $path, array $balasan, ?int $http = null): never
     {

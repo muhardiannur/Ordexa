@@ -8,11 +8,13 @@
 @section('title', 'Atur Kata Sandi Baru')
 
 @section('content')
+    {{-- Sandi sudah tersimpan: arahkan ke halaman masuk. --}}
     @if (session('reset_done'))
         <x-public.auth-card icon="check" icon-color="success" title="Kata sandi diperbarui" description="Silakan masuk dengan kata sandi baru.">
             <x-action.button :size="44" :href="url('/masuk')" class="w-full">Masuk</x-action.button>
         </x-public.auth-card>
     @elseif (! ($tokenValid ?? true))
+        {{-- Tautan salah atau kedaluwarsa: tawarkan minta tautan baru. --}}
         {{-- teks sendiri: tidak ada di Figma (tombol mengikuti login-sandi.md). TBD: KT-18 masa berlaku token. --}}
         <x-public.auth-card icon="circle-alert" icon-color="error" title="Tautan tidak berlaku" description="Tautan sudah dipakai atau masa berlakunya habis. Minta tautan baru untuk melanjutkan.">
             <x-action.button :size="44" :href="url('/lupa-sandi')" class="w-full">Minta Tautan Baru</x-action.button>
@@ -22,6 +24,7 @@
             {{-- gap-5: memberi tempat untuk helper kata sandi yang melayang. --}}
             <form method="POST" action="{{ url('/reset-sandi') }}" class="flex flex-col gap-5" novalidate>
                 @csrf
+                {{-- Token dan email dari tautan ikut dikirim tanpa terlihat. --}}
                 <input type="hidden" name="token" value="{{ $token }}">
                 <input type="hidden" name="email" value="{{ $email }}" autocomplete="username">
 

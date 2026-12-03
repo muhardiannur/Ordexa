@@ -18,6 +18,7 @@ class Subscription extends Model
 
     protected $primaryKey = 'id_langganan';
 
+    // Paket yang dibeli, periode, dan statusnya.
     protected $fillable = [
         'id_paket',
         'tanggal_mulai',
@@ -25,6 +26,7 @@ class Subscription extends Model
         'status',
     ];
 
+    // Tanggal dibaca sebagai objek tanggal, status sebagai enum.
     protected function casts(): array
     {
         return [
@@ -48,11 +50,13 @@ class Subscription extends Model
                 ->orderByDesc('tanggal_berakhir')->orderByDesc('id_langganan')->first();
     }
 
+    // Paket yang dibeli.
     public function paket(): BelongsTo
     {
         return $this->belongsTo(SubscriptionPlan::class, 'id_paket', 'id_paket');
     }
 
+    // Percobaan bayar langganan ini.
     public function pembayaran(): HasMany
     {
         return $this->hasMany(Payment::class, 'id_pesanan_atau_langganan', 'id_langganan')

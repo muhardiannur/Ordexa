@@ -9,11 +9,13 @@
 
 @section('content')
     <x-public.auth-card title="Masuk ke Ordexa" description="Masuk untuk melanjutkan ke dashboard Ordexa.">
+        {{-- Pesan bila gagal masuk. --}}
         @if ($errors->has('auth'))
             {{-- teks sendiri: tidak ada di Figma --}}
             <x-feedback.alert color="error" title="Gagal masuk">{{ $errors->first('auth') }}</x-feedback.alert>
         @endif
 
+        {{-- Form email dan kata sandi. --}}
         <form method="POST" action="{{ url('/masuk') }}" class="flex flex-col gap-4" novalidate>
             @csrf
             <x-form.input name="email" type="email" label="Email" placeholder="nama@email.com" autocomplete="email" required />
@@ -30,6 +32,7 @@
             <x-action.button :size="44" class="w-full" submit-loading>Masuk</x-action.button>
         </form>
 
+        {{-- Ajakan daftar bagi yang belum punya akun. --}}
         <x-slot:footer>
             <x-action.link :href="url('/daftar')" prompt="Belum punya akun?">Daftar</x-action.link>
         </x-slot:footer>

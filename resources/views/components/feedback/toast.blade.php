@@ -16,6 +16,8 @@
         jenis: @js($variant),
         pesan: @js((string) $message),
         pengatur: null,
+
+        // Tampilkan toast dan atur hitungan mundur untuk menutupnya.
         buka(jenis, pesan) {
             this.jenis = jenis || 'success';
             this.pesan = pesan;
@@ -33,6 +35,7 @@
         'top-4 left-1/2 w-full max-w-customer-max-width -translate-x-1/2 px-5' => $platform === 'customer',
     ]) }}
 >
+    {{-- Kotak toast, warnanya mengikuti jenis. --}}
     <div
         x-show="tampil"
         x-cloak
@@ -60,6 +63,7 @@
             <span x-show="jenis === 'warning'">!</span>
             <span x-show="jenis === 'info'">i</span>
         </span>
+        {{-- Isi pesan. --}}
         <p class="min-w-0 flex-1 text-label text-text-primary" x-text="pesan"></p>
     </div>
 </div>

@@ -10,6 +10,7 @@
 ])
 
 @php
+    // Menu berbeda untuk Owner dan Super Admin.
     $isSuperAdmin = $role === 'super-admin';
 
     // [label, ikon, path, pola aktif]
@@ -41,6 +42,7 @@
 <aside {{ $attributes->class('flex h-full w-sidebar-width shrink-0 flex-col gap-6 border-r border-border-default bg-bg-surface px-4 py-6') }}>
     <x-navigation.logo class="self-start" />
 
+    {{-- Kartu nama usaha atau peran. --}}
     @if ($infoName)
         <div class="flex min-h-14 flex-col justify-center gap-0.5 rounded-md bg-bg-surface-hover px-3 py-2">
             <p class="truncate text-body-sm-strong text-text-primary">{{ $infoName }}</p>
@@ -50,6 +52,7 @@
         </div>
     @endif
 
+    {{-- Daftar menu; yang sedang dibuka disorot. --}}
     <nav aria-label="Menu utama" class="-m-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-1">
         @foreach ($items as [$itemLabel, $icon, $path, $patterns])
             <x-navigation.nav-item :icon="$icon" :href="url($path)" :active="request()->is(...$patterns)" class="shrink-0">
@@ -58,6 +61,7 @@
         @endforeach
     </nav>
 
+    {{-- Tombol keluar. --}}
     <form method="POST" action="{{ $logoutAction }}" class="flex flex-col gap-3 border-t border-border-default pt-3">
         @csrf
         <x-navigation.nav-item icon="log-out" type="submit">Keluar</x-navigation.nav-item>

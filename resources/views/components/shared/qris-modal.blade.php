@@ -40,6 +40,8 @@
             pemeriksa: null,
             aktif: false,
             galat: 0,
+
+            // Mulai hitung mundur dan pengecekan status.
             mulai() {
                 this.berhenti();
                 this.aktif = true;
@@ -48,22 +50,30 @@
                 this.pewaktu = setInterval(() => this.detak(), 1000);
                 this.jadwalkan();
             },
+
+            // Hentikan keduanya saat modal ditutup atau sudah ada hasil.
             berhenti() {
                 this.aktif = false;
                 clearInterval(this.pewaktu);
                 clearTimeout(this.pemeriksa);
             },
+
+            // Perbarui sisa waktu tiap detik.
             detak() {
                 const sisa = Math.max(0, Math.ceil((this.tenggat - Date.now()) / 1000));
                 this.waktu = String(Math.floor(sisa / 60)).padStart(2, '0') + ':' + String(sisa % 60).padStart(2, '0');
                 {{-- Waktu habis: QR disembunyikan, pengecekan tetap jalan bila pembayaran terlambat masuk. --}}
                 if (sisa === 0 && this.status === 'menunggu') this.status = 'kedaluwarsa';
             },
+
+            // Atur kapan status dicek lagi.
             jadwalkan() {
                 const url = @js($statusUrl);
                 clearTimeout(this.pemeriksa);
                 if (url && this.aktif) this.pemeriksa = setTimeout(() => this.periksa(url), @js((int) $interval));
             },
+
+            // Tanya status ke server; kalau lunas langsung pindah halaman.
             async periksa(url) {
                 try {
                     const balasan = await fetch(url, { headers: { Accept: 'application/json' } });
@@ -95,6 +105,7 @@
         x-on:open-modal.window="if ($event.detail === @js($name) && ! aktif) mulai()"
         class="flex flex-col items-center gap-5"
     >
+        {{-- QR dan hitung mundur selama menunggu. --}}
         <div x-show="status === 'menunggu' || status === 'dibayar'" @if ($isFailed) x-cloak @endif class="flex w-full flex-col items-center gap-5">
             <x-shared.qris-panel
                 countdown-label="Selesaikan dalam"
@@ -122,6 +133,7 @@
             <x-shared.payment-result status="expired" description="Kode QR sudah tidak berlaku. Silakan coba lagi." />
         </div>
 
+        {{-- Tombol tutup dan coba lagi. --}}
         <div x-show="status === 'gagal' || status === 'kedaluwarsa'" @unless ($isFailed) x-cloak @endunless class="flex w-full flex-wrap justify-end gap-3">
             <x-action.button variant="secondary" x-on:click="$el.closest('dialog').close()">Tutup</x-action.button>
             @if ($retryAction)

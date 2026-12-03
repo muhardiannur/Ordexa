@@ -14,6 +14,7 @@
 ])
 
 <div {{ $attributes->class('flex w-full flex-col items-center gap-5') }}>
+    {{-- Hitung mundur. --}}
     <div class="flex flex-col items-center gap-1">
         <p class="text-body-sm text-text-secondary">{{ $countdownLabel }}</p>
         <p class="text-h1 text-text-primary tabular-nums" role="timer" @if ($timeBinding) x-text="{{ $timeBinding }}" @endif>{{ $time }}</p>
@@ -27,6 +28,7 @@
         <p class="text-caption text-text-secondary">{{ $recipient }}</p>
     </div>
 
+    {{-- Rincian total dan referensi. --}}
     <dl class="flex w-full max-w-87.5 flex-col gap-2 rounded-lg bg-bg-surface-hover px-4 py-3">
         @foreach ($rows as $row)
             <div class="flex items-center justify-between gap-3">
@@ -36,6 +38,7 @@
         @endforeach
     </dl>
 
+    {{-- Petunjuk bayar bila dikirim. --}}
     @if ($steps)
         <ol class="flex w-full max-w-87.5 list-inside list-decimal flex-col gap-1.5 text-body-sm text-text-secondary">
             @foreach ($steps as $step)

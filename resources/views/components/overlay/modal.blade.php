@@ -39,6 +39,7 @@
         'max-w-modal-width-md' => (int) $size === 600,
         'max-w-modal-width-lg' => (int) $size === 720,
     ]) }}>
+        {{-- Judul dan tombol tutup. --}}
         @unless ($bare)
             <div class="flex items-start justify-between gap-3">
                 <div class="flex min-w-0 flex-col gap-1">
@@ -53,8 +54,10 @@
             </div>
         @endunless
 
+        {{-- Isi modal. --}}
         <div class="-m-1 min-h-0 overflow-y-auto p-1">{{ $slot }}</div>
 
+        {{-- Tombol bawah. --}}
         @isset($footer)
             <div class="flex flex-wrap items-center justify-end gap-3">{{ $footer }}</div>
         @endisset

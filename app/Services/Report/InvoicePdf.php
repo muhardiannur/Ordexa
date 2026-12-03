@@ -9,6 +9,7 @@ namespace App\Services\Report;
  */
 class InvoicePdf
 {
+    // Ukuran kertas A5 dan jarak tepi dalam satuan titik PDF.
     private const LEBAR = 420;
 
     private const TINGGI = 595;
@@ -18,6 +19,7 @@ class InvoicePdf
     /** Perkiraan jumlah karakter nilai per baris pada ukuran 11. */
     private const BUNGKUS = 36;
 
+    // Susun judul, daftar label dan nilai, lalu catatan dari atas ke bawah.
     /**
      * @param  array<string, string>  $baris  label => nilai
      */
@@ -30,6 +32,7 @@ class InvoicePdf
         $y -= 16;
         $isi .= '0.8 w '.self::TEPI." {$y} m ".(self::LEBAR - self::TEPI)." {$y} l S\n";
 
+        // Label di kiri, nilai di kanan; nilai panjang dipecah beberapa baris.
         foreach ($baris as $label => $nilai) {
             $y -= 22;
             $isi .= $this->tulis((string) $label, $y, 11, false);
@@ -48,6 +51,7 @@ class InvoicePdf
         return $this->dokumen($isi);
     }
 
+    // Perintah PDF untuk menulis satu teks di posisi tertentu.
     private function tulis(string $teks, int $y, int $ukuran, bool $tebal, int $x = self::TEPI): string
     {
         $huruf = $tebal ? 'F2' : 'F1';
@@ -57,6 +61,7 @@ class InvoicePdf
         return "BT /{$huruf} {$ukuran} Tf {$x} {$y} Td ({$teks}) Tj ET\n";
     }
 
+    // Rakit isi menjadi berkas PDF lengkap dengan daftar posisi objeknya.
     private function dokumen(string $isi): string
     {
         $objek = [

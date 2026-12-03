@@ -20,6 +20,7 @@ class Order extends Model
 
     protected $primaryKey = 'id_pesanan';
 
+    // Kolom pesanan yang boleh diisi lewat kode.
     protected $fillable = [
         'id_meja',
         'nomor_meja',
@@ -34,6 +35,7 @@ class Order extends Model
         'waktu_dibuat',
     ];
 
+    // Status dibaca sebagai enum supaya nilainya tidak bisa salah ketik.
     protected function casts(): array
     {
         return [
@@ -45,21 +47,25 @@ class Order extends Model
         ];
     }
 
+    // Meja asal pesanan.
     public function meja(): BelongsTo
     {
         return $this->belongsTo(Table::class, 'id_meja', 'id_meja');
     }
 
+    // Daftar menu yang dipesan.
     public function item(): HasMany
     {
         return $this->hasMany(OrderItem::class, 'id_pesanan', 'id_pesanan');
     }
 
+    // Catatan percobaan kirim ke POS.
     public function logSinkron(): HasMany
     {
         return $this->hasMany(SyncLog::class, 'id_pesanan', 'id_pesanan');
     }
 
+    // Percobaan bayar pesanan ini.
     public function pembayaran(): HasMany
     {
         return $this->hasMany(Payment::class, 'id_pesanan_atau_langganan', 'id_pesanan')

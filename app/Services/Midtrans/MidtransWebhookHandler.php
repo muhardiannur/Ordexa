@@ -21,8 +21,10 @@ use Throwable;
  */
 class MidtransWebhookHandler
 {
+    // Awalan order ID menunjukkan jenis pembayarannya.
     private const AWALAN = ['LGN' => PaymentType::Langganan, 'PSN' => PaymentType::Pesanan];
 
+    // Klien Midtrans, penagihan, dan pengatur tenant aktif.
     public function __construct(
         private readonly MidtransClient $midtrans,
         private readonly SubscriptionBilling $billing,
@@ -37,6 +39,7 @@ class MidtransWebhookHandler
      */
     public function handle(array $notifikasi): int
     {
+        // Tolak notifikasi yang datanya tidak lengkap.
         foreach (['order_id', 'status_code', 'gross_amount', 'signature_key'] as $kunci) {
             if (! is_string($notifikasi[$kunci] ?? null)) {
                 return 400;
@@ -45,6 +48,7 @@ class MidtransWebhookHandler
 
         $orderId = $notifikasi['order_id'];
 
+        // Tolak kalau tanda tangannya palsu.
         if (! MidtransSignature::cocok($notifikasi['signature_key'], $orderId, $notifikasi['status_code'], $notifikasi['gross_amount'])) {
             Log::warning('midtrans.tanda_tangan_salah', ['order_id' => mb_substr($orderId, 0, 64)]);
 
@@ -69,6 +73,7 @@ class MidtransWebhookHandler
             return 200;
         }
 
+        // Tanya ulang status ke Midtrans dan pastikan order serta jumlahnya cocok.
         try {
             $status = $this->midtrans->status($orderId);
         } catch (MidtransException) {
@@ -87,6 +92,7 @@ class MidtransWebhookHandler
             return 422;
         }
 
+        // Ubah status Midtrans menjadi status Ordexa.
         $baru = $this->petakan($status);
 
         if ($baru === null) {
@@ -104,6 +110,7 @@ class MidtransWebhookHandler
             return 200;
         }
 
+        // Terapkan hasilnya atas nama tenant pemilik.
         $this->konteks->run((int) $idTenant, function () use ($payment, $baru, $status): void {
             if ($baru === PaymentStatus::Dibayar) {
                 $this->billing->activate($payment, $this->waktuBayar($status));
@@ -124,6 +131,7 @@ class MidtransWebhookHandler
         return 200;
     }
 
+    // Terjemahan status transaksi Midtrans ke status pembayaran.
     /** @param  array<string, mixed>  $status */
     private function petakan(array $status): ?PaymentStatus
     {

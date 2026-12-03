@@ -9,13 +9,16 @@
 
 @section('content')
     <div class="flex flex-col gap-6">
+        {{-- Penanda langkah 1 dari 2. --}}
         <x-public.registration-stepper :current="1" />
 
+        {{-- Judul halaman. --}}
         <div class="flex flex-col gap-1">
             <h1 class="text-h2 text-text-primary">Buat akun Owner</h1>
             <p class="text-body-sm text-text-secondary">Data ini dipakai untuk masuk ke dasbor dan tampil di halaman pemesanan pelanggan.</p>
         </div>
 
+        {{-- Form data usaha dan akun Owner. --}}
         <form method="POST" action="{{ url('/daftar') }}" class="flex flex-col gap-6" novalidate>
             @csrf
 
@@ -28,6 +31,7 @@
                 <x-form.input name="password" type="password" label="Kata sandi" helper="Minimal 8 karakter." helper-on-focus placeholder="Buat kata sandi" autocomplete="new-password" required />
             </div>
 
+            {{-- Persetujuan syarat wajib dicentang. --}}
             <div class="flex flex-col gap-2">
                 <x-form.checkbox
                     name="setuju"

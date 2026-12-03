@@ -12,6 +12,7 @@
 ])
 
 @php
+    // Angka dan tombol aksi rata kanan.
     $isRight = in_array($variant, ['number', 'icon-actions', 'menu-actions'], true);
 @endphp
 
@@ -25,6 +26,7 @@
     'text-body-sm-strong text-error-strong' => $variant === 'pos-failed',
     'text-body-sm text-info-strong' => $variant === 'pos-sending',
 ]) }}>
+    {{-- Isi sel mengikuti jenisnya. --}}
     @switch($variant)
         @case('stacked')
         @case('code')

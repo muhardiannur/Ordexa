@@ -6,6 +6,7 @@
 ])
 
 @php
+    // Warna dan ikon per jenis pesan.
     [$box, $iconName, $iconClass, $titleClass] = [
         'info' => ['border-info-border bg-info-subtle', 'info', 'text-icon-info', 'text-info-strong'],
         'success' => ['border-success-border bg-success-subtle', 'circle-check', 'text-icon-success', 'text-success-strong'],

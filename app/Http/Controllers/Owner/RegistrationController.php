@@ -36,6 +36,7 @@ class RegistrationController extends Controller
     /** Sesudah lunas, sesi pendaftaran hanya boleh memasukkan Owner dalam selang ini (menit). */
     private const BATAS_MASUK_OTOMATIS = 30;
 
+    // Layanan penagihan dan pengatur tenant aktif.
     public function __construct(
         private readonly SubscriptionBilling $billing,
         private readonly TenantContext $konteks,
@@ -76,6 +77,7 @@ class RegistrationController extends Controller
         $tenant = $tenant?->status === TenantStatus::MenungguPembayaran ? $tenant : null;
 
         try {
+            // Owner dan tenant disimpan sekaligus; kalau salah satu gagal, keduanya batal.
             $tenant = DB::transaction(function () use ($data, $tenant): Tenant {
                 $owner = $tenant === null ? new User : $this->owner($tenant);
 
@@ -83,6 +85,8 @@ class RegistrationController extends Controller
                     $tenant = new Tenant;
                     $tenant->forceFill(['status' => TenantStatus::MenungguPembayaran]);
                 }
+
+                // Slug dibuat ulang hanya saat nama usaha berubah.
                 if ($tenant->nama_usaha !== $data['nama_usaha']) {
                     $tenant->fill(['nama_usaha' => $data['nama_usaha'], 'slug' => $this->slug($data['nama_usaha'], $tenant)]);
                 }
@@ -100,6 +104,8 @@ class RegistrationController extends Controller
         }
 
         $request->session()->regenerate();
+
+        // Ingat pendaftar ini untuk langkah pilih paket.
         $request->session()->put('daftar.tenant', $tenant->getKey());
 
         return redirect()->route('register.plan');
@@ -116,16 +122,19 @@ class RegistrationController extends Controller
                 : redirect()->route('register.account');
         }
 
+        // Sudah lunas: tampilkan Pembayaran Berhasil.
         if ($tenant->status === TenantStatus::Aktif) {
             return $this->selesai($request, $tenant);
         }
 
+        // Tenant yang ditangguhkan atau nonaktif tidak boleh melanjutkan pendaftaran.
         if ($tenant->status !== TenantStatus::MenungguPembayaran) {
             $request->session()->forget('daftar');
 
             return redirect()->route('login')->withErrors(['auth' => __('auth.tenant_inactive')]);
         }
 
+        // Siapkan data modal QRIS bila tombol bayar baru saja ditekan.
         $payment = null;
         if ($id = $request->session()->get('bayar')) {
             $baris = $this->konteks->run($tenant, fn () => Payment::query()->find($id));
@@ -145,6 +154,7 @@ class RegistrationController extends Controller
         }
 
         // teks sendiri: tidak ada di Figma
+        // Pastikan paket dipilih dan masih dijual.
         $request->validate(['id_paket' => ['required', 'integer']], ['id_paket.required' => 'Pilih satu paket untuk melanjutkan.']);
         $paket = SubscriptionPlan::query()->aktif()->find($request->integer('id_paket'));
 
@@ -153,6 +163,7 @@ class RegistrationController extends Controller
         }
 
         try {
+            // Buat tagihan QRIS; kalau Midtrans tidak bisa dihubungi, tampilkan pesan galat.
             $payment = $this->billing->startPayment($tenant, $paket);
         } catch (MidtransException $e) {
             report($e);
@@ -173,6 +184,7 @@ class RegistrationController extends Controller
         $user = $request->user();
 
         if ($user === null) {
+            // Masuk otomatis hanya bila pembayaran dari sesi ini baru saja lunas.
             $lunas = $this->konteks->run($tenant, fn () => Payment::query()
                 ->whereKey($request->session()->get('daftar.pembayaran'))
                 ->where('status_pembayaran', PaymentStatus::Dibayar)
@@ -202,6 +214,7 @@ class RegistrationController extends Controller
         ]);
     }
 
+    // Tenant yang sedang mendaftar di sesi ini.
     private function pendaftar(Request $request): ?Tenant
     {
         $id = $request->session()->get('daftar.tenant');
@@ -209,11 +222,13 @@ class RegistrationController extends Controller
         return $id === null ? null : Tenant::query()->find($id);
     }
 
+    // Akun pertama tenant dianggap Owner-nya.
     private function owner(Tenant $tenant): ?User
     {
         return $tenant->pengguna()->oldest('id_pengguna')->first();
     }
 
+    // Alamat unik tenant dari nama usaha, diberi angka bila sudah dipakai.
     private function slug(string $namaUsaha, Tenant $tenant): string
     {
         $dasar = rtrim(Str::limit(Str::slug($namaUsaha), 90, ''), '-') ?: 'usaha';
@@ -226,11 +241,13 @@ class RegistrationController extends Controller
         }
     }
 
+    // Paket yang masih dijual, urut dari termurah.
     private function paketAktif()
     {
         return SubscriptionPlan::query()->aktif()->orderBy('harga')->orderBy('id_paket')->get();
     }
 
+    // Data paket untuk kartu pilihan di P-03.
     /** @return list<array<string, mixed>> */
     private function pilihanPaket(): array
     {

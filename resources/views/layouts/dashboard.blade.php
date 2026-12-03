@@ -13,6 +13,7 @@
 @extends('layouts.base')
 
 @php
+    // Peran, nama pengguna, banner, dan data sidebar.
     $role ??= auth()->user()?->peran?->value ?? 'owner';
     $userName ??= auth()->user()?->nama ?? '';
     $daftarBanner = \App\Support\Banners::pilih($banners ?? []);
@@ -25,6 +26,7 @@
 
 @section('body')
     <div class="flex min-h-dvh">
+        {{-- Sidebar tetap di layar lebar. --}}
         <div class="sticky top-0 hidden h-dvh shrink-0 lg:block">
             <x-navigation.sidebar
                 :role="$sidebar['role']"
@@ -58,6 +60,7 @@
         </dialog>
 
         <div class="flex min-w-0 flex-1 flex-col">
+            {{-- Bar atas berisi nama pengguna dan lonceng notifikasi. --}}
             <x-navigation.top-bar :role="$role" :user-name="$userName" :has-new-notification="$hasNewNotification ?? false">
                 @if ($role !== 'super-admin')
                     <x-slot:notifications>
@@ -68,9 +71,11 @@
                 @endif
             </x-navigation.top-bar>
 
+            {{-- Area isi halaman. --}}
             <main class="flex-1 p-4 sm:p-6 lg:p-page-padding">
                 {{-- Konten selebar area, tidak dipusatkan; jarak kiri-kanan dari padding main (design.md 5). --}}
                 <div class="flex w-full flex-col gap-section-gap">
+                    {{-- Judul, subjudul, dan tombol aksi halaman. --}}
                     @hasSection('title')
                         <div class="flex flex-wrap items-start justify-between gap-4">
                             <div class="flex min-w-0 flex-col gap-1">
@@ -85,6 +90,7 @@
                         </div>
                     @endif
 
+                    {{-- Banner pemberitahuan, termasuk progres setup. --}}
                     @if ($daftarBanner)
                         <div class="flex flex-col gap-3">
                             @foreach ($daftarBanner as $banner)

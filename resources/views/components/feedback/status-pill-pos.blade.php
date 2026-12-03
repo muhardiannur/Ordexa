@@ -8,6 +8,7 @@
 ])
 
 @php
+    // Label dan warna titik per status koneksi.
     [$label, $dotClass] = [
         'terhubung' => ['Terhubung', 'bg-success-main'],
         'gagal' => ['Gagal', 'bg-error-main'],

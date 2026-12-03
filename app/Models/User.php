@@ -29,17 +29,20 @@ class User extends Authenticatable
     /** Kolom kata sandi mengikuti model data: kata_sandi_hash. */
     protected $authPasswordName = 'kata_sandi_hash';
 
+    // Kolom yang boleh diisi dari form.
     protected $fillable = [
         'nama',
         'email',
         'kata_sandi_hash',
     ];
 
+    // Kata sandi dan token ingat saya tidak ikut tampil.
     protected $hidden = [
         'kata_sandi_hash',
         'remember_token',
     ];
 
+    // Kata sandi otomatis di-hash saat disimpan.
     protected function casts(): array
     {
         return [
@@ -49,6 +52,7 @@ class User extends Authenticatable
         ];
     }
 
+    // Usaha milik akun ini; kosong untuk Super Admin.
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class, 'id_tenant', 'id_tenant');
@@ -66,11 +70,13 @@ class User extends Authenticatable
         ));
     }
 
+    // Pengecekan peran untuk membatasi akses.
     public function isSuperAdmin(): bool
     {
         return $this->peran === UserRole::SuperAdmin;
     }
 
+    // Pengecekan peran Owner.
     public function isOwner(): bool
     {
         return $this->peran === UserRole::Owner;

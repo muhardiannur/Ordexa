@@ -5,6 +5,7 @@
 ])
 
 @php
+    // Warna latar dan titik per jenis badge.
     [$classes, $dotClass] = [
         'neutral' => ['bg-bg-surface-hover text-text-primary', 'bg-text-muted'],
         'neutral-dashed' => ['border border-dashed border-border-strong bg-bg-surface text-text-secondary', 'bg-text-muted'],

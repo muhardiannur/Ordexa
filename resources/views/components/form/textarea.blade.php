@@ -29,6 +29,7 @@
             class="flex min-h-24 flex-col gap-1 rounded-md border bg-bg-surface p-3 transition-shadow focus-within:shadow-focus has-disabled:bg-bg-surface-hover {{ $error ? 'border-error-main' : 'border-border-strong focus-within:border-border-focus' }}"
             x-bind:class="jumlah > maks && 'ring-1 ring-inset ring-error-main'"
         >
+            {{-- Isian teks. --}}
             <textarea
                 id="{{ $id }}"
                 name="{{ $name }}"
@@ -47,6 +48,7 @@
             >{{ mb_strlen($value) }}/{{ $maxlength }}</span>
         </div>
 
+        {{-- Pesan galat atau peringatan lewat batas. --}}
         <div id="{{ $id }}-help" aria-live="polite">
             @if ($error)
                 <p class="text-caption text-error-strong">{{ $error }}</p>

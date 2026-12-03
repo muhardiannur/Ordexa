@@ -5,6 +5,7 @@ namespace App\Services\Midtrans;
 /** signature_key notifikasi Midtrans: SHA512(order_id + status_code + gross_amount + server key). */
 final class MidtransSignature
 {
+    // Hitung tanda tangan dengan rumus dari Midtrans.
     public static function buat(string $orderId, string $statusCode, string $grossAmount): string
     {
         return hash('sha512', $orderId.$statusCode.$grossAmount.(string) config('midtrans.server_key'));

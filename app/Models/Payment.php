@@ -18,6 +18,7 @@ class Payment extends Model
 
     protected $primaryKey = 'id_pembayaran';
 
+    // Kolom pembayaran yang boleh diisi lewat kode.
     protected $fillable = [
         'id_pesanan_atau_langganan',
         'jenis_pembayaran',
@@ -29,6 +30,7 @@ class Payment extends Model
         'waktu_bayar',
     ];
 
+    // Jenis, metode, dan status dibaca sebagai enum; waktu sebagai tanggal.
     protected function casts(): array
     {
         return [
@@ -47,6 +49,7 @@ class Payment extends Model
      */
     protected static function booted(): void
     {
+        // Hanya pembayaran milik pesanan atau langganan tenant aktif.
         static::addGlobalScope('tenant', function (Builder $query): void {
             $column = $query->getModel()->qualifyColumn('id_pesanan_atau_langganan');
             $type = $query->getModel()->qualifyColumn('jenis_pembayaran');
@@ -58,6 +61,7 @@ class Payment extends Model
                     ->whereIn($column, Subscription::query()->select('subscriptions.id_langganan'))));
         });
 
+        // Cegah pembayaran menunjuk data tenant lain.
         static::saving(function (self $payment): void {
             if (app(TenantContext::class)->id() !== null && $payment->rujukan() === null) {
                 throw new LogicException('Pembayaran merujuk data tenant lain.');
@@ -73,6 +77,7 @@ class Payment extends Model
             : $this->status_pembayaran;
     }
 
+    // Sisa waktu untuk hitung mundur di modal QRIS.
     public function sisaDetik(): int
     {
         return $this->waktu_kedaluwarsa === null ? 0 : max(0, (int) now()->diffInSeconds($this->waktu_kedaluwarsa, false));

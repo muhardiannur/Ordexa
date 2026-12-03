@@ -17,6 +17,7 @@
     'border-2 border-primary-default' => $popular,
     'border border-border-default' => ! $popular,
 ]) }}>
+    {{-- Nama paket dan label rekomendasi. --}}
     <div class="flex min-h-6 flex-wrap items-center justify-between gap-2">
         <h3 class="text-h4 text-text-primary">{{ $name }}</h3>
         @if ($popular)
@@ -24,6 +25,7 @@
         @endif
     </div>
 
+    {{-- Harga per bulan. --}}
     <p class="flex flex-wrap items-center gap-2">
         <span class="text-h1 text-text-primary tabular-nums">{{ \App\Support\Format::rupiah($price) }}</span>
         <span class="text-body text-text-secondary">/ bulan</span>
@@ -35,6 +37,7 @@
 
     <div class="h-px bg-border-default"></div>
 
+    {{-- Daftar fitur; yang tidak termasuk dibuat redup. --}}
     <ul class="flex flex-1 flex-col gap-3">
         @foreach ($features as $feature)
             <li class="flex items-center gap-2">
@@ -50,5 +53,6 @@
         @endforeach
     </ul>
 
+    {{-- Tombol pilih paket. --}}
     <x-action.button :variant="$popular ? 'primary' : 'secondary'" :size="44" :href="$ctaHref" class="w-full">Pilih {{ $name }}</x-action.button>
 </article>

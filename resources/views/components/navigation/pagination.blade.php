@@ -9,6 +9,7 @@
 ])
 
 @php
+    // Posisi halaman sekarang dan terakhir.
     $current = $paginator->currentPage();
     $last = $paginator->lastPage();
 
@@ -21,6 +22,7 @@
         $numbers = $numbers->merge([$last - 1, $last - 2]);
     }
 
+    // Selipkan elipsis di antara nomor yang berjauhan.
     $items = [];
     $previous = 0;
     foreach ($numbers->filter(fn ($n) => $n >= 1 && $n <= $last)->unique()->sort()->values() as $number) {
@@ -40,6 +42,7 @@
 
 @if ($paginator->hasPages())
     <nav aria-label="Halaman {{ $label }}" {{ $attributes->class('flex min-h-14 w-full flex-wrap items-center justify-between gap-2 border-t border-border-default px-4 py-3') }}>
+        {{-- Keterangan jumlah data. --}}
         <p class="text-caption text-text-secondary tabular-nums">
             @if ($paginator->firstItem())
                 Menampilkan {{ $format::angka($paginator->firstItem()) }}-{{ $format::angka($paginator->lastItem()) }} dari {{ $format::angka($paginator->total()) }} {{ $label }}
@@ -48,6 +51,7 @@
             @endif
         </p>
 
+        {{-- Tombol sebelumnya, nomor, dan berikutnya. --}}
         <div class="flex flex-wrap items-center gap-1">
             @if ($paginator->onFirstPage())
                 <span class="{{ $nav }} opacity-40" aria-disabled="true"><x-icon name="chevron-left" :size="16" />Sebelumnya</span>

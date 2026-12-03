@@ -15,6 +15,7 @@
 @endphp
 
 <div {{ $attributes->class('flex w-full flex-col items-center gap-4 text-center') }}>
+    {{-- Berhasil tampil dengan centang; selain itu kotak galat. --}}
     @if ($status === 'success')
         <span class="flex size-20 items-center justify-center rounded-full bg-success-subtle">
             <span class="flex size-14 items-center justify-center rounded-full bg-success-main text-icon-on-primary">
@@ -36,6 +37,7 @@
 
     {{ $slot }}
 
+    {{-- Tombol. --}}
     @isset($actions)
         <div class="flex w-full flex-col gap-3">{{ $actions }}</div>
     @endisset

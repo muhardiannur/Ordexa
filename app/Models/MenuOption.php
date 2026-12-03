@@ -16,12 +16,14 @@ class MenuOption extends Model
 
     protected $primaryKey = 'id_opsi';
 
+    // Kolom yang boleh diisi dari form.
     protected $fillable = [
         'id_grup',
         'nama_opsi',
         'tambahan_harga',
     ];
 
+    // Tambahan harga dibaca sebagai angka.
     protected function casts(): array
     {
         return [
@@ -29,11 +31,13 @@ class MenuOption extends Model
         ];
     }
 
+    // Pemilik tenant opsi ditentukan lewat menunya.
     public static function tenantParent(): array
     {
         return [Menu::class, 'id_menu'];
     }
 
+    // Isi id_menu otomatis dari grupnya saat disimpan.
     protected static function booted(): void
     {
         // Grup dicari dengan scope tenant bila konteks aktif, jadi grup tenant lain tidak ditemukan.
@@ -46,11 +50,13 @@ class MenuOption extends Model
         });
     }
 
+    // Menu pemilik opsi.
     public function menu(): BelongsTo
     {
         return $this->belongsTo(Menu::class, 'id_menu', 'id_menu');
     }
 
+    // Kelompok tempat opsi ini berada.
     public function grup(): BelongsTo
     {
         return $this->belongsTo(MenuOptionGroup::class, 'id_grup', 'id_grup');

@@ -3,6 +3,7 @@
     tautan bagian disembunyikan, tombol Masuk dan Daftar tetap tampil.
 --}}
 @php
+    // Tautan menuju bagian di landing page.
     $links = [
         '#cara-kerja' => 'Cara Kerja',
         '#fitur' => 'Fitur',
@@ -19,12 +20,14 @@
         <x-navigation.logo variant="mark" class="xs:hidden" />
     </a>
 
+    {{-- Menu bagian, hanya di layar lebar. --}}
     <nav aria-label="Bagian halaman" class="hidden items-center gap-8 lg:flex">
         @foreach ($links as $href => $text)
             <a href="{{ url('/').$href }}" class="rounded-sm text-label text-text-secondary hover:text-text-primary">{{ $text }}</a>
         @endforeach
     </nav>
 
+    {{-- Tombol Masuk dan Daftar. --}}
     <div class="flex items-center gap-1 sm:gap-3">
         <x-action.button variant="ghost" :href="url('/masuk')">Masuk</x-action.button>
         <x-action.button :href="url('/daftar')">Daftar Sekarang</x-action.button>

@@ -9,6 +9,7 @@
 ])
 
 @php
+    // Cari nilai tertinggi untuk menentukan skala.
     $items = collect($items)->values();
     $highest = (float) ($items->max('value') ?? 0);
 
@@ -19,6 +20,7 @@
     $step = collect($steps)->map(fn ($s) => $s * $magnitude)->first(fn ($s) => $s >= $raw);
     $max = $step * 4;
 
+    // Label angka di sumbu kiri.
     $ticks = collect([4, 3, 2, 1, 0])->map(fn (int $i) => $format === 'rupiah'
         ? \App\Support\Format::rupiahRingkas($step * $i)
         : \App\Support\Format::angka($step * $i));
@@ -29,6 +31,7 @@
 @endphp
 
 <figure {{ $attributes->class('flex w-full gap-2') }}>
+    {{-- Versi teks grafik untuk pembaca layar. --}}
     <figcaption class="sr-only">
         {{ $label }}:
         @foreach ($items as $item)
@@ -36,6 +39,7 @@
         @endforeach
     </figcaption>
 
+    {{-- Sumbu nilai. --}}
     <div class="flex h-34 w-13 shrink-0 flex-col justify-between text-caption text-text-muted tabular-nums" aria-hidden="true">
         @foreach ($ticks as $tick)
             <span class="whitespace-nowrap">{{ $tick }}</span>
@@ -43,6 +47,7 @@
     </div>
 
     <div class="min-w-0 flex-1" aria-hidden="true">
+        {{-- Garis bantu dan batang. --}}
         <div class="relative my-2 h-30">
             <div class="absolute inset-0 flex flex-col justify-between">
                 @foreach ($ticks as $tick)
@@ -66,6 +71,7 @@
                 @endforeach
             </div>
         </div>
+        {{-- Label di bawah tiap batang. --}}
         <div class="flex justify-between text-caption">
             @foreach ($items as $item)
                 <span class="w-12 truncate text-center {{ ($item['current'] ?? false) ? 'text-text-primary' : 'text-text-muted' }}">{{ $item['label'] }}</span>

@@ -24,9 +24,11 @@ final class MidtransFake
         'failure' => '202',
     ];
 
+    // Pasang balasan palsu untuk panggilan charge dan cek status.
     public static function install(): void
     {
         Http::fake([
+            // Tiruan pembuatan QR.
             '*midtrans.com/v2/charge' => function (Request $request) {
                 $data = $request->data();
                 $orderId = $data['transaction_details']['order_id'];
@@ -40,6 +42,8 @@ final class MidtransFake
 
                 return Http::response(self::fixture('charge', $orderId, $jumlah));
             },
+
+            // Tiruan cek status transaksi.
             '*midtrans.com/v2/*/status' => function (Request $request) {
                 $orderId = rawurldecode(explode('/', parse_url($request->url(), PHP_URL_PATH))[2]);
                 $data = Cache::get(self::key($orderId));
@@ -53,6 +57,7 @@ final class MidtransFake
         ]);
     }
 
+    // Ubah status transaksi tiruan.
     public static function set(string $orderId, string $status, int $jumlah): void
     {
         Cache::put(self::key($orderId), ['status' => $status, 'jumlah' => $jumlah], now()->addDay());
@@ -85,6 +90,7 @@ final class MidtransFake
         return $isi;
     }
 
+    // Nama kunci cache per order.
     private static function key(string $orderId): string
     {
         return "midtrans.fake.{$orderId}";

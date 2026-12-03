@@ -19,6 +19,7 @@
 ])
 
 @php
+    // Ada href berarti dirender sebagai tautan, bukan tombol.
     $isLink = $href !== null;
 
     if ($submitLoading) {
@@ -26,6 +27,7 @@
         $loadingWhen = 'sedangKirim';
     }
 
+    // Ukuran tombol sesuai tinggi di Figma.
     $sizes = [
         40 => 'h-10 gap-2 rounded-md px-4 text-body-sm-strong',
         52 => 'h-13 gap-2 rounded-lg px-5 text-body-sm-strong',
@@ -45,6 +47,7 @@
 
     [$baseColor, $interactive] = $variants[$variant] ?? $variants['primary'];
 
+    // Gabungan class akhir.
     $classes = [
         'inline-flex items-center justify-center whitespace-nowrap transition-colors',
         $sizes[(int) $size] ?? $sizes[40],
@@ -55,6 +58,7 @@
     ];
 @endphp
 
+{{-- Versi tautan. --}}
 @if ($isLink)
     <a
         @if (! $disabled) href="{{ $href }}" @else role="link" aria-disabled="true" @endif
@@ -65,6 +69,7 @@
         @if ($iconRight)<x-icon :name="$iconRight" :size="16" />@endif
     </a>
 @else
+    {{-- Versi tombol, termasuk keadaan memproses. --}}
     <button
         type="{{ $type }}"
         @disabled($disabled || $loading)

@@ -12,6 +12,7 @@
 ])
 
 <label class="inline-flex items-center gap-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11 has-disabled:opacity-50">
+    {{-- Saklar dan bulatannya. --}}
     <span class="relative inline-flex h-6 w-10 shrink-0">
         <input
             type="checkbox"

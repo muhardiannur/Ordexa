@@ -17,6 +17,7 @@ class Tenant extends Model
 
     protected $primaryKey = 'id_tenant';
 
+    // Profil usaha yang boleh diubah dari form.
     protected $fillable = [
         'nama_usaha',
         'slug',
@@ -26,6 +27,7 @@ class Tenant extends Model
         'catatan',
     ];
 
+    // Jam operasional disimpan sebagai JSON.
     protected function casts(): array
     {
         return [
@@ -35,6 +37,7 @@ class Tenant extends Model
         ];
     }
 
+    // Untuk membuat data tenant di test.
     use HasFactory;
 
     /**
@@ -54,36 +57,43 @@ class Tenant extends Model
         return 'ODX-'.str_pad((string) $nomor, 4, '0', STR_PAD_LEFT);
     }
 
+    // Paket yang sedang dipakai.
     public function paket(): BelongsTo
     {
         return $this->belongsTo(SubscriptionPlan::class, 'id_paket', 'id_paket');
     }
 
+    // Akun milik tenant.
     public function pengguna(): HasMany
     {
         return $this->hasMany(User::class, 'id_tenant', 'id_tenant');
     }
 
+    // Riwayat pembelian langganan.
     public function langganan(): HasMany
     {
         return $this->hasMany(Subscription::class, 'id_tenant', 'id_tenant');
     }
 
+    // Menu usaha ini.
     public function menu(): HasMany
     {
         return $this->hasMany(Menu::class, 'id_tenant', 'id_tenant');
     }
 
+    // Meja usaha ini.
     public function meja(): HasMany
     {
         return $this->hasMany(Table::class, 'id_tenant', 'id_tenant');
     }
 
+    // Pesanan yang masuk.
     public function pesanan(): HasMany
     {
         return $this->hasMany(Order::class, 'id_tenant', 'id_tenant');
     }
 
+    // Koneksi Pawoon, satu per tenant.
     public function integrasiPos(): HasOne
     {
         return $this->hasOne(PosIntegration::class, 'id_tenant', 'id_tenant');

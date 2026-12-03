@@ -10,6 +10,7 @@
 ])
 
 @php
+    // Warna per varian.
     $variants = [
         'outline' => ['border border-border-strong bg-bg-surface text-icon-primary disabled:text-text-disabled', 'hover:bg-bg-hover'],
         'ghost' => ['text-icon-secondary', 'hover:bg-bg-hover'],
@@ -31,6 +32,7 @@
     ];
 @endphp
 
+{{-- Tautan bila ada href, selain itu tombol biasa. --}}
 @if ($href !== null)
     <a
         @if (! $disabled) href="{{ $href }}" @else role="link" aria-disabled="true" @endif

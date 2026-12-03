@@ -47,6 +47,7 @@
             <x-icon :name="$icon" class="text-icon-secondary" />
         @endif
 
+        {{-- Daftar pilihan. --}}
         <select
             id="{{ $id }}"
             name="{{ $name }}"
@@ -68,6 +69,7 @@
             {{ $slot }}
         </select>
 
+        {{-- Panah penanda dropdown. --}}
         <x-icon name="chevron-down" class="pointer-events-none absolute right-3 text-icon-secondary" />
     </div>
 </x-form.field>

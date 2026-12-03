@@ -11,6 +11,7 @@ use RuntimeException;
  */
 class PawoonException extends RuntimeException
 {
+    // Simpan pesan aman dan status HTTP-nya.
     /** @param  int|null  $status  status HTTP; null bila server tidak bisa dihubungi */
     public function __construct(string $message, public readonly ?int $status = null)
     {

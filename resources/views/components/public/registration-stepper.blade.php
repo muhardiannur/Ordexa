@@ -11,9 +11,11 @@
 {{-- teks sendiri: tidak ada di Figma (label pembaca layar) --}}
 <ol aria-label="Langkah pendaftaran" {{ $attributes->class('flex flex-wrap items-center gap-3') }}>
     @foreach ($steps as $number => $label)
+        {{-- Garis penghubung antar langkah. --}}
         @if (! $loop->first)
             <li aria-hidden="true" @class(['h-0.5 w-6 sm:w-26', 'bg-success-main' => $current >= $number, 'bg-border-default' => $current < $number])></li>
         @endif
+        {{-- Nomor atau centang, lalu nama langkah. --}}
         <li class="flex items-center gap-2" @if ($current === $number) aria-current="step" @endif>
             <span @class([
                 'flex size-7 shrink-0 items-center justify-center rounded-full text-body-sm-strong',

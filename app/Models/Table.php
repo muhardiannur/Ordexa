@@ -15,11 +15,13 @@ class Table extends Model
 
     protected $primaryKey = 'id_meja';
 
+    // Nama meja dan kode QR-nya.
     protected $fillable = [
         'nomor_meja',
         'kode_qr',
     ];
 
+    // Pesanan yang dibuat dari meja ini.
     public function pesanan(): HasMany
     {
         return $this->hasMany(Order::class, 'id_meja', 'id_meja');

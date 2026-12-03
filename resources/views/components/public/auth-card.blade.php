@@ -10,6 +10,7 @@
 ])
 
 <section {{ $attributes->class('flex w-full flex-col items-center gap-4 rounded-xl border border-border-default bg-bg-surface p-8 text-center') }}>
+    {{-- Ikon hasil atau logo. --}}
     @if ($icon)
         <span @class([
             'flex size-16 items-center justify-center rounded-full',
@@ -23,6 +24,7 @@
         <x-navigation.logo variant="mark" />
     @endif
 
+    {{-- Judul dan penjelasan. --}}
     <div class="flex flex-col gap-1">
         <h1 class="text-h4 text-text-primary">{{ $title }}</h1>
         @if ($description)
@@ -30,6 +32,7 @@
         @endif
     </div>
 
+    {{-- Isi kartu dan tautan bawah. --}}
     @if ($slot->isNotEmpty())
         <div class="flex w-full flex-col gap-4 text-left">{{ $slot }}</div>
     @endif

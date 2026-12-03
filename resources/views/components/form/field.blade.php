@@ -15,6 +15,7 @@
 ])
 
 <div {{ $attributes->class(['group flex w-full flex-col gap-2', 'relative' => $helperOnFocus, 'opacity-60' => $disabled]) }}>
+    {{-- Baris label. --}}
     @if ($label)
         <div class="flex items-center gap-2">
             <label for="{{ $id }}" class="text-label text-text-primary">{{ $label }}</label>
@@ -30,6 +31,7 @@
 
     {{ $slot }}
 
+    {{-- Pesan galat menggantikan teks bantuan. --}}
     @if ($error)
         <p id="{{ $id }}-help" class="text-caption text-error-strong">{{ $error }}</p>
     @elseif ($helper)

@@ -27,6 +27,7 @@
         {{ $attributes }}
     >
         <span class="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1">
+            {{-- Nama, label, dan ringkasan paket. --}}
             <span class="flex min-w-0 grow basis-36 flex-col gap-0.5">
                 <span class="flex flex-wrap items-center gap-2">
                     <span @class(['text-body-sm-strong', 'text-text-muted' => $disabled, 'text-text-primary' => ! $disabled])>{{ $title }}</span>
@@ -38,6 +39,7 @@
                     <span @class(['text-caption', 'text-text-muted' => $disabled, 'text-text-secondary' => ! $disabled])>{{ $description }}</span>
                 @endif
             </span>
+            {{-- Harga. --}}
             <span class="ml-auto flex shrink-0 flex-col items-end sm:flex-row sm:items-center sm:gap-1">
                 <span @class(['text-h4 tabular-nums', 'text-text-muted' => $disabled, 'text-text-primary' => ! $disabled])>{{ \App\Support\Format::rupiah($price) }}</span>
                 <span class="text-caption text-text-muted">/ bulan</span>

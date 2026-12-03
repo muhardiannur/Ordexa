@@ -8,6 +8,7 @@
 ])
 
 <div {{ $attributes->class('w-full overflow-hidden rounded-lg border border-border-default bg-bg-surface') }}>
+    {{-- Tabel bisa digeser menyamping di layar sempit. --}}
     <div class="overflow-x-auto">
         <table class="w-full border-collapse text-left whitespace-nowrap">
             <caption class="sr-only">{{ $caption }}</caption>
@@ -22,5 +23,6 @@
         </table>
     </div>
 
+    {{-- Tempat pagination. --}}
     {{ $footer ?? '' }}
 </div>

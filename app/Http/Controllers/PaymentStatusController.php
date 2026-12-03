@@ -15,14 +15,17 @@ use Illuminate\Http\Request;
  */
 class PaymentStatusController extends Controller
 {
+    // Dipanggil berkala oleh modal QRIS untuk mengecek sudah dibayar atau belum.
     public function __invoke(Request $request, int $payment): JsonResponse
     {
+        // Cari pembayaran langganan dan tenant pemiliknya.
         $pembayaran = Payment::query()->withoutGlobalScope('tenant')
             ->where('jenis_pembayaran', PaymentType::Langganan)->find($payment);
 
         $idTenant = $pembayaran === null ? null : Subscription::query()->withoutGlobalScope(TenantScope::class)
             ->whereKey($pembayaran->id_pesanan_atau_langganan)->value('id_tenant');
 
+        // Yang berhak: Owner yang sedang masuk atau tenant yang masih mendaftar di sesi ini.
         $pemilik = array_filter([
             $request->user()?->isOwner() ? $request->user()->id_tenant : null,
             $request->session()->get('daftar.tenant'),

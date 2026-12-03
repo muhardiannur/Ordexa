@@ -12,19 +12,20 @@
       'total', 'referensi', 'sisa_detik', 'status', 'status_url', 'qr_svg']
     - success: null atau ['judul', 'keterangan', 'nama_paket', 'periode_mulai', 'periode_selesai',
       'nominal', 'dibayar_pada']
-    - reminderDays: hari tagihan diingatkan sebelum berakhir (TBD: KT-12, sementara 7)
+    - reminderDays: hari tagihan diingatkan sebelum berakhir (KT-12, 7 hari)
     Galat: "id_paket", "payment".
 --}}
 @php
     use App\Support\Format;
 
+    // Nilai bawaan bila controller tidak mengirim data.
     $payment ??= null;
     $success ??= null;
     $plans ??= [];
     $usage ??= [];
     $reminderDays ??= 7;
 
-    // B-08. TBD: KT-13 teks mengikuti wireframe masa tenggang.
+    // B-08: banner peringatan selama masa tenggang.
     $pageBanners = $banners ?? [];
     if ($subscription['status'] === 'masa_tenggang') {
         $pageBanners[] = [
@@ -35,6 +36,7 @@
         ];
     }
 
+    // Paket yang sedang dipakai jadi pilihan awal di modal Ubah Paket.
     $currentPlan = collect($plans)->firstWhere('saat_ini', true);
     $selected = (string) old('id_paket', $currentPlan['id_paket'] ?? '');
     $currentId = (string) ($currentPlan['id_paket'] ?? '');
@@ -45,6 +47,7 @@
 @section('subtitle', 'Kelola paket Ordexa untuk '.$businessName.' dan unduh bukti pembayaran.')
 
 @section('content')
+    {{-- Pesan bila tagihan gagal dibuat. --}}
     @if ($errors->has('payment'))
         {{-- teks sendiri: tidak ada di Figma --}}
         <x-feedback.alert color="error" title="Pembayaran belum bisa dibuat">{{ $errors->first('payment') }}</x-feedback.alert>
@@ -56,6 +59,7 @@
         <input type="hidden" name="aksi" value="perpanjang">
     </form>
 
+    {{-- Dua kartu atas: paket aktif dan pemakaian kuota. --}}
     <div class="grid gap-grid-gap lg:grid-cols-2">
         <x-owner.active-plan-card
             :status="$subscription['status']"
@@ -72,6 +76,7 @@
         <x-owner.plan-usage-card :items="$usage" :note="$usageNote ?? null" />
     </div>
 
+    {{-- Riwayat tagihan beserta unduh bukti. --}}
     <section class="flex flex-col gap-3">
         <h2 class="text-h4 text-text-primary">Riwayat tagihan</h2>
 
@@ -84,6 +89,7 @@
             <x-data.table
                 caption="Riwayat tagihan"
                 x-data="{
+                    // Unduh bukti tanpa pindah halaman, lalu tampilkan toast hasilnya.
                     async unduh(url, nama) {
                         try {
                             const balasan = await fetch(url);
@@ -104,6 +110,7 @@
                     },
                 }"
             >
+                {{-- Judul kolom. --}}
                 <x-slot:head>
                     <x-data.table.header-cell>Tanggal bayar</x-data.table.header-cell>
                     <x-data.table.header-cell>Periode</x-data.table.header-cell>
@@ -114,6 +121,7 @@
                     <x-data.table.header-cell>Bukti bayar</x-data.table.header-cell>
                 </x-slot:head>
 
+                {{-- Satu baris per tagihan lunas. --}}
                 @foreach ($invoices as $invoice)
                     <x-data.table.row>
                         <x-data.table.cell class="tabular-nums">{{ $invoice['tanggal_bayar'] ? Format::tanggal($invoice['tanggal_bayar']) : '-' }}</x-data.table.cell>
@@ -140,6 +148,7 @@
                     </x-data.table.row>
                 @endforeach
 
+                {{-- Pindah halaman. --}}
                 <x-slot:footer>
                     <x-navigation.pagination :paginator="$invoices" label="tagihan" />
                 </x-slot:footer>
@@ -147,6 +156,7 @@
         @endif
     </section>
 
+    {{-- Modal Ubah Paket. --}}
     @if ($plans)
         <x-overlay.modal
             name="ubah-paket"
@@ -166,6 +176,7 @@
                 @csrf
                 <input type="hidden" name="aksi" value="ganti">
 
+                {{-- Pilihan paket; yang kuotanya kurang dibuat nonaktif. --}}
                 <fieldset class="flex flex-col gap-3" @if ($errors->has('id_paket')) aria-describedby="ubah-paket-galat" @endif>
                     {{-- teks sendiri: tidak ada di Figma (label pembaca layar) --}}
                     <legend class="sr-only">Paket baru</legend>
@@ -191,6 +202,7 @@
                 {{-- TBD: KT-09 masa aktif setelah ganti paket (prorata atau periode baru). --}}
                 <p class="text-caption text-text-muted">Paket baru langsung aktif setelah pembayaran berhasil. Masa aktif dihitung 1 bulan sejak tanggal bayar.</p>
 
+                {{-- Tombol batal dan lanjut bayar. --}}
                 <div class="flex flex-wrap justify-end gap-3 pt-2">
                     <x-action.button variant="secondary" x-on:click="$el.closest('dialog').close()">Batal</x-action.button>
                     <x-action.button
@@ -204,6 +216,7 @@
         </x-overlay.modal>
     @endif
 
+    {{-- Modal QR untuk perpanjang atau ganti paket. --}}
     @if ($payment && ! $success)
         <x-shared.qris-modal
             name="bayar-langganan"
@@ -225,6 +238,7 @@
         </x-shared.qris-modal>
     @endif
 
+    {{-- Dialog rincian setelah pembayaran berhasil. --}}
     @if ($success)
         <x-overlay.modal name="langganan-berhasil" bare show>
             <x-shared.payment-result :title="$success['judul']" title-id="langganan-berhasil-title" :description="$success['keterangan']">

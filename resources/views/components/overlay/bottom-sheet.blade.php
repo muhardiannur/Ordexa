@@ -29,17 +29,21 @@
         'min-h-122' => (int) $size === 488,
         'min-h-190' => (int) $size === 760,
     ]) }}>
+        {{-- Garis pegangan. --}}
         <span class="h-1 w-9 shrink-0 rounded-full bg-border-strong" aria-hidden="true"></span>
 
         @if ($title)
+            {{-- Judul dan tombol tutup. --}}
             <div class="flex w-full items-center justify-between gap-3">
                 <h2 id="{{ $name }}-title" class="text-h4 text-text-primary">{{ $title }}</h2>
                 <x-action.icon-button icon="x" label="Tutup" variant="ghost" :size="40" x-on:click="$el.closest('dialog').close()" />
             </div>
         @endif
 
+        {{-- Isi yang bisa digulir. --}}
         <div class="-m-1 min-h-0 flex-1 self-stretch overflow-y-auto p-1">{{ $slot }}</div>
 
+        {{-- Tombol bawah. --}}
         @isset($footer)
             <div class="flex w-full shrink-0 items-center gap-3 *:flex-1">{{ $footer }}</div>
         @endisset

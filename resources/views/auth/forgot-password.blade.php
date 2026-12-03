@@ -8,6 +8,7 @@
 @section('title', 'Lupa Kata Sandi')
 
 @section('content')
+    {{-- Tampilan sesudah tautan terkirim. --}}
     @if (session('reset_email'))
         <x-public.auth-card
             icon="mail"
@@ -19,6 +20,7 @@
             </x-slot:footer>
         </x-public.auth-card>
     @else
+        {{-- Tampilan awal: form isi email. --}}
         <x-public.auth-card title="Lupa kata sandi?" description="Masukkan email akunmu. Kami kirim tautan untuk membuat kata sandi baru.">
             {{-- teks sendiri: tidak ada di Figma --}}
             @if ($errors->has('reset_gagal'))
@@ -27,6 +29,7 @@
                 <x-feedback.alert color="warning" title="Tautan sudah dikirim">{{ $errors->first('reset_ditunda') }}</x-feedback.alert>
             @endif
 
+            {{-- Kirim email untuk meminta tautan reset. --}}
             <form method="POST" action="{{ url('/lupa-sandi') }}" class="flex flex-col gap-4" novalidate>
                 @csrf
                 <x-form.input name="email" type="email" label="Email" placeholder="nama@email.com" autocomplete="email" required />

@@ -10,6 +10,7 @@
 @endphp
 <!DOCTYPE html>
 <html lang="id">
+    {{-- Judul tab, ikon, dan file CSS serta JavaScript. --}}
     <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -26,6 +27,7 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
     <body class="min-h-dvh">
+        {{-- Isi halaman dari layout turunan. --}}
         @yield('body')
 
         @unless ($standalone)

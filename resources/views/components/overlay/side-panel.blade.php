@@ -34,6 +34,7 @@
         'max-w-drawer-width' => ! $isDetail,
         'max-w-side-panel-width' => $isDetail,
     ]) }}>
+        {{-- Judul, badge, dan tombol tutup. --}}
         <div class="flex min-h-20 items-center gap-3 border-b border-border-default px-6 py-5">
             <h2 id="{{ $name }}-title" class="min-w-0 truncate text-text-primary {{ $isDetail ? 'text-mono-h4' : 'text-h3' }}">{{ $title }}</h2>
             {{ $badge ?? '' }}
@@ -41,8 +42,10 @@
             <x-action.icon-button icon="x" label="Tutup" variant="ghost" :size="40" x-on:click="$el.closest('dialog').close()" />
         </div>
 
+        {{-- Isi panel. --}}
         <div class="min-h-0 flex-1 overflow-y-auto p-6">{{ $slot }}</div>
 
+        {{-- Tombol bawah, hanya untuk panel form. --}}
         @if (! $isDetail && isset($footer))
             <div class="flex flex-wrap items-center justify-end gap-3 border-t border-border-default px-6 py-4">{{ $footer }}</div>
         @endif

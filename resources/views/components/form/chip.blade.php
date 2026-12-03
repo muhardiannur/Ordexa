@@ -9,11 +9,13 @@
 ])
 
 @php
+    // Class dasar, saat dipilih, dan saat tidak.
     $base = 'inline-flex h-9 shrink-0 items-center justify-center rounded-full border px-4 whitespace-nowrap transition-colors';
     $on = 'border-primary-default bg-primary-subtle text-body-sm-strong text-primary-strong';
     $off = 'border-border-strong bg-bg-surface text-body-sm text-text-secondary hover:bg-bg-hover';
 @endphp
 
+{{-- Tautan atau tombol pilihan. --}}
 @if ($href !== null)
     <a href="{{ $href }}" @if ($selected) aria-current="true" @endif {{ $attributes->class([$base, $selected ? $on : $off]) }}>
         {{ $slot }}

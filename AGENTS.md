@@ -18,6 +18,10 @@ Aturan ini berlaku di semua modul. Bila dokumen modul tampak bertentangan dengan
 4. **Bila menemukan keputusan baru**, perbarui dokumen sumbernya (bukan menambah catatan di tempat lain) dan pindahkan item terkait di `keputusan-terbuka.md` ke bagian "Sudah diputuskan" beserta tanggalnya.
 5. **Ikuti dan perbarui checklist.** Ambil tugas dari [docs/sprint/checklist-backend.md](docs/sprint/checklist-backend.md) atau [docs/sprint/checklist-frontend.md](docs/sprint/checklist-frontend.md) sesuai urutan. Setelah selesai, ubah `[ ]` jadi `[x]`. Bila ruang lingkup sprint berubah, perbarui `docs/sprint/rencana.md` dulu, lalu checklist.
 6. **Beri kode halaman sebagai komentar** di setiap controller, route, dan file Blade (misalnya `{{-- T-05 Manajemen Menu --}}`), supaya kode bisa ditelusuri balik ke dokumen modul.
+7. **Beri komentar penjelas per bagian** (diminta pemilik proyek, 3 Des 2026) di semua kode yang dibuat atau diubah: tampilan Customer, Owner, dan Super Admin, controller, model, service, job, route, migrasi, dan test. Tujuannya pemilik proyek paham fungsi tiap bagian.
+   - Sintaks: `//` di PHP, blok `@php`, JavaScript, dan Alpine; `{{-- --}}` di markup Blade (`//` di markup akan tampil di halaman).
+   - Letak: satu komentar pendek di atas tiap blok halaman (misalnya header, tabel, modal) dan tiap method atau relasi. Tidak per baris.
+   - Gaya: bahasa Indonesia sehari-hari, satu kalimat, menjelaskan bagian itu untuk apa atau kenapa dibuat begitu. Jangan mengulang isi kode, jangan paragraf panjang, jangan kata basa-basi, jangan emoji, garis hias, atau tanda pisah panjang.
 
 ### 1.2 Prinsip produk (tidak boleh dilanggar)
 

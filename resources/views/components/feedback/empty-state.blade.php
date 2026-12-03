@@ -15,6 +15,7 @@
     'gap-4 px-6 py-12' => $isPage,
     'gap-3 p-6' => ! $isPage,
 ]) }}>
+    {{-- Ikon bulat. --}}
     @if ($icon)
         <span @class([
             'flex items-center justify-center rounded-full bg-bg-surface-hover text-icon-muted',
@@ -25,6 +26,7 @@
         </span>
     @endif
 
+    {{-- Judul dan penjelasan. --}}
     <div class="flex flex-col gap-1">
         <p @class(['text-text-primary', 'text-h4' => $isPage, 'text-body-sm-strong' => ! $isPage])>{{ $title }}</p>
         @if ($description)
@@ -32,6 +34,7 @@
         @endif
     </div>
 
+    {{-- Tombol ajakan. --}}
     @isset($action)
         <div class="flex flex-wrap items-center justify-center gap-3">{{ $action }}</div>
     @endisset

@@ -9,6 +9,7 @@
 ])
 
 <label @class(['inline-flex items-center gap-2 pointer-coarse:min-h-11 has-disabled:opacity-50', $wrapperClass])>
+    {{-- Lingkaran pilihan. --}}
     <span class="relative inline-flex size-6 shrink-0">
         <input
             type="radio"
@@ -21,6 +22,7 @@
         <span class="pointer-events-none invisible absolute inset-0 m-auto size-2.5 rounded-full bg-primary-default peer-checked:visible"></span>
     </span>
 
+    {{-- Label. --}}
     @if ($slot->isNotEmpty())
         {{ $slot }}
     @elseif ($label)

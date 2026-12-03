@@ -16,6 +16,7 @@ class PosIntegration extends Model
 
     protected $primaryKey = 'id_integrasi';
 
+    // Pengaturan koneksi Pawoon milik tenant.
     protected $fillable = [
         'penyedia_pos',
         'application_id_terenkripsi',
@@ -30,12 +31,14 @@ class PosIntegration extends Model
         'terakhir_sinkron',
     ];
 
+    // Kredensial dan token dibuang saat model diubah ke array atau JSON.
     protected $hidden = [
         'application_id_terenkripsi',
         'secret_key_terenkripsi',
         'access_token_terenkripsi',
     ];
 
+    // Kredensial dienkripsi otomatis saat disimpan.
     protected function casts(): array
     {
         return [

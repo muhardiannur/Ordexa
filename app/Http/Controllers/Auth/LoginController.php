@@ -13,17 +13,21 @@ use Illuminate\View\View;
 /** P-04 Login (Owner dan Super Admin, satu form). */
 class LoginController extends Controller
 {
+    // Tampilkan form masuk.
     public function create(): View
     {
         return view('auth.login');
     }
 
+    // Periksa email dan kata sandi, lalu arahkan sesuai peran.
     public function store(LoginRequest $request): RedirectResponse
     {
         $user = $request->authenticate();
 
+        // ID sesi diganti supaya sesi lama tidak bisa dibajak.
         $request->session()->regenerate();
 
+        // Akun benar tetapi belum bayar: diteruskan ke pilih paket tanpa dianggap masuk.
         if ($user === null) {
             // teks sendiri: tidak ada di Figma
             return redirect()->route('register.plan')

@@ -12,6 +12,7 @@ class PosProduct extends Model
 
     protected $table = 'pos_products';
 
+    // Salinan data produk hasil impor dari Pawoon.
     protected $fillable = [
         'id_produk_pos',
         'nama',
@@ -25,6 +26,7 @@ class PosProduct extends Model
         'waktu_impor',
     ];
 
+    // Tipe harga, penanda produk, dan waktu.
     protected function casts(): array
     {
         return [

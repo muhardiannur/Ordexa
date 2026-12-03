@@ -12,8 +12,10 @@
 {{-- Tanpa section "title": judul tab halaman ini hanya "Ordexa" (diputuskan 28 Nov 2026). --}}
 
 @php
+    // Isi teks halaman dikumpulkan di sini supaya markup di bawah tetap ringkas.
     $plans ??= [];
 
+    // Empat kartu cara kerja.
     $steps = [
         ['01', 'Scan QR di meja', 'Pelanggan membuka menu di ponsel tanpa mengunduh aplikasi. Nomor meja terisi otomatis.'],
         ['02', 'Pesan dan bayar', 'Pilih menu, tulis catatan, lalu bayar dengan QRIS atau di kasir.'],
@@ -21,6 +23,7 @@
         ['04', 'Pantau dari dasbor', 'Lihat pesanan masuk dan penjualan harian dari satu halaman.'],
     ];
 
+    // Tiga blok fitur: judul, penjelasan, dan poin.
     $features = [
         [
             'Menu dan meja siap di satu tempat',
@@ -39,6 +42,7 @@
         ],
     ];
 
+    // Daftar pertanyaan dan jawaban.
     $faqs = [
         'Apakah pelanggan perlu mengunduh aplikasi?' => 'Tidak. Cukup scan QR di meja, lalu pesan lewat browser ponsel tanpa membuat akun.',
         'Usaha saya belum memakai Pawoon, apakah bisa?' => 'Belum bisa. Saat ini Ordexa hanya bekerja dengan POS Pawoon. POS lain direncanakan menyusul.',
@@ -48,6 +52,7 @@
         'Apakah langganan diperpanjang otomatis?' => 'Tidak. Kamu memperpanjang sendiri lewat QRIS, dan Ordexa mengingatkan sebelum masa aktif berakhir.',
     ];
 
+    // Lebar maksimal isi, dipakai semua bagian.
     $container = 'mx-auto w-full max-w-max-content-width';
 @endphp
 
@@ -77,6 +82,7 @@
         </div>
     </section>
 
+    {{-- Cara kerja dalam empat langkah. --}}
     <section id="cara-kerja" class="bg-bg-background px-4 py-24 sm:px-8">
         <div class="{{ $container }} flex flex-col gap-12">
             <x-public.section-header
@@ -92,6 +98,7 @@
         </div>
     </section>
 
+    {{-- Fitur untuk pemilik usaha, gambar dan teks berselang-seling. --}}
     <section id="fitur" class="bg-bg-surface px-4 py-24 sm:px-8">
         <div class="{{ $container }} flex flex-col gap-16">
             <x-public.section-header eyebrow="Fitur untuk pemilik usaha" title="Atur semuanya dari satu dasbor" />
@@ -115,6 +122,7 @@
         </div>
     </section>
 
+    {{-- Penjelasan hubungan Ordexa dengan POS Pawoon. --}}
     <section id="integrasi-pos" class="bg-bg-background px-4 py-24 sm:px-8">
         <div class="{{ $container }} grid items-center gap-12 lg:grid-cols-2">
             <div class="flex max-w-130 flex-col gap-10">
@@ -131,6 +139,7 @@
                 </ol>
             </div>
 
+            {{-- Diagram alur dari pelanggan sampai dapur. --}}
             <ol class="mx-auto flex w-full max-w-100 flex-col items-center">
                 @foreach ([
                     ['Pelanggan memesan', 'Lewat menu QR di meja'],
@@ -152,6 +161,7 @@
         </div>
     </section>
 
+    {{-- Kartu harga diambil dari paket yang masih dijual. --}}
     <section id="harga" class="bg-bg-surface px-4 py-24 sm:px-8">
         <div class="{{ $container }} flex flex-col gap-12">
             <x-public.section-header eyebrow="Harga" title="Pilih paket sesuai ukuran usahamu" description="Semua paket sudah termasuk integrasi POS Pawoon." />
@@ -178,6 +188,7 @@
         </div>
     </section>
 
+    {{-- Tanya jawab dan alamat email bantuan. --}}
     <section id="faq" class="bg-bg-background px-4 py-24 sm:px-8">
         <div class="{{ $container }} grid items-start gap-10 lg:grid-cols-3 lg:gap-10">
             <div class="flex flex-col items-start gap-3">
@@ -193,6 +204,7 @@
         </div>
     </section>
 
+    {{-- Ajakan terakhir untuk daftar atau masuk. --}}
     <x-public.dark-cta
         title="Siap menerima pesanan lewat QR?"
         description="Daftar, pilih paket, bayar, dan ikuti panduan singkat untuk menerima pesanan pertama!"

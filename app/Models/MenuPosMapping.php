@@ -18,16 +18,19 @@ class MenuPosMapping extends Model
 
     protected $primaryKey = 'id_pemetaan';
 
+    // Pasangan menu Ordexa dan produk Pawoon.
     protected $fillable = [
         'id_menu',
         'id_produk_pos',
     ];
 
+    // Menu yang dipetakan.
     public function menu(): BelongsTo
     {
         return $this->belongsTo(Menu::class, 'id_menu', 'id_menu');
     }
 
+    // Pemeriksaan tambahan setiap kali pemetaan disimpan.
     protected static function booted(): void
     {
         static::saving(function (self $pemetaan): void {

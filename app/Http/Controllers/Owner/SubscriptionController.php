@@ -31,8 +31,10 @@ class SubscriptionController extends Controller
     /** Kuota dianggap hampir penuh mulai persentase ini. TBD: KT-93. */
     private const AMBANG_KUOTA = 0.8;
 
+    // Layanan penagihan langganan.
     public function __construct(private readonly SubscriptionBilling $billing) {}
 
+    // Halaman utama T-13: paket aktif, pemakaian kuota, riwayat tagihan, dan modal.
     public function index(Request $request): View
     {
         /** @var Tenant $tenant */
@@ -46,6 +48,7 @@ class SubscriptionController extends Controller
 
         $pemakaian = $this->pemakaian();
 
+        // Semua data halaman disusun di sini.
         return view('owner.subscription', [
             'businessName' => $tenant->nama_usaha,
             'subscription' => [
@@ -54,7 +57,7 @@ class SubscriptionController extends Controller
                 'harga' => $langganan->paket->harga,
                 'tanggal_berakhir' => $langganan->tanggal_berakhir,
                 'sisa_hari' => max(0, (int) today()->diffInDays($langganan->tanggal_berakhir, false)),
-                // TBD: KT-11 durasi masa tenggang belum diputuskan.
+                // Masa tenggang 3 hari (KT-11), diisi saat status Masa Tenggang dikerjakan.
                 'akhir_tenggang' => null,
             ],
             'usage' => [
@@ -72,6 +75,7 @@ class SubscriptionController extends Controller
     /** Perpanjang, Ubah Paket, dan Coba Lagi: hanya QRIS. */
     public function payWithQris(Request $request): RedirectResponse
     {
+        // Aksi hanya perpanjang atau ganti paket.
         $data = $request->validate([
             'aksi' => ['required', Rule::in(['perpanjang', 'ganti'])],
             'id_paket' => ['required_if:aksi,ganti', 'nullable', 'integer'],
@@ -82,8 +86,10 @@ class SubscriptionController extends Controller
         $sekarang = Subscription::terkini()?->paket;
         abort_if($sekarang === null, 404);
 
+        // Perpanjang memakai paket sekarang; ganti memakai paket pilihan yang sudah diperiksa.
         $paket = $data['aksi'] === 'perpanjang' ? $sekarang : $this->paketBaru((int) $data['id_paket'], $sekarang);
 
+        // Buat tagihan QRIS, lalu kembali ke T-13 untuk menampilkan modalnya.
         try {
             $payment = $this->billing->startPayment($tenant, $paket);
         } catch (MidtransException $e) {
@@ -106,6 +112,7 @@ class SubscriptionController extends Controller
         $bayar = $this->lunas()->findOrFail($payment);
         $langganan = $bayar->langganan;
 
+        // Susun isi PDF lalu kirim sebagai unduhan.
         // teks sendiri: tidak ada di Figma (isi berkas bukti)
         $isi = $pdf->buat('Bukti Pembayaran Langganan', [
             'Kode referensi' => $bayar->referensi_gateway,
@@ -133,6 +140,7 @@ class SubscriptionController extends Controller
             ->where('status_pembayaran', PaymentStatus::Dibayar);
     }
 
+    // Riwayat tagihan, 5 baris per halaman.
     private function tagihan(Request $request)
     {
         // TBD: KT-94 riwayat hanya memuat pembayaran yang lunas.
@@ -154,6 +162,7 @@ class SubscriptionController extends Controller
             ]);
     }
 
+    // Jumlah menu dan meja yang sudah dipakai.
     /** @return array{menu: int, meja: int} */
     private function pemakaian(): array
     {
@@ -168,6 +177,7 @@ class SubscriptionController extends Controller
      */
     private function catatanKuota(SubscriptionPlan $sekarang, array $pemakaian): ?string
     {
+        // Cek meja lalu menu; yang hampir penuh pertama yang diberi catatan.
         foreach (['meja' => $sekarang->maksMeja(), 'menu' => $sekarang->maksMenu()] as $unit => $maks) {
             if ($maks === null || $pemakaian[$unit] < $maks * self::AMBANG_KUOTA) {
                 continue;
@@ -235,6 +245,7 @@ class SubscriptionController extends Controller
             ->first();
     }
 
+    // Paket tujuan ganti paket, ditolak bila sama, tidak dijual, atau kuotanya kurang.
     private function paketBaru(int $id, SubscriptionPlan $sekarang): SubscriptionPlan
     {
         $paket = SubscriptionPlan::query()->aktif()->find($id);
@@ -285,6 +296,8 @@ class SubscriptionController extends Controller
 
         $langganan = $bayar->langganan;
         $paket = $langganan->paket;
+
+        // Bandingkan dengan pembelian sebelumnya untuk tahu ini perpanjangan atau ganti paket.
         $sebelumnya = $this->lunas()
             ->whereKeyNot($bayar->getKey())->where('waktu_bayar', '<=', $bayar->waktu_bayar)
             ->orderByDesc('waktu_bayar')->orderByDesc('id_pembayaran')->first()?->langganan->paket;

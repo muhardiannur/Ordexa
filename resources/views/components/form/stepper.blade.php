@@ -28,6 +28,8 @@
         min: @js((int) $min),
         maks: @js((int) $max),
         bisaHapus: @js((bool) $removable),
+
+        // Kurangi jumlah, atau minta hapus item bila sudah minimum.
         kurang() {
             if (this.jumlah > this.min) {
                 this.jumlah--;
@@ -36,6 +38,8 @@
                 this.$dispatch('stepper-remove');
             }
         },
+
+        // Tambah jumlah sampai batas maksimal.
         tambah() {
             if (this.jumlah < this.maks) {
                 this.jumlah++;
@@ -52,6 +56,7 @@
         'h-12 w-30' => ! $isSmall,
     ]) }}
 >
+    {{-- Tombol kurang atau hapus. --}}
     <button
         type="button"
         class="{{ $button }} disabled:opacity-50"
@@ -68,12 +73,14 @@
         </span>
     </button>
 
+    {{-- Angka jumlah. --}}
     <span
         @class(['text-text-primary tabular-nums', 'text-body-sm-strong' => $isSmall, 'text-body-strong' => ! $isSmall])
         aria-live="polite"
         x-text="jumlah"
     >{{ (int) $value }}</span>
 
+    {{-- Tombol tambah. --}}
     <button
         type="button"
         class="{{ $button }} disabled:opacity-50"
@@ -84,6 +91,7 @@
         <x-icon name="plus" :size="$iconSize" class="text-icon-primary" />
     </button>
 
+    {{-- Nilai ikut terkirim bila dipakai di form. --}}
     @if ($name)
         <input type="hidden" name="{{ $name }}" value="{{ (int) $value }}" x-bind:value="jumlah">
     @endif

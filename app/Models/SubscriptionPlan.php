@@ -16,6 +16,7 @@ class SubscriptionPlan extends Model
 
     protected $primaryKey = 'id_paket';
 
+    // Kolom paket yang diisi Super Admin.
     protected $fillable = [
         'nama_paket',
         'deskripsi',
@@ -26,6 +27,7 @@ class SubscriptionPlan extends Model
         'populer',
     ];
 
+    // Batas fitur disimpan sebagai JSON dan dibaca sebagai array.
     protected function casts(): array
     {
         return [
@@ -37,6 +39,7 @@ class SubscriptionPlan extends Model
         ];
     }
 
+    // Untuk membuat data paket di test.
     use HasFactory;
 
     /** Paket yang boleh dipilih di P-01, P-03, dan Ubah Paket T-13. */
@@ -93,11 +96,13 @@ class SubscriptionPlan extends Model
         return implode(' · ', $bagian);
     }
 
+    // Cek apakah suatu fitur termasuk dalam paket.
     public function punyaFitur(string $fitur): bool
     {
         return (bool) ($this->batas_fitur[$fitur] ?? false);
     }
 
+    // Semua pembelian paket ini.
     public function langganan(): HasMany
     {
         return $this->hasMany(Subscription::class, 'id_paket', 'id_paket');

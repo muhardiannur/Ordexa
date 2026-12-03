@@ -9,6 +9,7 @@
     'prompt' => null,
 ])
 
+{{-- Dengan kalimat pengantar atau tautan saja. --}}
 @if ($prompt)
     <p {{ $attributes->class('text-body-sm text-text-primary') }}>
         {{ $prompt }}

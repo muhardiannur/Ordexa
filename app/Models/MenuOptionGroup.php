@@ -16,6 +16,7 @@ class MenuOptionGroup extends Model
 
     protected $primaryKey = 'id_grup';
 
+    // Kolom yang boleh diisi dari form.
     protected $fillable = [
         'id_menu',
         'nama_grup',
@@ -24,6 +25,7 @@ class MenuOptionGroup extends Model
         'maks_pilih',
     ];
 
+    // Aturan wajib serta batas minimal dan maksimal pilihan.
     protected function casts(): array
     {
         return [
@@ -33,16 +35,19 @@ class MenuOptionGroup extends Model
         ];
     }
 
+    // Pemilik tenant grup ditentukan lewat menunya.
     public static function tenantParent(): array
     {
         return [Menu::class, 'id_menu'];
     }
 
+    // Menu pemilik grup.
     public function menu(): BelongsTo
     {
         return $this->belongsTo(Menu::class, 'id_menu', 'id_menu');
     }
 
+    // Pilihan di dalam grup ini.
     public function opsi(): HasMany
     {
         return $this->hasMany(MenuOption::class, 'id_grup', 'id_grup');

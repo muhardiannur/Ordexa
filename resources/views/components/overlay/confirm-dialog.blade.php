@@ -51,6 +51,7 @@
             @endif
         @endif
 
+        {{-- Pertanyaan konfirmasi. --}}
         <div class="flex flex-col gap-2">
             <h2 id="{{ $name }}-title" class="text-h4 text-text-primary">{{ $title }}</h2>
             @if ($description)
@@ -60,6 +61,7 @@
 
         {{ $slot }}
 
+        {{-- Tombol batal dan konfirmasi. --}}
         <div class="flex flex-wrap items-center justify-end gap-3">
             <x-action.button variant="secondary" autofocus x-on:click="$el.closest('dialog').close()">{{ $cancelLabel }}</x-action.button>
 

@@ -24,6 +24,8 @@
     x-data="{
         pratinjau: @js($current),
         sementara: null,
+
+        // Pratinjau gambar yang baru dipilih sebelum diunggah.
         pilih(event) {
             const file = event.target.files[0];
             if (! file) return;
@@ -50,6 +52,7 @@
         class="flex size-32 cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-lg border peer-focus-visible:shadow-focus {{ $error ? 'border-error-main' : 'border-border-strong' }}"
         x-bind:class="pratinjau ? 'border-transparent bg-bg-surface-hover' : 'border-dashed bg-bg-background'"
     >
+        {{-- Pratinjau gambar. --}}
         <template x-if="pratinjau">
             <img x-bind:src="pratinjau" alt="{{ $alt }}" class="size-full object-cover">
         </template>
@@ -59,6 +62,7 @@
         </span>
     </label>
 
+    {{-- Tautan ganti gambar. --}}
     <label for="{{ $id }}" x-show="pratinjau" x-cloak class="cursor-pointer text-body-sm-strong text-text-link">
         {{ $changeLabel }}
     </label>

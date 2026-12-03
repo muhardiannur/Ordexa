@@ -5,6 +5,7 @@
 ])
 
 @php
+    // Nama ikon diperiksa supaya tidak bisa membaca file lain.
     if (! preg_match('/^[a-z0-9-]+$/', $name) || ! is_file($path = resource_path("svg/icons/{$name}.svg"))) {
         throw new InvalidArgumentException("Ikon [{$name}] tidak ada di resources/svg/icons.");
     }
@@ -21,6 +22,7 @@
         40 => 'size-10',
     ][(int) $size] ?? null;
 
+    // Class dan atribut ditempel ke tag svg.
     $svgAttributes = $attributes
         ->class(['shrink-0', $sizeClass])
         ->merge(['aria-hidden' => 'true', 'focusable' => 'false', 'data-icon' => $name]);

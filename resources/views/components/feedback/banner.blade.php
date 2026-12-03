@@ -12,6 +12,7 @@
 ])
 
 @php
+    // Warna dan ikon per tingkat banner.
     [$box, $iconName, $iconClass] = [
         'neutral' => ['border-border-default bg-bg-surface-hover', 'info', 'text-icon-secondary'],
         'primary' => ['border-primary-border bg-primary-subtle', 'info', 'text-icon-brand'],
@@ -30,6 +31,7 @@
         <p class="min-w-0 flex-1 text-body-sm text-text-primary">{{ $slot }}</p>
     </div>
 
+    {{-- Aksi di ujung kanan: slot, tautan, atau tombol kirim form. --}}
     @isset($action)
         {{ $action }}
     @elseif ($actionLabel && $actionHref)

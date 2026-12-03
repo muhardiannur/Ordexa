@@ -11,6 +11,7 @@ use SimpleSoftwareIO\QrCode\Generator;
  */
 class QrisQrRenderer
 {
+    // Gambar QR dibuat di server dalam format SVG.
     public function svg(string $qrString): HtmlString
     {
         $svg = (string) (new Generator)->format('svg')->size(250)->margin(0)->errorCorrection('M')->generate($qrString);

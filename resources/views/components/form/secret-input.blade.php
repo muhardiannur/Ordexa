@@ -19,6 +19,8 @@
     $helper ??= $saved
         ? 'Hanya 4 karakter terakhir yang ditampilkan.'
         : 'Disimpan terenkripsi dan tidak ditampilkan utuh.';
+
+    // Yang tampil hanya titik dan 4 karakter terakhir.
     $masked = str_repeat('•', 20).($last4 ? mb_substr($last4, -4) : '');
 @endphp
 
@@ -30,6 +32,7 @@
         'border-border-strong focus-within:border-border-focus' => ! $saved && ! $error,
         'border-error-main' => ! $saved && $error,
     ])>
+        {{-- Sudah tersimpan tampil tersamar; belum tersimpan tampil isian. --}}
         @if ($saved)
             <x-icon name="lock" :size="16" class="text-icon-muted" />
             <output id="{{ $id }}" class="truncate text-mono text-text-secondary">{{ $masked }}</output>

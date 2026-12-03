@@ -13,6 +13,7 @@
 @endphp
 
 @section('body')
+    {{-- Versi satu kolom di tengah. --}}
     @if ($isCentered)
         <div class="flex min-h-dvh flex-col">
             <div class="flex h-22 shrink-0 items-center px-4 sm:px-6">
@@ -29,6 +30,7 @@
             </main>
         </div>
     @else
+        {{-- Versi dua kolom: panel promosi di kiri, form di kanan. --}}
         <div class="flex min-h-dvh bg-bg-surface">
             <div class="sticky top-0 hidden h-dvh shrink-0 overflow-y-auto lg:block lg:w-2/5 xl:w-auth-panel-width">
                 <x-public.auth-panel />

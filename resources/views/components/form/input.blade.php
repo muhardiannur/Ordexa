@@ -22,6 +22,7 @@
 ])
 
 @php
+    // Nama isian dipakai untuk id dan mencari pesan galat.
     $errorKey = rtrim(str_replace(['[]', '[', ']'], ['', '.', ''], $name), '.');
     $id ??= str_replace('.', '-', $errorKey);
     $error ??= isset($errors) ? $errors->first($errorKey) : null;
@@ -33,6 +34,7 @@
     $value = $type === 'password' ? null : old($errorKey, $value);
 @endphp
 
+{{-- Label dan pesan diurus komponen field. --}}
 <x-form.field :id="$id" :label="$label" :tag="$tag" :helper="$helper" :helper-on-focus="$helperOnFocus" :error="$error" :disabled="$disabled" :action-label="$actionLabel" :action-href="$actionHref">
     <div @class([
         'flex items-center gap-2 border bg-bg-surface px-3 transition-shadow',
@@ -45,6 +47,7 @@
         'border-error-main' => $error,
         'border-border-strong focus-within:border-border-focus' => ! $error,
     ])>
+        {{-- Teks awalan, misalnya Rp. --}}
         @if ($prefix)
             <span class="text-body-sm text-text-muted">{{ $prefix }}</span>
         @endif
@@ -64,6 +67,7 @@
             ]) }}
         >
 
+        {{-- Teks akhiran. --}}
         @if ($suffix)
             <span class="text-body-sm text-text-muted">{{ $suffix }}</span>
         @endif

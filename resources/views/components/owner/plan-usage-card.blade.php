@@ -11,6 +11,7 @@
 <section {{ $attributes->class('flex flex-col gap-3 rounded-lg border border-border-default bg-bg-surface p-card-padding') }}>
     <h2 class="text-h4 text-text-primary">Pemakaian paket</h2>
 
+    {{-- Terpakai berbanding batas tiap fitur. --}}
     <dl class="flex flex-col gap-3">
         @foreach ($items as $item)
             <div class="flex items-center justify-between gap-3">
@@ -26,6 +27,7 @@
         @endforeach
     </dl>
 
+    {{-- Peringatan kuota. --}}
     @if ($note)
         <p class="flex items-start gap-2 border-t border-border-default pt-3 text-caption text-text-secondary">
             <x-icon name="info" :size="16" class="text-icon-secondary" />

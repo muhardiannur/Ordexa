@@ -6,6 +6,7 @@
 ])
 
 <section {{ $attributes->class('flex flex-col gap-4 rounded-lg border border-border-default bg-bg-surface p-card-padding') }}>
+    {{-- Kepala kartu. --}}
     @if ($title || $linkHref)
         <div class="flex items-center justify-between gap-3">
             <h2 class="text-h4 text-text-primary">{{ $title }}</h2>

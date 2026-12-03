@@ -31,8 +31,10 @@ class PawoonClient
 
     private const PANJANG_CUPLIKAN = 500;
 
+    // Penyaring untuk membuang rahasia dari teks galat.
     public function __construct(private readonly SaringRahasia $saring) {}
 
+    // Satu pintu semua panggilan ke Pawoon.
     /**
      * @param  array<string, mixed>  $data  query untuk GET, isi JSON untuk metode lain
      *
@@ -44,12 +46,14 @@ class PawoonClient
         #[SensitiveParameter] array $data = [],
         #[SensitiveParameter] ?string $accessToken = null,
     ): Response {
+        // Rapikan metode dan path, lalu kumpulkan nilai rahasia yang harus disamarkan.
         $method = strtoupper($method);
         $path = '/'.ltrim(strtok($path, '?') ?: '', '/');
         // Nilai rahasia yang dikirim dicari persis di balasan, apa pun nama kuncinya.
         $rahasia = array_filter([$accessToken, ...$this->nilaiRahasia($data)]);
         $mulai = hrtime(true);
 
+        // Siapkan permintaan, token dipasang bila ada.
         $request = Http::baseUrl((string) config('pawoon.base_url'))
             ->timeout((int) config('pawoon.timeout'))
             ->acceptJson()
@@ -63,6 +67,7 @@ class PawoonClient
             $request->preventStrayRequests();
         }
 
+        // Kirim; gangguan koneksi diubah jadi galat yang aman dibaca.
         try {
             $response = $request->send($method, $path, $data === [] ? [] : [$method === 'GET' ? 'query' : 'json' => $data]);
         } catch (StrayRequestException) {
@@ -74,6 +79,7 @@ class PawoonClient
             throw new PawoonException($pesan);
         }
 
+        // Catat hasil ke log tanpa isi permintaan.
         $konteks = [
             'metode' => $method,
             'path' => $path,
@@ -93,6 +99,7 @@ class PawoonClient
         throw new PawoonException("Pawoon menolak {$method} {$path} (HTTP {$response->status()}): {$cuplikan}", $response->status());
     }
 
+    // Kumpulkan nilai dari kunci yang bersifat rahasia, termasuk yang bersarang.
     /** @return list<string> */
     private function nilaiRahasia(#[SensitiveParameter] array $data): array
     {
@@ -130,6 +137,7 @@ class PawoonClient
         return mb_substr($this->bersihkan($teks, $rahasia), 0, self::PANJANG_CUPLIKAN);
     }
 
+    // Ganti nilai rahasia di balasan berdasarkan nama kuncinya.
     private function samarkanKunci(array $data): array
     {
         foreach ($data as $kunci => $isi) {
@@ -143,6 +151,7 @@ class PawoonClient
         return $data;
     }
 
+    // Hapus nilai rahasia yang muncul di dalam teks.
     /** @param  array<int, string>  $rahasia */
     private function bersihkan(string $teks, #[SensitiveParameter] array $rahasia): string
     {

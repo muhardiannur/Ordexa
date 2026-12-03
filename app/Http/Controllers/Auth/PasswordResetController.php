@@ -17,6 +17,7 @@ use Illuminate\View\View;
 /** P-05 Lupa Kata Sandi dan P-07 Atur Kata Sandi Baru (Owner dan Super Admin). */
 class PasswordResetController extends Controller
 {
+    // P-05: form isi email.
     public function request(): View
     {
         return view('auth.forgot-password');
@@ -30,6 +31,7 @@ class PasswordResetController extends Controller
     {
         $request->throttle();
 
+        // Kirim tautan reset, lalu tampilkan hasilnya di halaman yang sama.
         $status = Password::sendResetLink($request->only('email'));
         $halaman = redirect()->route('password.request');
 
@@ -40,6 +42,7 @@ class PasswordResetController extends Controller
         };
     }
 
+    // P-07: form sandi baru, sekaligus memeriksa tautannya masih berlaku.
     public function edit(Request $request, string $token): View
     {
         $email = (string) $request->query('email', '');
@@ -52,6 +55,7 @@ class PasswordResetController extends Controller
         ]);
     }
 
+    // Simpan sandi baru memakai token dari tautan email.
     public function update(ResetPasswordRequest $request): RedirectResponse
     {
         $status = Password::reset(

@@ -36,6 +36,7 @@ class SubscriptionBilling
     /** Order ID bisa sudah dipakai di Midtrans (mis. database lokal direset). */
     private const MAKS_COBA_ORDER_ID = 10;
 
+    // Klien Midtrans, pengatur tenant aktif, dan pembuat gambar QR.
     public function __construct(
         private readonly MidtransClient $midtrans,
         private readonly TenantContext $konteks,
@@ -50,7 +51,9 @@ class SubscriptionBilling
      */
     public function startPayment(Tenant $tenant, SubscriptionPlan $paket): Payment
     {
+        // Dikunci supaya klik ganda tidak membuat dua tagihan.
         return Cache::lock("bayar-langganan:{$tenant->getKey()}", 60)->block(15, fn (): Payment => $this->konteks->run($tenant, function () use ($paket): Payment {
+            // QR lama yang masih berlaku untuk paket yang sama dipakai lagi.
             $lama = Payment::query()
                 ->where('jenis_pembayaran', PaymentType::Langganan)
                 ->where('status_pembayaran', PaymentStatus::Menunggu)
@@ -65,6 +68,7 @@ class SubscriptionBilling
                 return $lama;
             }
 
+            // Pakai baris langganan yang masih menunggu, atau buat baru.
             $langganan = Subscription::query()
                 ->where('id_paket', $paket->id_paket)->where('status', SubscriptionStatus::Menunggu)
                 ->latest('id_langganan')->first()
@@ -111,12 +115,14 @@ class SubscriptionBilling
         });
     }
 
+    // Dipanggil setelah Midtrans memastikan pembayaran lunas.
     /**
      * Catat pembayaran lunas dan aktifkan langganan. Idempoten: false bila sudah pernah diproses.
      */
     public function activate(Payment $payment, Carbon $waktuBayar): bool
     {
         $aktivasi = DB::transaction(function () use ($payment, $waktuBayar): array|false {
+            // Kunci baris pembayaran supaya notifikasi ganda tidak diproses dua kali.
             $baris = Payment::query()->lockForUpdate()->findOrFail($payment->getKey());
 
             if ($baris->status_pembayaran === PaymentStatus::Dibayar) {
@@ -130,6 +136,7 @@ class SubscriptionBilling
 
             $baris->update(['status_pembayaran' => PaymentStatus::Dibayar, 'waktu_bayar' => $waktuBayar]);
 
+            // Pembelian ini sudah aktif lalu dibayar lagi: periodenya ditambah.
             if ($langganan->status !== SubscriptionStatus::Menunggu) {
                 // TBD: KT-91 dua pembayaran lunas untuk satu pembelian menambah satu periode lagi.
                 Log::warning('langganan.dibayar_lagi', ['referensi' => $baris->referensi_gateway, 'id_langganan' => $langganan->getKey()]);
@@ -143,6 +150,7 @@ class SubscriptionBilling
                 return [];
             }
 
+            // Aktifkan pembelian baru dan tutup langganan sebelumnya.
             $berjalan = Subscription::query()
                 ->whereKeyNot($langganan->getKey())
                 ->whereIn('status', [SubscriptionStatus::Aktif, SubscriptionStatus::MasaTenggang])
@@ -175,6 +183,7 @@ class SubscriptionBilling
             return false;
         }
 
+        // Sesudah tersimpan: buang QR dan kirim email aktivasi untuk tenant baru.
         Cache::forget($this->kunciQr($payment));
 
         if (isset($aktivasi['tenant'])) {
@@ -184,6 +193,7 @@ class SubscriptionBilling
         return true;
     }
 
+    // Buat baris pembayaran lalu minta QR ke Midtrans.
     private function charge(Subscription $langganan, SubscriptionPlan $paket): Payment
     {
         $menit = (int) config('midtrans.qris_expiry');
@@ -226,6 +236,7 @@ class SubscriptionBilling
         }
     }
 
+    // Tanggal terakhir satu periode paket.
     private function akhirPeriode(Carbon $mulai, SubscriptionPlan $paket): Carbon
     {
         // TBD: KT-89 satuan durasi paket = bulan.
@@ -241,6 +252,7 @@ class SubscriptionBilling
             ->update(['status' => SubscriptionStatus::Berakhir]);
     }
 
+    // Email aktivasi ke Owner, dikirim lewat antrean.
     private function kirimAktivasi(Tenant $tenant): void
     {
         $owner = User::query()->where('id_tenant', $tenant->getKey())->oldest('id_pengguna')->first();
@@ -257,6 +269,7 @@ class SubscriptionBilling
         ));
     }
 
+    // Nama kunci cache untuk menyimpan QR.
     private function kunciQr(Payment $payment): string
     {
         return "bayar.qr.{$payment->referensi_gateway}";

@@ -13,6 +13,7 @@
 ])
 
 <label @class(['inline-flex items-center gap-2 pointer-coarse:min-h-11 has-disabled:opacity-50', $wrapperClass])>
+    {{-- Kotak centang dengan ikon centang dan strip. --}}
     <span class="relative inline-flex size-5 shrink-0">
         <input
             type="checkbox"
@@ -27,6 +28,7 @@
         <x-icon name="minus" :size="14" class="pointer-events-none invisible absolute inset-0 m-auto text-icon-on-primary peer-indeterminate:visible" />
     </span>
 
+    {{-- Label. --}}
     @if ($slot->isNotEmpty())
         {{ $slot }}
     @elseif ($label)

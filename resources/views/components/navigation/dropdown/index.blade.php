@@ -15,6 +15,7 @@
 
 <div
     x-data="{
+        // Letakkan menu di dekat tombolnya tanpa keluar dari layar.
         posisikan(event) {
             if (event.newState !== 'open') return;
             const menu = this.$refs.menu;
@@ -26,9 +27,13 @@
             menu.style.top = `${Math.max(8, atas)}px`;
             menu.querySelector('[role=menuitem]')?.focus();
         },
+
+        // Tutup menu bila sedang terbuka.
         tutup() {
             if (this.$refs.menu.matches(':popover-open')) this.$refs.menu.hidePopover();
         },
+
+        // Pindah antar pilihan dengan tombol panah.
         geser(arah) {
             const butir = [...this.$refs.menu.querySelectorAll('[role=menuitem]')];
             const posisi = butir.indexOf(document.activeElement);
@@ -39,6 +44,7 @@
     x-on:resize.window="tutup()"
     {{ $attributes->class('inline-flex') }}
 >
+    {{-- Tombol pembuka menu. --}}
     @isset($trigger)
         {{ $trigger }}
     @else
