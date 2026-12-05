@@ -9,7 +9,8 @@
         {{-- Navbar atas. --}}
         <x-navigation.public-navbar />
 
-        <main class="flex-1">
+        {{-- Isi halaman muncul pelan saat dibuka, navbar dan footer tetap diam. --}}
+        <main class="flex-1 animate-page-enter motion-reduce:animate-none">
             @yield('content')
         </main>
 

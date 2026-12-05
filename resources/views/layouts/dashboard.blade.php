@@ -74,7 +74,7 @@
             {{-- Area isi halaman. --}}
             <main class="flex-1 p-4 sm:p-6 lg:p-page-padding">
                 {{-- Konten selebar area, tidak dipusatkan; jarak kiri-kanan dari padding main (design.md 5). --}}
-                <div class="flex w-full flex-col gap-section-gap">
+                <div class="flex w-full animate-page-enter flex-col gap-section-gap motion-reduce:animate-none">
                     {{-- Judul, subjudul, dan tombol aksi halaman. --}}
                     @hasSection('title')
                         <div class="flex flex-wrap items-start justify-between gap-4">

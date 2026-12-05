@@ -1,5 +1,6 @@
 /*
- * DS/03 Motion. Class: duration-fast | duration-base | duration-slow, ease-standard, animate-spinner.
+ * DS/03 Motion. Class: duration-fast | duration-base | duration-slow, ease-standard, animate-spinner,
+ * animate-page-enter | animate-page-fade (isi halaman saat dibuka, dipasang di layout).
  * Breakpoint Figma (sm 640, md 768, lg 1024, xl 1280, 2xl 1536) sama dengan bawaan Tailwind,
  * jadi tidak di-override.
  */
@@ -25,6 +26,23 @@
 
     --animate-*: initial;
     --animate-spinner: spinner var(--duration-spinner) linear infinite;
+    --animate-page-enter: page-enter var(--duration-slow) cubic-bezier(0.4, 0, 0.2, 1);
+    --animate-page-fade: page-fade var(--duration-slow) cubic-bezier(0.4, 0, 0.2, 1);
+
+    /* Isi halaman muncul pelan sambil naik sedikit saat dibuka. */
+    @keyframes page-enter {
+        from {
+            opacity: 0;
+            translate: 0 calc(var(--spacing) * 2);
+        }
+    }
+
+    /* Versi tanpa geser, dipakai Customer supaya bar bawah tidak ikut bergerak. */
+    @keyframes page-fade {
+        from {
+            opacity: 0;
+        }
+    }
 
     @keyframes spinner {
         to {

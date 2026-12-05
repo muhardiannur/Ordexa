@@ -24,7 +24,8 @@
 
             {{-- Padding bawah setinggi baris atas supaya isi tepat di tengah layar. --}}
             <main class="flex flex-1 items-center justify-center px-4 pb-22">
-                <div class="w-full max-w-100">
+                {{-- Kartu muncul pelan saat halaman dibuka. --}}
+                <div class="w-full max-w-100 animate-page-enter motion-reduce:animate-none">
                     @yield('content')
                 </div>
             </main>
@@ -44,7 +45,8 @@
                     </a>
                 </div>
 
-                <main class="mx-auto w-full max-w-152 flex-1 px-6 pb-12">
+                {{-- Hanya form yang bergerak, panel kiri tetap diam. --}}
+                <main class="mx-auto w-full max-w-152 flex-1 animate-page-enter px-6 pb-12 motion-reduce:animate-none">
                     @yield('content')
                 </main>
             </div>

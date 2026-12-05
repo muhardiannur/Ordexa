@@ -5,7 +5,8 @@
 @extends('layouts.base', ['toastPlatform' => 'customer'])
 
 @section('body')
-    <main class="mx-auto flex min-h-dvh w-full max-w-customer-max-width flex-col border-border-default bg-bg-surface frame:border-x">
+    {{-- Isi hanya memudar masuk, tanpa geser, supaya bar bawah tidak ikut bergerak. --}}
+    <main class="mx-auto flex min-h-dvh w-full max-w-customer-max-width animate-page-fade flex-col border-border-default bg-bg-surface motion-reduce:animate-none frame:border-x">
         @yield('content')
     </main>
 @endsection

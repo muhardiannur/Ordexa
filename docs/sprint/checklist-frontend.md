@@ -50,6 +50,7 @@ Komponen dasar (letak, tag, dan padanan Figma: [struktur-kode.md](../struktur-ko
 - [x] **W** Slot banner di bawah page header (urutan setup, error, peringatan, info; maksimal dua sekaligus; tidak bisa ditutup), diisi dari data ([design](../design.md) 9.4)
 - [x] **W** Semua layout (publik, auth, dashboard, customer) membaca `session('toast')` sekali dan merender `<x-feedback.toast>` (`variant`, `message`); halaman tidak merender toast sendiri
 - [x] **P** Halaman error umum (404, 403, 419, 429, 500) memakai layout auth/publik + `empty-state`; tidak digambar di Figma, jadi teks sendiri dan komponen yang sudah ada saja (keputusan 24 Nov 2026)
+- [x] **P** Efek motion saat halaman dibuka, dipasang di layout: isi memudar masuk dan naik sedikit, Customer hanya memudar, mati bila perangkat meminta gerakan dikurangi ([design](../design.md) 7)
 
 ### 1.3 Login dan sandi · P-04, P-05, P-07 · [login-sandi](../modul/publik/login-sandi.md) · Figma OW / SA
 

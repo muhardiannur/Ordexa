@@ -251,6 +251,8 @@ Base grid **4px**. Nilai: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96 (2px hany
 
 Durasi: fast 150ms · base 200ms · slow 300ms (drawer/panel/sheet masuk) · spinner 800ms linear. Easing `cubic-bezier(0.4,0,0.2,1)`. Toast tampil ±3 detik (token `duration/toast` 3000).
 
+**Halaman dibuka:** isi halaman muncul memudar sambil naik 8px selama `slow` (`animate-page-enter`); Customer hanya memudar (`animate-page-fade`) supaya bar bawah tidak bergeser. Dipasang di layout saja, bukan per halaman. Sidebar, top bar, navbar, footer, dan panel auth tetap diam; pembaruan otomatis tidak dianimasikan; selalu disertai `motion-reduce:animate-none`.
+
 Breakpoint: `sm` 640 · `md` 768 · `lg` 1024 · `xl` 1280 · `2xl` 1536 (dasbor dan publik saja; Customer tidak memakai).
 
 Token Figma (koleksi Motion dan Layout): `duration/fast` 150, `base` 200, `slow` 300, `spinner` 800, `toast` 3000, `loading-min` 300 (ms); `breakpoint/*` sesuai daftar di atas.
@@ -911,3 +913,4 @@ Urutan penerapan ke layar: shell dulu (Sidebar, Top Bar, Customer Header/App Bar
 | 1.17.42 | 2 Des 2026 | Kartu Pencatatan Pesanan (T-04): "Pembayaran QRIS" menjadi "Metode bayar untuk QRIS" (sama dengan langkah setup), "Outlet" menjadi "Outlet tujuan", baris "Bayar di kasir" dihapus (bukan data pilihan), teks petunjuk di bawah kartu dihapus (tombol Ganti Kredensial sudah terlihat di kartu sebelahnya). Di halaman T-04 tinggi kartu disamakan dengan kartu Kredensial (dua kolom sejajar, stretch), baris data diberi jarak lebih lega (komponen DS: jarak antarbaris 65, garis pemisah 1px token border/default di bawah dua baris pertama). |
 | 1.17.43 | 2 Des 2026 | T-04: teks "Diperpanjang otomatis oleh Ordexa" (di bawah "Token akses aktif s.d. ...") dan teks "Terdeteksi otomatis dari akun Pawoon saat menghubungkan." (kartu Pencatatan pesanan) dihapus. Baris data kartu Pencatatan diratakan ulang (jarak 73), teks token di header koneksi dipusatkan vertikal. |
 | 1.17.44 | 2 Des 2026 | S-04: toggle "Integrasi POS Pawoon" dihapus dari drawer Buat/Ubah Paket (9 frame Figma termasuk bantu); Integrasi POS selalu termasuk di semua paket (KT-10) |
+| 1.17.45 | 5 Des 2026 | Bagian 7: motion halaman dibuka. Isi halaman memudar masuk dan naik 8px (300ms) di layout dasbor, publik, dan auth; Customer hanya memudar |
