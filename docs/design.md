@@ -220,7 +220,7 @@ Base grid **4px**. Nilai: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96 (2px hany
 
 **Dasbor (Owner dan Super Admin):** sidebar 248 + topbar 64 + main (mulai x280 y96, lebar 1128, bg `background`). Di bawah `lg` sidebar menjadi drawer dari tombol burger; tabel lebar scroll horizontal di dalam container.
 
-- **Page header:** judul h2 kiri, subjudul body-sm `text-secondary`, aksi utama (button-primary 40px) atau pemilih periode di kanan. Urutan: header → banner → tabs → toolbar → konten.
+- **Page header:** judul h2 kiri, subjudul body-sm `text-secondary`, aksi utama (button-primary 40px) atau pemilih periode di kanan. Urutan: banner setup (hanya saat onboarding) → header → banner lain → tabs → toolbar → konten.
 - **Toolbar:** search 320x40, select 160–200x40 (gap 12), ringkasan rata kanan ("12 menu · 1 habis").
 - **Sidebar:** logo Ordexa (Lockup ikon + nama, tinggi 32; sama di navbar publik, footer, dan panel auth); kartu info 216x56 (Owner: nama usaha + "Paket Basic · aktif"; Super Admin: "Super Admin / Pengelola platform"); nav item 40px (gap 4); garis + tombol **Keluar** di dasar.
 - **Topbar Owner:** tanpa pill status POS; kanan: tombol notifikasi 40px (dot bila ada baru), pemisah, avatar inisial 32px + nama + peran "Pemilik". **Topbar Super Admin:** teks "Panel Super Admin" kiri; avatar + "Admin Ordexa / Super Admin" kanan; tanpa lonceng. Top bar keduanya tanpa dropdown.
@@ -249,13 +249,15 @@ Base grid **4px**. Nilai: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96 (2px hany
 
 ## 7. Motion dan breakpoint
 
-Durasi: fast 150ms · base 200ms · slow 300ms (drawer/panel/sheet masuk) · spinner 800ms linear. Easing `cubic-bezier(0.4,0,0.2,1)`. Toast tampil ±3 detik (token `duration/toast` 3000).
+Durasi: fast 150ms · base 200ms · slow 300ms (drawer/panel/sheet masuk) · spinner 800ms linear. Easing `cubic-bezier(0.4,0,0.2,1)`. Toast tampil ±3 detik (token `duration/toast` 3000); pesan lebih dari 60 huruf ±6 detik (token `duration/toast-long` 6000).
 
-**Halaman dibuka:** isi halaman muncul memudar sambil naik 8px selama `slow` (`animate-page-enter`); Customer hanya memudar (`animate-page-fade`) supaya bar bawah tidak bergeser. Dipasang di layout saja, bukan per halaman. Sidebar, top bar, navbar, footer, dan panel auth tetap diam; pembaruan otomatis tidak dianimasikan; selalu disertai `motion-reduce:animate-none`.
+**Halaman dibuka:** isi halaman muncul memudar sambil naik 8px selama `slow` (`animate-page-enter`); Customer hanya memudar (`animate-page-fade`) supaya bar bawah tidak bergeser. Dipasang di layout saja, bukan per halaman. Sidebar, top bar, navbar, footer, dan panel auth tetap diam; pembaruan otomatis tidak dianimasikan; selalu disertai `motion-reduce:animate-none`. Hanya diputar saat datang dari menu lain: sesudah simpan, saring, ganti halaman, atau buka tutup drawer isi tetap diam (`App\Support\GerakHalaman`).
+
+**Modal, dialog, panel, sheet, drawer:** latar memudar (`base`), panel bergerak sesuai arah datang (modal naik 8px `base`; panel kanan, sheet, dan menu ponsel `slow`), saat dibuka **dan** ditutup. Drawer beralamat sendiri (T-03, T-06) baru pindah halaman setelah gerakan tutup selesai. Dialog yang dibuka lagi karena galat form langsung tampil. Gerakannya ditulis sekali di `resources/css/base.css` lewat atribut `data-lapisan`, `data-scrim`, dan `data-panel`. Halaman tidak boleh bergeser ketika scrollbar dikunci.
 
 Breakpoint: `sm` 640 · `md` 768 · `lg` 1024 · `xl` 1280 · `2xl` 1536 (dasbor dan publik saja; Customer tidak memakai).
 
-Token Figma (koleksi Motion dan Layout): `duration/fast` 150, `base` 200, `slow` 300, `spinner` 800, `toast` 3000, `loading-min` 300 (ms); `breakpoint/*` sesuai daftar di atas.
+Token Figma (koleksi Motion dan Layout): `duration/fast` 150, `base` 200, `slow` 300, `spinner` 800, `toast` 3000, `toast-long` 6000, `loading-min` 300 (ms); `breakpoint/*` sesuai daftar di atas.
 
 ---
 
@@ -380,7 +382,7 @@ payment-method-option:  # C-04
   kasir: "'Bayar di Kasir' / 'Bayar tunai ke kasir setelah pesanan dibuat'"
 qris-panel:             # C-05
   top: "'Selesaikan pembayaran dalam' + countdown 09:42 (h1)"
-  qr-card: "border, radius 16, padding 16, kotak QR putih ±290 berisi komponen Kode QR (Jenis QRIS) 250 agar ada jarak putih di sekeliling; 'a.n. Kedai Rimbun' di bawah"
+  qr-card: "border, radius 16, padding 16; Logo QRIS (tinggi 32, di tengah) di atas, lalu kotak QR putih ±290 berisi komponen Kode QR (Jenis QRIS) 250 agar ada jarak putih di sekeliling; 'a.n. Kedai Rimbun' di bawah"
   summary: "surface-hover, lg: 'Total bayar' + 'Rp108.000' | 'Kode pesanan' + 'ODX-0427' (mono)"
   steps: "daftar bernomor 1–3 (14, text-secondary)"
   bottom-bar: "button-primary 'Unduh QR' + button-secondary 'Bayar di Kasir' berdampingan"
@@ -461,7 +463,7 @@ order-actions-menu:    # PSN-3, popover titik tiga di T-02
 | Langganan tenant | Aktif: success · Masa Tenggang: warning · Berakhir: error |
 | Tenant (S-02) | Aktif: success · Ditangguhkan: warning · Nonaktif: netral |
 | Koneksi POS | Terhubung: success · Gagal: error · Belum terhubung / Nonaktif: netral |
-| Pemetaan | Terhubung / Terpetakan: success · Tidak dihubungkan: netral outline putus-putus · Belum dipetakan: warning (badge putus-putus di wireframe) |
+| Pemetaan | Terhubung: success · Tidak dihubungkan: netral outline putus-putus · Belum terhubung: warning (badge putus-putus di wireframe) |
 | Terkirim ke POS (tabel T-02 dan T-10) | **Teks, tanpa badge**: Berhasil text-secondary · Gagal teks 600 warna error, tanpa ikon · Mengirim… info (sementara). Tidak ada "-" karena pesanan batal tidak tampil. Daftar Pesanan terbaru di T-01 tetap **badge** dengan teks lengkap ("Terkirim ke POS" / "Gagal terkirim") karena tanpa header kolom dan tanpa kolom Status |
 
 ### 8.7 Pengaturan POS Kasir (Owner)
@@ -469,11 +471,11 @@ order-actions-menu:    # PSN-3, popover titik tiga di T-02
 Tab **Koneksi · Pemetaan Menu** (tanpa tab Log Sinkronisasi).
 
 ```yaml
-connection-header: "logo Pawoon 48 + badge ('Terhubung · outlet Kedai Rimbun - Kaliurang') kiri | 'Token akses aktif s.d. 6 Nov 2027' kanan (tanpa teks 'Diperpanjang otomatis oleh Ordexa')"
+connection-header: "ikon plug dalam kotak 48 + logo Pawoon tinggi 20 (teks alt 'Pawoon POS') + status-pill-pos ('Terhubung · outlet Kedai Rimbun - Kaliurang') kiri | keterangan kanan: 'Token akses aktif s.d. 6 Nov 2027', saat Gagal 'Kredensial ditolak Pawoon', saat Nonaktif 'Pesanan baru tidak dikirim ke POS'"
 credentials-form:
-  guide: "tautan 'Panduan kredensial Pawoon' → modal"
-  fields: "'Application ID *', secret-input 'Secret Key *'"
-  action: "button-primary 'Simpan & Hubungkan' (loading saat POST /oauth/token); verifikasi otomatis, TIDAK ada 'Uji Koneksi'"
+  guide: "tautan 'Cara mendapatkan Application ID & Secret Key' → modal panduan 600"
+  fields: "'Application ID', secret-input 'Secret Key'"
+  action: "button-primary 'Hubungkan' (loading 'Menghubungkan…' saat POST /oauth/token); verifikasi otomatis, TIDAK ada 'Uji Koneksi'"
 credentials-card: "kiri: 'Kredensial aplikasi Pawoon' + gembok; Application ID & Secret Key read-only (surface-hover); button-secondary 'Ganti Kredensial'"
 connect-step: "'Hubungkan POS: Outlet & Pesanan': select Outlet tujuan, Tipe penjualan, Metode bayar QRIS; 'Kembali' + primary 'Simpan & Mulai Sinkron'"
 connected-card: "kanan: 'Pencatatan pesanan di Pawoon' (Outlet tujuan, Tipe penjualan, Metode bayar untuk QRIS) read-only, tanpa teks petunjuk; secondary 'Putuskan Integrasi' rata kanan (dialog pakai button-danger)"
@@ -482,8 +484,8 @@ mapping-table:    # T-14
   columns: "Produk Pawoon (nama + kode · kategori) | Harga | Menu Ordexa (select) | Status"
   badge: "Terhubung success · Tidak dihubungkan netral (outline putus-putus, bukan peringatan)"
   summary: "teks kiri toolbar: '64 produk Pawoon · 10 dari 12 menu Ordexa terhubung · tanggal impor'"
-  actions: "secondary 'Perbarui Produk dari POS' (hanya bila daftar sudah ada), 'Cocokkan Otomatis' (primary saat baru diimpor, secondary lainnya, nonaktif setelah dijalankan), primary 'Simpan Pemetaan' (nonaktif sampai ada perubahan)"
-  banner: "B-05: warning hanya untuk menu Ordexa tanpa produk POS (sebut nama menu); info netral untuk hasil cocok otomatis dan produk baru"
+  actions: "secondary 'Perbarui Produk dari POS' (hanya bila daftar sudah ada), 'Cocokkan Otomatis' (primary saat baru diimpor, secondary lainnya, selalu aktif), primary 'Simpan Pemetaan' (nonaktif sampai ada perubahan)"
+  banner: "B-05: warning hanya untuk menu Ordexa tanpa produk POS (sebut nama menu); sukses untuk hasil cocok otomatis; info netral untuk produk baru"
   select: "placeholder 'Pilih menu Ordexa' (muted), border solid; menu yang sudah dipakai produk lain diberi tanda 'sudah terpakai'"
 ```
 
@@ -501,24 +503,25 @@ data-table:
   container: "border, lg, overflow hidden"
   header: "40px, surface-hover, caption 12/500 text-secondary"
   row: "64px, border-bottom, hover bg-hover (lebih terang dari header surface-hover)"
-  group-row: "surface-hover, caption-strong text-secondary ('Kopi · 4 menu')"
+  group-row: "bg-background (neutral-50), caption 12 text-muted ('Kopi · 4 menu'); sengaja redup supaya tidak menyaingi nama item"
   first-cell: "thumbnail 40–44 (sm) + nama 14/500 + sub-baris 12 muted"
   actions: "tombol ikon 32 (ubah, hapus) atau '⋯' → dropdown (item destruktif teks error)"
-  rows-per-page: "maks 5 baris; grid kartu meja T-07 maks 12 kartu (4x3); lihat 9.3"
+  rows-per-page: "maks 7 baris; grid kartu meja T-07 maks 12 kartu (4x3); lihat 9.3"
 pagination:
   per-page: 5
-  layout: "di bawah tabel, tinggi 56, border-top; kiri 'Menampilkan 1-5 dari N <jenis data>' (caption, text-secondary); kanan Sebelumnya · nomor halaman · Berikutnya"
-  page-button: "32x32, radius md, tabular-nums; aktif: fill primary-600 teks putih; lainnya ghost"
+  layout: "di bawah tabel, tinggi 56, border-top; kiri 'Menampilkan 1-7 dari N <jenis data>' (caption, text-secondary); kanan Sebelumnya · nomor halaman · Berikutnya"
+  page-button: "32x32, radius md, tabular-nums; aktif: fill primary-subtle (primary-50) teks primary-strong (primary-700); lainnya ghost"
   prev-next: "ghost dengan teks; nonaktif di halaman pertama / terakhir"
   hidden-when: "total data ≤ 5"
   summary-lists: "daftar ringkasan dasbor maks 5 item (S-01: 4) + 'Lihat semua', tanpa pagination"
 tabs: "tinggi 40; teks 14 + count pill 24; aktif: teks 600 + garis bawah 2px primary; garis dasar 1px border"
-banner: "lebar penuh x 52, ikon + teks 14 + tautan aksi kanan (600, chevron) memakai warna default di semua varian (teks text-primary, chevron icon-primary); varian (Figma: Banner, Warna) Netral, Primary, Success, Warning, Error; Figma tidak punya Banner Info, jadi tingkat Info di 9.4 (B-05 info, B-09) memakai Netral. Posisi: bawah page header, atas tabs/toolbar. Daftar dan aturan muncul di 9.4"
+banner: "lebar penuh x 52, ikon + teks 14 + tautan aksi kanan (600, chevron) memakai warna default di semua varian (teks text-primary, chevron icon-primary); varian (Figma: Banner, Warna) Netral, Primary, Success, Warning, Error; Figma tidak punya Banner Info, jadi tingkat Info di 9.4 (B-05 info, B-09) memakai Netral. Posisi: bawah page header, atas tabs/toolbar; khusus setup-banner (B-01, B-02) di atas page header. Daftar dan aturan muncul di 9.4"
 setup-banner:      # B-01 dan B-02 di T-12, T-04, T-05/T-06, T-14, T-07
   progress: "primary-subtle + border primary-border: 'Langkah n dari 5' (600, primary-strong) · nama langkah (text-secondary) kiri; tautan '← Kembali ke panduan awal' kanan (600, underline, primary-strong)"
   done: "success-subtle: '✓ Langkah n selesai' · 'Berikutnya: nama langkah n+1' + tombol 'Lanjut ke langkah n+1' + tautan 'Kembali ke panduan awal'; varian impor '✓ Langkah 3 dan 4 selesai' · 'Berikutnya: Atur meja dan unduh kode QR' + 'Lanjut ke langkah 5'; langkah 5 'Semua langkah setup selesai' + 'Buka Ringkasan' + tautan 'Lihat panduan awal'"
   color: "progres: nada primary, teks dan tautan primary-strong; selesai: tombol fill success-strong (Tombol Kecil Success) + teks putih, tautan success-strong (tidak memakai primary)"
-  rule: "hanya tampil bila setup belum selesai dan halaman dibuka dari kartu P-06"
+  steps: "baris atas: lingkaran 28 + nama pendek (Profil Usaha, POS Kasir, Menu, Pemetaan, Meja & QR), garis penghubung 2; selesai: success + check; halaman ini: primary (atau success-strong di tahap selesai); lainnya: border-strong + nomor; dipisah garis dari baris teks; tampil mulai lebar lg. Figma: komponen Setup Banner, boolean 'Tampilkan langkah'"
+  rule: "tampil di halaman milik langkah selama setup belum tuntas, dari mana pun dibuka"
 setup-checklist:   # P-06
   items: "1 Profil usaha & jam operasional · 2 Integrasi POS Pawoon · 3 Daftar menu & kategori (impor atau manual) · 4 Pemetaan menu ke produk Pawoon (otomatis selesai bila semua menu hasil impor) · 5 Daftar meja & QR"
   card: "1128x88: status 32 | judul 16/600 + deskripsi | aksi 140"
@@ -526,7 +529,7 @@ setup-checklist:   # P-06
   next: "langkah pertama yang belum selesai: border primary, nomor primary, tombol primary"
   todo: "nomor dalam lingkaran border-strong, judul text-secondary, tombol secondary"
   progress: "kartu 1128x72: 'n dari 5 langkah selesai' + persen + bar progres 8 (track surface-hover, isi primary)"
-qr-card: "T-07, 270x176, 4 kolom: QR kecil + nama meja (h4); ikon ubah/hapus/unduh; toolbar 'Tambah Meja' + 'Cetak Kode QR'; QR container putih 112, lg, berisi komponen Kode QR (Jenis Meja) 96; meja terbaru badge 'Baru'"
+qr-card: "T-07: gambar Kode QR (Jenis Meja) 96 dalam kotak ber-border di kiri; nama meja (h4) dan badge 'Baru' (primary) di kanan; tombol ikon ubah, unduh, hapus (danger-outline) di kanan bawah; tanpa teks kode QR dan tanggal (mengikuti komponen DS). Grid 4 kolom mulai lebar 1440 (breakpoint wide), 3 kolom di xl, 2 di md; 'Cetak QR' dan 'Tambah Meja' di header halaman"
 table-add-modal:   # T-07 'Tambah Meja', modal 440
   field: "label 'Jumlah meja'; input angka 44px dengan satuan 'meja' (muted) di kanan; placeholder 'Contoh: 3'"
   preview: "kotak surface-hover, lg, padding 12: caption 'Meja baru' + daftar nama (14/600), mis. 'Meja 13, Meja 14, Meja 15'; lebih dari 5 meja jadi rentang 'Meja 13 - Meja 40 (28 meja)'; kosong '-'"
@@ -540,7 +543,7 @@ menu-import-modal: # T-05, modal 720
   row-disabled: "baris redup (teks muted, checkbox nonaktif) + keterangan caption: 'Sudah jadi menu' + nama menu, atau 'Harga Rp0 di Pawoon'"
   loading: "spinner + 'Mengambil produk dari Pawoon…' + caption 'Biasanya hanya beberapa detik.'; tombol Impor nonaktif"
   footer: "garis atas; kiri caption 'n produk dipilih · Sisa kuota: x menu'; kanan 'Batal' + 'Impor n Menu' (primary, nonaktif bila 0 dipilih atau melebihi kuota)"
-  result: "menu baru di T-05 dengan deskripsi muted 'Belum ada deskripsi', opsi '-', badge Terpetakan; toast 'n menu diimpor dari Pawoon'"
+  result: "menu baru di T-05 dengan deskripsi dari Pawoon (muted 'Belum ada deskripsi' bila kosong) dan foto bila ada, opsi 'n grup' bila ada Opsi Tambahan ('-' bila tidak), badge Terhubung; toast 'n menu diimpor dari Pawoon'"
 menu-empty-state: "Figma: Empty State Menu, POS terhubung = Ya/Tidak. T-05 belum ada menu: judul 'Belum ada menu', deskripsi 'Impor produk dari Pawoon atau tambah menu sendiri.' + 'Impor dari Pawoon' (primary) dan 'Tambah Manual' (secondary); POS belum terhubung: deskripsi 'Tambah menu sendiri, atau hubungkan POS Kasir untuk impor dari Pawoon.' (lebar 320, rata tengah, 2 baris), hanya 'Tambah Manual' (primary), **tanpa** tombol impor, tautan 'Hubungkan POS Kasir →' ke T-04"
 menu-header-actions: "header T-05: 'Impor dari Pawoon' (secondary, 176) di kiri 'Tambah Menu' (primary + ikon plus), jarak 12"
 report: "T-09: toolbar = periode segmented (Harian / Mingguan / Bulanan) kiri + pemilih tanggal kanan (sejajar tepi kanan tombol Ekspor); dropdown 'Ekspor' (CSV/Excel); KPI + bar chart + tabel menu terlaris"
@@ -612,7 +615,7 @@ Hanya QRIS: tidak ada langkah pilih metode atau bank, tidak ada VA di MVP.
 ```yaml
 subscription-qris-modal:   # P-03 'Bayar & Aktifkan Akun', T-13 'Perpanjang' / 'Lanjut ke Pembayaran'
   open: "tombol bayar langsung membuka modal ini"
-  layout: "modal 600, judul 'Bayar Langganan' + subjudul paket dan periode; isi mengikuti qris-panel (8.4): countdown (h1), kotak QR, 'a.n. Ordexa', ringkasan Total, kode referensi"
+  layout: "modal 600, judul 'Bayar Langganan' + subjudul paket dan periode; isi mengikuti qris-panel (8.4): countdown (h1), kartu QR (logo QRIS, kode, 'a.n. Ordexa'), ringkasan Total, kode referensi"
   note: "verifikasi otomatis lewat webhook Midtrans; tanpa tombol 'Simulasi'"
 subscription-status-chip:  # T-01 (Status sistem), T-13, S-02, S-03
   aktif: "badge success 'Aktif'"
@@ -640,16 +643,17 @@ plan-card-select:          # P-03, T-13 Ubah Paket
 ### 9.2 Toast
 
 - Muncul setelah aksi berhasil (tambah, ubah, hapus, simpan, unduh, kirim ulang, impor), warna mengikuti hasil (sukses hijau, gagal merah, peringatan kuning, info biru).
-- Hilang sendiri setelah ±3 detik dan tidak memblokir halaman. (Prototype Figma memakai 2,5 detik; kode memakai token `duration/toast` 3000 ms.)
+- Hilang sendiri setelah ±3 detik dan tidak memblokir halaman; pesan lebih dari 60 huruf bertahan ±6 detik. (Prototype Figma memakai 2,5 detik untuk pesan pendek dan 6 detik untuk pesan panjang; kode memakai token `duration/toast` 3000 ms dan `duration/toast-long` 6000 ms.)
 - Di Figma toast adalah frame overlay terpisah berawalan `Toast ·`. Nama toast per halaman ada di file modul.
+- Letak di dasbor: kanan atas. Selama banner setup (B-01, B-02) tampil, toast pindah ke kanan bawah supaya tidak menutupi banner dan tombolnya.
 - Toast bukan banner: pesan sesaat selalu toast.
 
 ### 9.3 Pagination (dasbor Owner dan Super Admin)
 
 Tidak berlaku di sisi Customer.
 
-1. **Satu halaman maksimal 5 data.** Lebih dari 5: pagination tampil di bawah tabel. 5 atau kurang: disembunyikan.
-2. **Bentuk:** kiri "Menampilkan 1-5 dari N <jenis data>" (misalnya "Menampilkan 1-5 dari 213 pesanan"); kanan Sebelumnya, nomor halaman, Berikutnya. Halaman aktif ditandai. Banyak halaman: nomor tengah diringkas elipsis. Sebelumnya nonaktif di halaman pertama, Berikutnya nonaktif di halaman terakhir.
+1. **Satu halaman maksimal 7 data.** Lebih dari 7: pagination tampil di bawah tabel. 7 atau kurang: disembunyikan.
+2. **Bentuk:** kiri "Menampilkan 1-7 dari N <jenis data>" (misalnya "Menampilkan 1-7 dari 213 pesanan"); kanan Sebelumnya, nomor halaman, Berikutnya. Halaman aktif ditandai. Banyak halaman: nomor tengah diringkas elipsis. Sebelumnya nonaktif di halaman pertama, Berikutnya nonaktif di halaman terakhir.
 3. **Urutan kerja:** pencarian, filter, dan tab diterapkan dulu pada seluruh data, baru dipaginasi. Mengubah pencarian, filter, tab, atau periode **kembali ke halaman 1**.
 4. Angka total (jumlah tab, "dari N", ringkasan) selalu menghitung **seluruh data**.
 5. Bila item terakhir pada suatu halaman dihapus, pindah ke halaman sebelumnya.
@@ -659,7 +663,7 @@ Tidak berlaku di sisi Customer.
 | Halaman | Yang dipaginasi | Catatan |
 | --- | --- | --- |
 | S-02 Daftar Tenant | Baris tenant | Tab dan pencarian difilter dulu |
-| S-04 Paket Langganan | Daftar paket | Biasanya sedikit; pagination hanya bila > 5 |
+| S-04 Paket Langganan | Daftar paket | Biasanya sedikit; pagination hanya bila > 7 |
 | T-02 Pesanan Masuk | Baris pesanan | Jumlah tab mengikuti total; pindah tab ke halaman 1 |
 | T-10 Riwayat Pesanan | Baris pesanan | Ekspor CSV mengekspor **seluruh hasil filter** |
 | T-05 Manajemen Menu | Item menu | Tetap berurutan kategori lalu nama. Judul kategori ("Kopi · 4 menu") tampil lagi di tiap halaman **[Usulan]**. Ringkasan "menu" dan "habis" mengikuti total |
@@ -671,23 +675,24 @@ Tidak berlaku di sisi Customer.
 | T-15 Notifikasi | **[TBD]** | Popover; belum diputuskan apakah dibatasi 5 terbaru dengan "Lihat semua" |
 
 Di wireframe Figma:
-- Tabel > 5 data menampilkan 5 baris pertama + komponen `Pagination`; tombol di halaman pertama/terakhir redup.
+- Tabel > 7 data menampilkan 7 baris pertama + komponen `Pagination`; tombol di halaman pertama/terakhir redup.
 - Frame sesudah aksi menampilkan **halaman tempat data berubah** (setelah tambah 3 meja, T-07 halaman 1 "Menampilkan 1-12 dari 15 meja", Meja 13-15 di halaman 2; setelah Warung Bu Tini ditangguhkan, S-02 halaman 2).
 - Frame tambahan: `S-02 · Daftar Tenant (halaman 2)` dan `T-07 · Meja & QR (halaman 2)`; tombol halaman dan Berikutnya sudah terhubung di prototype.
 - Halaman lain T-05, T-10, T-14 tidak dibuat frame terpisah (ilustrasi saja). T-02 (5 pesanan), T-13 (3–4 tagihan), S-04 tidak menampilkan pagination.
 
 ### 9.4 Banner
 
-Pesan lebar penuh satu baris di bawah page header, di atas tab, toolbar, atau konten. **Semua jenis banner ada di tabel ini**; banner lain tidak ada di wireframe.
+Pesan lebar penuh satu baris di bawah page header, di atas tab, toolbar, atau konten. Pengecualian: B-01 dan B-02 (setup) berada di atas page header. **Semua jenis banner ada di tabel ini**; banner lain tidak ada di wireframe.
 
 | ID | Banner | Halaman | Tingkat | Teks (contoh) | Muncul bila | Hilang bila | Aksi |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| B-01 | Progres setup | T-12, T-04, T-05/T-06, T-14, T-07 | Primary (merek) | "Langkah n dari 5 · nama langkah" | Lihat [onboarding-profil](modul/owner/onboarding-profil.md) | Langkah selesai (diganti B-02), setup selesai, atau pindah halaman | ← Kembali ke panduan awal: P-06 |
-| B-02 | Langkah setup selesai | Sama dengan B-01 | Sukses | "✓ Langkah n selesai · Berikutnya: nama langkah n+1"; varian "✓ Langkah 3 dan 4 selesai · Berikutnya: Atur meja dan unduh kode QR" | Lihat onboarding-profil | Pindah halaman | Lanjut ke langkah n+1; Kembali ke panduan awal; langkah 5: Buka Ringkasan |
+| B-01 | Progres setup | T-12, T-04, T-05/T-06, T-14, T-07 | Primary (merek) | Deretan lima langkah, lalu "Langkah n dari 5 · nama langkah" | Lihat [onboarding-profil](modul/owner/onboarding-profil.md) | Langkah selesai (diganti B-02) atau setup tuntas | ← Kembali ke panduan awal: P-06; nama langkah: halamannya |
+| B-02 | Langkah setup selesai | Sama dengan B-01 | Sukses | Deretan lima langkah, lalu "✓ Langkah n selesai · Berikutnya: nama langkah n+1"; varian "✓ Langkah 3 dan 4 selesai · Berikutnya: Atur meja dan unduh kode QR" | Lihat onboarding-profil | Setup tuntas | Lanjut ke langkah n+1; Kembali ke panduan awal; langkah 5: Buka Ringkasan |
 | B-03 | Gagal terkirim | T-02 | Error | "n pesanan gagal terkirim ke POS setelah beberapa kali percobaan otomatis. Kirim ulang atau input manual di kasir." | Ada ≥ 1 pesanan sinkron Gagal | Otomatis saat tidak ada lagi pesanan Gagal. Tidak bisa ditutup | Lihat pesanan: T-02 filter Gagal Terkirim |
-| B-04 | Menu belum dipetakan | T-05 | Peringatan | "n menu belum dipetakan ke produk POS. Menu ini belum tampil ke pelanggan sampai dipetakan." | Ada ≥ 1 menu tanpa produk POS | Otomatis saat semua terpetakan. Tidak bisa ditutup | Petakan di Pengaturan POS: T-14 |
-| B-05 | Pemetaan | T-14 | Peringatan atau info | Lihat varian | Lihat varian | Lihat varian | Sesuai varian |
-| B-06 | Koneksi berhasil | T-04 | Sukses | Belum ada menu: "Pawoon terhubung ke outlet nama outlet. Lanjutkan dengan mengimpor produk Pawoon sebagai menu." Sudah ada menu belum terhubung: "... Lanjutkan dengan memetakan menu ke produk Pawoon." | Setelah Simpan dan Mulai Sinkron berhasil | Pindah tab atau muat ulang | Impor Menu: T-05 (modal). Atau Petakan Menu: T-14 |
+| B-04 | Menu belum dipetakan | T-05 | Peringatan | "n menu belum terhubung ke produk POS. Menu ini belum tampil ke pelanggan sampai terhubung." | Ada ≥ 1 menu tanpa produk POS | Otomatis saat semua terhubung. Tidak bisa ditutup | Petakan di Pengaturan POS: T-14 |
+| B-05 | Pemetaan | T-14 | Peringatan, sukses, atau info | Lihat varian | Lihat varian | Lihat varian | Sesuai varian |
+| - | Harga mengikuti Pawoon | T-05, T-14 | Info | "n menu mengikuti harga baru dari Pawoon: nama." (lebih dari 3 cukup angkanya) | Sesudah harga menu berubah mengikuti Pawoon | Sesudah tampil sekali | - |
+| B-06 | Koneksi berhasil | T-04 | Sukses | Belum ada menu: "Pawoon terhubung ke outlet nama outlet. Lanjutkan dengan mengimpor produk Pawoon sebagai menu." Sudah ada menu belum terhubung: "... Lanjutkan dengan memetakan menu ke produk Pawoon." | Setelah Simpan dan Mulai Sinkron berhasil. Tidak tampil selama banner setup tampil | Pindah tab atau muat ulang | Impor Menu: T-05 (modal). Atau Petakan Menu: T-14 |
 | B-07 | Integrasi nonaktif | T-04 | Peringatan | "Integrasi dinonaktifkan. Pesanan baru tidak dikirim ke POS sampai dihubungkan lagi." | Integrasi Nonaktif | Otomatis setelah dihubungkan lagi. Tidak bisa ditutup | Hubungkan Lagi |
 | B-08 | Tagihan belum dibayar | T-13 | Peringatan | **[TBD]** | Langganan Masa Tenggang | Otomatis setelah bayar | Perpanjang Sekarang |
 | B-09 | Pesanan aktif | C-01 | Info | "Pesanan aktif · ODX-0427 · Pesanan Diterima" (label terakhir mengikuti judul kartu C-07: Menunggu Pembayaran, Meneruskan Pesanan, Pembayaran Berhasil, atau Pesanan Diterima) | Customer punya pesanan dari perangkat atau sesi yang sama di tenant itu berstatus Menunggu Pembayaran, Menunggu Pembayaran Tunai, atau Pesanan Diterima; bila > 1, yang terbaru | Pesanan Selesai atau Dibatalkan | Lihat status: C-07 |
@@ -696,14 +701,14 @@ Varian B-05 (T-14):
 
 | Varian | Teks (contoh) | Muncul bila | Hilang bila |
 | --- | --- | --- | --- |
-| Belum punya produk POS (peringatan) | "12 menu Ordexa belum punya produk POS. Menu ini belum tampil ke pelanggan sampai dipetakan." Bila hanya beberapa, sebut nama menunya | Ada menu Ordexa tanpa produk POS (termasuk setelah impor pertama) | Semua menu terhubung dan tersimpan |
-| Hasil cocok otomatis (info) | "12 menu Ordexa dicocokkan otomatis berdasarkan kemiripan nama. Periksa kembali, lalu simpan pemetaan." | Setelah Cocokkan Otomatis, belum disimpan | Setelah Simpan Pemetaan |
+| Belum punya produk POS (peringatan) | "12 menu Ordexa belum punya produk POS. Menu ini belum tampil ke pelanggan sampai terhubung." Bila hanya beberapa, sebut nama menunya | Ada menu Ordexa tanpa produk POS (termasuk setelah impor pertama) | Semua menu terhubung dan tersimpan |
+| Hasil cocok otomatis (sukses) | "12 menu Ordexa dicocokkan otomatis berdasarkan kemiripan nama. Periksa kembali, lalu simpan pemetaan." | Setelah Cocokkan Otomatis, belum disimpan | Setelah Simpan Pemetaan |
 | Produk baru (info) | "2 produk baru ditemukan di Pawoon: nama produk. Hubungkan ke menu Ordexa jika ingin dijual lewat Ordexa." | Setelah Perbarui Produk dan ada produk baru | Produk baru dihubungkan atau pindah halaman |
 
 Aturan banner:
 1. **Banner error dan peringatan tidak bisa ditutup**; hilang sendiri saat kondisinya selesai. Banner info dan sukses hilang saat pindah halaman. Tidak ada tombol tutup.
 2. **Isi dihitung dari data** (angka n, nama menu atau outlet).
-3. **Lebih dari satu banner:** urutan dari atas setup (B-01/B-02), error, peringatan, info. Maksimal dua sekaligus; kondisi lainnya cukup di blok Perlu tindakan T-01.
+3. **Lebih dari satu banner:** urutan dari atas setup (B-01/B-02), error, peringatan, info. Maksimal dua sekaligus di luar header setup; kondisi lainnya cukup di blok Perlu tindakan T-01.
 4. Banner tidak menggantikan blok **Perlu tindakan** T-01; di T-01 kondisi yang sama tampil sebagai baris, bukan banner.
 5. Banner tidak untuk pesan sesaat (itu toast).
 
@@ -803,7 +808,7 @@ Urutan penerapan ke layar: shell dulu (Sidebar, Top Bar, Customer Header/App Bar
 | Frame bantu | Berakhiran "· bantu buka" / "· bantu tutup", untuk animasi panel, drawer, bottom sheet. **Jangan dihapus** |
 | Frame simulasi | Tombol "Simulasi" di P-06 dan frame `Simulasi · Email Tautan Akses` hanya alat bantu prototype, bukan fitur |
 | Navigasi prototype | NAVIGATE antar frame tingkat atas yang berbeda; overlay untuk toast dan modal |
-| Gaya | Grayscale (Inter, teks hitam, border tipis). Garis putus-putus hanya untuk badge "Belum dipetakan" atau "Tidak dihubungkan" |
+| Gaya | Grayscale (Inter, teks hitam, border tipis). Garis putus-putus hanya untuk badge "Belum terhubung" atau "Tidak dihubungkan" |
 | Dropdown kosong | Border solid, placeholder teks (bukan putus-putus) |
 | Kolom "Frame Figma" | Di tabel state file modul, nama frame persis di Figma untuk mencocokkan wireframe |
 
@@ -816,6 +821,8 @@ Urutan penerapan ke layar: shell dulu (Sidebar, Top Bar, Customer Header/App Bar
 | `#1a1a1a` (toast) | umpan balik | `{status}-subtle` + border + ikon status |
 | `#1a1a1a` outline tebal (sebelum revisi) pada kartu terpilih | terpilih | `primary` 2px + `primary-subtle`; tidak terpilih `border-strong` 1px |
 | nav aktif bg `#ececec` + teks tebal | nav aktif | `primary-subtle` + `primary-strong` 600 |
+| nomor halaman aktif bg `#ececec` + angka gelap | halaman aktif | `primary-subtle` + `primary-strong` |
+| baris kategori tabel: bg `#f6f6f6` + teks `#808080` tidak tebal | Baris Grup | `background` + `text-muted` (caption) |
 | `#ececec` (thumbnail, badge, pill hitung, bar) | placeholder / netral | foto asli · `surface-hover` · `neutral-300` |
 | `#f6f6f6` (kartu info, banner, header tabel, panel auth) | latar info | `surface-hover` / `background` |
 | `#e0e0e0` | hairline | `border` |
@@ -914,3 +921,29 @@ Urutan penerapan ke layar: shell dulu (Sidebar, Top Bar, Customer Header/App Bar
 | 1.17.43 | 2 Des 2026 | T-04: teks "Diperpanjang otomatis oleh Ordexa" (di bawah "Token akses aktif s.d. ...") dan teks "Terdeteksi otomatis dari akun Pawoon saat menghubungkan." (kartu Pencatatan pesanan) dihapus. Baris data kartu Pencatatan diratakan ulang (jarak 73), teks token di header koneksi dipusatkan vertikal. |
 | 1.17.44 | 2 Des 2026 | S-04: toggle "Integrasi POS Pawoon" dihapus dari drawer Buat/Ubah Paket (9 frame Figma termasuk bantu); Integrasi POS selalu termasuk di semua paket (KT-10) |
 | 1.17.45 | 5 Des 2026 | Bagian 7: motion halaman dibuka. Isi halaman memudar masuk dan naik 8px (300ms) di layout dasbor, publik, dan auth; Customer hanya memudar |
+| 1.17.46 | 5 Des 2026 | Slicing Sprint 2: bagian 8.7 (header koneksi, label tautan panduan dan tombol Hubungkan) dan qr-card disamakan dengan komponen Figma DS/12; breakpoint `wide` 90rem ditambahkan di tokens/spacing.css |
+| 1.17.47 | 5 Des 2026 | Bagian 7: perbaikan gerakan lapisan. Latar memudar, gerakan tutup ditambahkan, drawer tidak lagi menggulir dialog, isi halaman tidak berkedip saat form dibuka, ditutup, atau disimpan |
+| 1.17.48 | 5 Des 2026 | T-14: tombol Cocokkan Otomatis selalu aktif (3 frame: hasil pencocokan, semua terhubung, setelah setup) |
+| 1.17.49 | 5 Des 2026 | B-05 hasil cocok otomatis menjadi banner sukses; frame T-14 hasil pencocokan disamakan |
+| 1.17.50 | 5 Des 2026 | Baris Grup tabel: latar neutral-50, teks caption redup. Tombol Halaman aktif: gaya lembut (latar primary-50, teks primary-700). Komponen Figma disamakan |
+| 1.17.51 | 5 Des 2026 | Panel QRIS: logo QRIS di bagian atas kartu QR (semua pembayaran QRIS). Komponen Figma disamakan |
+| 1.17.52 | 5 Des 2026 | Toast dengan pesan lebih dari 60 huruf bertahan 6 detik (token duration/toast-long). Variabel dan prototype Figma disamakan |
+| 1.17.53 | 5 Des 2026 | Banner setup (B-01, B-02) dipindah ke atas page header; banner lain tetap di bawahnya. Frame Figma sudah sesuai |
+| 1.17.54 | 5 Des 2026 | Toast dasbor pindah ke kanan bawah selama banner setup tampil. Frame toast Figma untuk alur setup disamakan |
+| 1.17.55 | 5 Des 2026 | B-06 tidak tampil selama banner setup tampil, supaya hanya ada satu ajakan. Frame Figma T-04 baru terhubung disamakan |
+| 1.17.56 | 5 Des 2026 | T-05 hasil impor menampilkan deskripsi dan foto dari Pawoon. Frame Figma disamakan |
+| 1.17.57 | 5 Des 2026 | T-05 setelah impor: contoh baris dengan grup opsi dari Pawoon. Frame Figma disamakan |
+| 1.17.58 | 5 Des 2026 | Produk bervarian: keterangan "n varian" di modal impor dan T-14; grup Varian di T-06 tanpa tombol hapus dan tambah, dengan keterangan di modal. Frame Figma ditambahkan |
+| 1.17.59 | 5 Des 2026 | Harga menu terpetakan mengikuti Pawoon: kolom harga terkunci di T-06 dengan keterangan, dan banner info B-04/B-05 menyebut menu yang harganya berubah. Frame Figma disamakan |
+| 1.17.60 | 5 Des 2026 | T-06 menampilkan pratinjau data Pawoon saat produk dipilih (foto, deskripsi, grup Varian dan Opsi Tambahan); komponen Unggah Gambar menerima pratinjau titipan halaman. Frame Figma disamakan |
+| 1.17.61 | 5 Des 2026 | T-06: teks memuat berwarna primary di bawah dropdown pemetaan; grup Varian diberi keterangan "Mengikuti varian di Pawoon". Frame Figma disamakan |
+| 1.17.62 | 5 Des 2026 | T-06: keterangan teks di baris grup Varian dihapus; diganti tombol hapus redup dengan keterangan saat disorot. Frame Figma disamakan |
+| 1.17.63 | 5 Des 2026 | T-06: keterangan "Mengikuti harga Pawoon." di bawah harga dihapus; tautan "Batal, pilih dari daftar" memakai warna teks utama. Frame Figma disamakan |
+| 1.17.64 | 5 Des 2026 | T-06: teks memuat dan pesan gagal pembacaan Pawoon dipindah ke paling atas form |
+| 1.17.65 | 5 Des 2026 | T-05: keterangan "Produk di POS Pawoon tidak ikut terhapus." di konfirmasi hapus menu dihapus. Frame Figma disamakan |
+| 1.17.66 | 5 Des 2026 | Banner setup menjadi header dengan deretan lima langkah dan tampil di halaman langkah selama onboarding. Komponen Setup Banner (properti `Tampilkan langkah`) dan 12 frame setup di Figma disamakan |
+| 1.17.67 | 5 Des 2026 | Header Koneksi POS memakai logo Pawoon sebagai pengganti tulisan. Figma disamakan |
+| 1.17.68 | 5 Des 2026 | P-01 bagian Integrasi POS: judul kotak "POS Pawoon" memakai logo Pawoon; Node Alur mendapat opsi logo. Figma disamakan |
+| 1.17.69 | 6 Des 2026 | Istilah pasangan menu diseragamkan menjadi "Terhubung" dan "Belum terhubung"; kolom T-05 dan field T-06 bernama "Produk POS". Figma disamakan |
+| 1.17.70 | 6 Des 2026 | T-06 menunggu seluruh data produk Pawoon: spinner, isian termasuk Ketersediaan diredupkan dan terkunci, Simpan nonaktif, lalu semua tampil sekaligus. Frame Figma `T-06 · Tambah Menu (memuat data Pawoon)` ditambahkan |
+| 1.17.71 | 6 Des 2026 | Pagination tabel dasbor menjadi 7 data per halaman (grid meja tetap 12, ringkasan tetap 5 dan 4). Figma disamakan |

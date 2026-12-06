@@ -51,6 +51,7 @@ Aturan:
 - Data paket dan harga diambil dari tabel `paket_langganan` (bukan teks tetap).
 - Catatan di bawah harga hanya: "Dibayar per bulan lewat QRIS, tanpa perpanjangan otomatis." (diputuskan 28 Nov 2026). Biaya transaksi QRIS tidak disebut di landing page; nama penyedia pembayaran juga tidak.
 - Susunan section: Navbar 72 → Hero → Cara Kerja → Fitur → Integrasi POS → Harga → FAQ → CTA gelap → Footer (lihat [design.md](../../design.md) bagian 5 Publik).
+- Nama Pawoon baru disebut mulai section Integrasi POS ke bawah; navbar, Hero, Cara Kerja, dan Fitur menulis "kasir" atau "POS kasir" (diputuskan 5 Des 2026).
 - Frame landing boleh lebih tinggi dari 960.
 - Satu primary button per section diperbolehkan (pengecualian aturan desain).
 

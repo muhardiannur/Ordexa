@@ -8,7 +8,7 @@
     - banners: daftar banner, lihat App\Support\Banners (diisi dari data oleh controller)
 
     Section: title, subtitle, actions, content, notifications (isi panel T-15).
-    Urutan isi: page header, banner, lalu content (tab, toolbar, tabel).
+    Urutan isi: banner setup, page header, banner lain, lalu content (tab, toolbar, tabel).
 --}}
 @extends('layouts.base')
 
@@ -17,6 +17,10 @@
     $role ??= auth()->user()?->peran?->value ?? 'owner';
     $userName ??= auth()->user()?->nama ?? '';
     $daftarBanner = \App\Support\Banners::pilih($banners ?? []);
+    // Banner setup tampil di atas judul halaman, sisanya di bawahnya.
+    [$bannerSetup, $bannerLain] = collect($daftarBanner)->partition(fn (array $banner): bool => $banner['jenis'] === 'setup');
+    // Selama banner setup tampil, toast pindah ke bawah supaya tidak menutupi tombolnya.
+    $toastBawah = $bannerSetup->isNotEmpty();
     $sidebar = [
         'role' => $role,
         'info-name' => $infoName ?? null,
@@ -42,11 +46,12 @@
             x-init="window.matchMedia('(min-width: 64rem)').addEventListener('change', (e) => { if (e.matches) $el.close() })"
             x-on:pagehide.window="$el.close()"
             aria-label="Menu navigasi"
-            class="m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 text-left backdrop:bg-transparent open:flex"
+            data-lapisan
+            class="m-0 h-dvh max-h-none w-screen max-w-none bg-transparent p-0 text-left backdrop:bg-transparent open:flex"
         >
             <x-overlay.scrim x-on:click="$el.closest('dialog').close()" />
 
-            <div tabindex="-1" autofocus class="relative h-full shadow-xl outline-hidden transition-transform duration-slow ease-standard starting:-translate-x-full">
+            <div data-panel="kiri" tabindex="-1" autofocus class="relative h-full shadow-xl outline-hidden">
                 <x-navigation.sidebar
                     :role="$sidebar['role']"
                     :info-name="$sidebar['info-name']"
@@ -74,7 +79,21 @@
             {{-- Area isi halaman. --}}
             <main class="flex-1 p-4 sm:p-6 lg:p-page-padding">
                 {{-- Konten selebar area, tidak dipusatkan; jarak kiri-kanan dari padding main (design.md 5). --}}
-                <div class="flex w-full animate-page-enter flex-col gap-section-gap motion-reduce:animate-none">
+                <div @class(['flex w-full flex-col gap-section-gap', 'animate-page-enter motion-reduce:animate-none' => \App\Support\GerakHalaman::perlu(request())])>
+                    {{-- Progres setup selama onboarding, paling atas supaya langkahnya langsung terlihat. --}}
+                    @foreach ($bannerSetup as $banner)
+                        <x-feedback.setup-banner
+                            :stage="$banner['stage'] ?? 'progress'"
+                            :step="$banner['step'] ?? 1"
+                            :step-name="$banner['stepName'] ?? null"
+                            :next-step="$banner['nextStep'] ?? null"
+                            :next-step-name="$banner['nextStepName'] ?? null"
+                            :action-href="$banner['actionHref'] ?? null"
+                            :guide-href="$banner['guideHref'] ?? url('/dashboard')"
+                            :steps="$banner['steps'] ?? []"
+                        />
+                    @endforeach
+
                     {{-- Judul, subjudul, dan tombol aksi halaman. --}}
                     @hasSection('title')
                         <div class="flex flex-wrap items-start justify-between gap-4">
@@ -90,28 +109,16 @@
                         </div>
                     @endif
 
-                    {{-- Banner pemberitahuan, termasuk progres setup. --}}
-                    @if ($daftarBanner)
+                    {{-- Banner pemberitahuan di bawah judul. --}}
+                    @if ($bannerLain->isNotEmpty())
                         <div class="flex flex-col gap-3">
-                            @foreach ($daftarBanner as $banner)
-                                @if ($banner['jenis'] === 'setup')
-                                    <x-feedback.setup-banner
-                                        :stage="$banner['stage'] ?? 'progress'"
-                                        :step="$banner['step'] ?? 1"
-                                        :step-name="$banner['stepName'] ?? null"
-                                        :next-step="$banner['nextStep'] ?? null"
-                                        :next-step-name="$banner['nextStepName'] ?? null"
-                                        :action-href="$banner['actionHref'] ?? null"
-                                        :guide-href="$banner['guideHref'] ?? url('/dashboard')"
-                                    />
-                                @else
-                                    <x-feedback.banner
-                                        :color="$banner['jenis'] === 'info' ? 'neutral' : $banner['jenis']"
-                                        :action-label="$banner['actionLabel'] ?? null"
-                                        :action-href="$banner['actionHref'] ?? null"
-                                        :action-form="$banner['actionForm'] ?? null"
-                                    >{{ $banner['message'] }}</x-feedback.banner>
-                                @endif
+                            @foreach ($bannerLain as $banner)
+                                <x-feedback.banner
+                                    :color="$banner['jenis'] === 'info' ? 'neutral' : $banner['jenis']"
+                                    :action-label="$banner['actionLabel'] ?? null"
+                                    :action-href="$banner['actionHref'] ?? null"
+                                    :action-form="$banner['actionForm'] ?? null"
+                                >{{ $banner['message'] }}</x-feedback.banner>
                             @endforeach
                         </div>
                     @endif

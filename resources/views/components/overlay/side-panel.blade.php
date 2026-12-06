@@ -22,15 +22,18 @@
     x-on:open-modal.window="if ($event.detail === @js($name) && ! $el.open) $el.showModal()"
     x-on:close-modal.window="if ($event.detail === @js($name)) $el.close()"
     @if ($show) x-init="$el.showModal()" @endif
-    @if ($closeHref) x-on:close="window.location.assign(@js($closeHref))" @endif
+    data-lapisan
+    @if ($show && $errors->any()) data-seketika x-effect="requestAnimationFrame(() => requestAnimationFrame(() => $el.removeAttribute('data-seketika')))" @endif
+    {{-- Pindah halaman menunggu gerakan tutup selesai. --}}
+    @if ($closeHref) x-on:close="Promise.allSettled($el.getAnimations({ subtree: true }).filter((a) => a instanceof CSSTransition).map((a) => a.finished)).then(() => window.location.assign(@js($closeHref)))" @endif
     aria-labelledby="{{ $name }}-title"
-    class="m-0 h-dvh max-h-none w-full max-w-none justify-end bg-transparent p-0 backdrop:bg-transparent open:flex"
+    class="m-0 h-dvh max-h-none w-screen max-w-none justify-end bg-transparent p-0 backdrop:bg-transparent open:flex"
 >
     <x-overlay.scrim x-on:click="$el.closest('dialog').close()" />
 
     {{-- Fokus awal pada panel (bukan tombol tutup); focus-panel="false" bila isi punya autofocus. --}}
-    <div tabindex="-1" @if ($focusPanel) autofocus @endif {{ $attributes->class([
-        'relative flex outline-hidden h-full w-full flex-col rounded-l-xl bg-bg-surface text-left shadow-xl transition-transform duration-slow ease-standard starting:translate-x-full',
+    <div data-panel="kanan" tabindex="-1" @if ($focusPanel) autofocus @endif {{ $attributes->class([
+        'relative flex outline-hidden h-full w-full flex-col rounded-l-xl bg-bg-surface text-left shadow-xl',
         'max-w-drawer-width' => ! $isDetail,
         'max-w-side-panel-width' => $isDetail,
     ]) }}>

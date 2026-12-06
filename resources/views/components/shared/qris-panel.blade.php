@@ -21,6 +21,9 @@
     </div>
 
     <div class="flex w-full max-w-87.5 flex-col items-center gap-3 rounded-xl border border-border-default bg-bg-surface p-4">
+        {{-- Logo QRIS supaya pembayar langsung tahu ini kode QRIS. --}}
+        <img src="{{ asset('images/logo-qris.png') }}" alt="QRIS, QR Code Standar Pembayaran Nasional" width="640" height="103" class="h-8 w-auto max-w-full object-contain">
+
         {{-- Jarak putih di sekeliling QR supaya mudah dipindai. --}}
         <div class="flex w-full max-w-qr-fit items-center justify-center bg-bg-surface p-5">
             <x-data.qr-code :svg="$svg" label="Kode QR pembayaran" fluid />

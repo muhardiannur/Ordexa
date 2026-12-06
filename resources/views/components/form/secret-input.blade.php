@@ -44,7 +44,7 @@
                 autocomplete="new-password"
                 spellcheck="false"
                 @if ($error) aria-invalid="true" @endif
-                aria-describedby="{{ $id }}-help"
+                @if ($error || $helper) aria-describedby="{{ $id }}-help" @endif
                 {{ $attributes->class('h-full w-full min-w-0 flex-1 bg-transparent text-body-sm pointer-coarse:text-body text-text-primary outline-hidden placeholder:text-text-muted') }}
             >
         @endif

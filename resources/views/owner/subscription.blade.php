@@ -4,7 +4,7 @@
     - businessName
     - subscription: ['status', 'nama_paket', 'harga', 'tanggal_berakhir', 'sisa_hari', 'akhir_tenggang']
     - usage: [['label', 'used', 'max' (null = tanpa batas), 'unit']], usageNote
-    - invoices: paginator (paginate(5)->withQueryString()) berisi ['tanggal_bayar', 'periode_mulai',
+    - invoices: paginator (paginate(7)->withQueryString()) berisi ['tanggal_bayar', 'periode_mulai',
       'periode_selesai', 'nama_paket', 'nominal', 'metode', 'status_label', 'status_color', 'unduh_url' (opsional)]
     - plans: pilihan Ubah Paket [['id_paket', 'nama_paket', 'harga', 'ringkasan', 'saat_ini' => bool,
       'alasan_nonaktif' (opsional)]]
@@ -68,7 +68,7 @@
             :ends-at="$subscription['tanggal_berakhir']"
             :days-left="$subscription['sisa_hari'] ?? null"
             :grace-ends-at="$subscription['akhir_tenggang'] ?? null"
-            :note="$subscription['status'] === 'aktif' ? 'Perpanjangan dilakukan manual setiap periode. Tagihan baru terbit otomatis '.$reminderDays.' hari sebelum masa aktif berakhir dan Anda akan diingatkan lewat notifikasi.' : null"
+            :note="$subscription['status'] === 'aktif' ? 'Perpanjangan tidak otomatis. Tagihan dan pengingat muncul '.$reminderDays.' hari sebelum berakhir.' : null"
             renew-form="form-perpanjang"
             change-modal="ubah-paket"
         />

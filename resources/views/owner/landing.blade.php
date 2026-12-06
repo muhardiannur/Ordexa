@@ -19,7 +19,7 @@
     $steps = [
         ['01', 'Scan QR di meja', 'Pelanggan membuka menu di ponsel tanpa mengunduh aplikasi. Nomor meja terisi otomatis.'],
         ['02', 'Pesan dan bayar', 'Pilih menu, tulis catatan, lalu bayar dengan QRIS atau di kasir.'],
-        ['03', 'Struk keluar di dapur', 'Pesanan masuk ke POS Pawoon, dan struk dapur tercetak seperti biasa.'],
+        ['03', 'Dapur terima struk', 'Pesanan otomatis masuk ke kasir dan diteruskan ke dapur, tanpa diketik ulang.'],
         ['04', 'Pantau dari dasbor', 'Lihat pesanan masuk dan penjualan harian dari satu halaman.'],
     ];
 
@@ -27,12 +27,12 @@
     $features = [
         [
             'Menu dan meja siap di satu tempat',
-            'Impor produk dari Pawoon atau tambah menu sendiri, lengkap dengan foto, harga, dan varian. Tiap meja punya kode QR siap cetak.',
+            'Impor produk dari POS kasir atau tambah menu sendiri, lengkap dengan foto, harga, dan varian. Tiap meja punya kode QR siap cetak.',
             ['Tandai menu habis dengan satu klik', 'Menu rapi per kategori', 'Unduh QR meja dalam PDF'],
         ],
         [
             'Pesanan masuk kasir tanpa diketik ulang',
-            'Setiap pesanan langsung diteruskan ke Pawoon, dan struk dapur tercetak seperti biasa.',
+            'Setiap pesanan langsung diteruskan ke kasir, dan struk dapur tercetak seperti biasa.',
             ['Terlihat pesanan mana yang sudah masuk kasir', 'Dikirim ulang otomatis kalau gagal', 'Ada notifikasi saat pesanan baru masuk'],
         ],
         [
@@ -61,7 +61,7 @@
     <section class="bg-bg-surface px-4 py-16 sm:px-8 lg:py-30">
         <div class="{{ $container }} grid items-center gap-12 lg:grid-cols-2">
             <div class="flex flex-col items-start gap-6">
-                <x-public.hero-label>Untuk F&amp;B pengguna Pawoon</x-public.hero-label>
+                <x-public.hero-label>Untuk kafe, resto, dan kedai</x-public.hero-label>
                 <h1 class="text-h1 text-text-primary xl:text-display">Pesan dari meja, langsung masuk kasir.</h1>
                 <p class="max-w-125 text-body text-text-secondary">Pelanggan scan QR, pilih menu, dan pesan dari ponselnya. Kasirmu tidak perlu mengetik ulang.</p>
                 <div class="flex flex-wrap items-center gap-3">
@@ -69,7 +69,7 @@
                     <x-action.button variant="secondary" :size="52" href="#cara-kerja">Lihat Cara Kerja</x-action.button>
                 </div>
                 <ul class="flex flex-wrap items-center gap-x-8 gap-y-3 pt-6">
-                    <x-public.check-point>Tetap pakai POS Pawoon</x-public.check-point>
+                    <x-public.check-point>Terhubung ke POS kasir</x-public.check-point>
                     <x-public.check-point>Bayar QRIS atau tunai</x-public.check-point>
                     <x-public.check-point>Tanpa unduh aplikasi</x-public.check-point>
                 </ul>
@@ -154,7 +154,7 @@
                                 <x-icon name="chevron-down" class="-mt-3" />
                             </span>
                         @endunless
-                        <x-public.flow-node :title="$title" :description="$text" :highlighted="$title === 'Ordexa'" />
+                        <x-public.flow-node :title="$title" :description="$text" :highlighted="$title === 'Ordexa'" :logo="$title === 'POS Pawoon' ? 'images/logo-pawoon.png' : null" />
                     </li>
                 @endforeach
             </ol>

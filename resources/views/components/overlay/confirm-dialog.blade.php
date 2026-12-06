@@ -29,17 +29,20 @@
     x-on:open-modal.window="if ($event.detail === @js($name) && ! $el.open) $el.showModal()"
     x-on:close-modal.window="if ($event.detail === @js($name)) $el.close()"
     @if ($show) x-init="$el.showModal()" @endif
+    data-lapisan
+    @if ($show && $errors->any()) data-seketika x-effect="requestAnimationFrame(() => requestAnimationFrame(() => $el.removeAttribute('data-seketika')))" @endif
     role="alertdialog"
     aria-labelledby="{{ $name }}-title"
     @if ($description) aria-describedby="{{ $name }}-description" @endif
-    class="m-0 h-dvh max-h-none w-full max-w-none items-center justify-center bg-transparent p-4 backdrop:bg-transparent open:flex"
+    class="m-0 h-dvh max-h-none w-screen max-w-none items-center justify-center bg-transparent p-4 backdrop:bg-transparent open:flex"
 >
     <x-overlay.scrim x-on:click="$el.closest('dialog').close()" />
 
     <{{ $wrapper }}
+        data-panel="tengah"
         @if ($action !== null) method="POST" action="{{ $action }}" @endif
         {{ $attributes->class([
-            'relative flex max-h-full w-full flex-col gap-6 overflow-y-auto rounded-xl bg-bg-surface p-6 text-left shadow-xl transition duration-base ease-standard starting:translate-y-2 starting:opacity-0',
+            'relative flex max-h-full w-full flex-col gap-6 overflow-y-auto rounded-xl bg-bg-surface p-6 text-left shadow-xl',
             'max-w-modal-width' => ! $isDanger,
             'max-w-modal-width-destructive' => $isDanger,
         ]) }}

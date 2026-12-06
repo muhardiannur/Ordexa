@@ -1,13 +1,17 @@
 {{--
     DS/07 Toast. Dirender sekali oleh layout dari session('toast'); halaman tidak memanggilnya.
     Aksi di browser (misalnya salin tautan) cukup: $dispatch('toast', { variant, message }).
-    Hilang sendiri setelah 3000 ms (token duration/toast).
+    Hilang sendiri setelah 3000 ms (token duration/toast); pesan lebih dari 60 huruf 6000 ms
+    (token duration/toast-long) supaya sempat dibaca.
+    bottom: dasbor di kanan bawah, dipakai selama banner setup tampil di atas halaman.
 --}}
 @props([
     'variant' => 'success',
     'message' => null,
     'platform' => 'dashboard',
+    'bottom' => false,
     'duration' => 3000,
+    'longDuration' => 6000,
 ])
 
 <div
@@ -23,7 +27,8 @@
             this.pesan = pesan;
             this.tampil = true;
             clearTimeout(this.pengatur);
-            this.pengatur = setTimeout(() => (this.tampil = false), @js((int) $duration));
+            const lama = String(pesan ?? '').length > 60 ? @js((int) $longDuration) : @js((int) $duration);
+            this.pengatur = setTimeout(() => (this.tampil = false), lama);
         },
     }"
     x-init="if (pesan) $nextTick(() => buka(jenis, pesan))"
@@ -31,7 +36,9 @@
     aria-live="polite"
     {{ $attributes->class([
         'pointer-events-none fixed z-50',
-        'top-20 right-4 left-4 sm:right-8 sm:left-auto sm:w-toast-width' => $platform !== 'customer',
+        'right-4 left-4 sm:right-8 sm:left-auto sm:w-toast-width' => $platform !== 'customer',
+        'top-20' => $platform !== 'customer' && ! $bottom,
+        'bottom-4 sm:bottom-8' => $platform !== 'customer' && $bottom,
         'top-4 left-1/2 w-full max-w-customer-max-width -translate-x-1/2 px-5' => $platform === 'customer',
     ]) }}
 >

@@ -50,9 +50,90 @@
         display: none !important;
     }
 
-    /* Latar tidak ikut tergulir saat modal, panel, atau sheet terbuka. */
+    /* Latar tidak ikut tergulir saat modal, panel, atau sheet terbuka. Ruang scrollbar dijaga supaya isi tidak bergeser. */
     html:has(dialog:modal) {
         overflow: hidden;
+        padding-right: var(--lebar-gulir, 0px);
+    }
+
+    /* Modal, panel, sheet, dan drawer. Clip supaya fokus ke panel yang masih di luar layar tidak menggulir dialog. */
+    dialog[data-lapisan] {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        overflow: clip;
+        /* Dialog ditahan tampil sampai gerakan tutup selesai. */
+        transition:
+            display var(--duration-slow) allow-discrete,
+            overlay var(--duration-slow) allow-discrete;
+    }
+
+    dialog[data-lapisan]:not([open]) {
+        pointer-events: none;
+    }
+
+    /* Latar gelap memudar masuk dan keluar. */
+    dialog[data-lapisan] > [data-scrim] {
+        opacity: 0;
+        transition: opacity var(--duration-base) cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    dialog[data-lapisan][open] > [data-scrim] {
+        opacity: 1;
+    }
+
+    /* Panel bergerak sesuai arah datangnya. */
+    dialog[data-lapisan] > [data-panel] {
+        transition:
+            translate var(--duration-slow) cubic-bezier(0.4, 0, 0.2, 1),
+            opacity var(--duration-base) cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    dialog[data-lapisan]:not([open]) > [data-panel='tengah'] {
+        opacity: 0;
+        translate: 0 calc(var(--spacing) * 2);
+    }
+
+    dialog[data-lapisan]:not([open]) > [data-panel='kanan'] {
+        translate: 100% 0;
+    }
+
+    dialog[data-lapisan]:not([open]) > [data-panel='kiri'] {
+        translate: -100% 0;
+    }
+
+    dialog[data-lapisan]:not([open]) > [data-panel='bawah'] {
+        translate: 0 100%;
+    }
+
+    /* Keadaan awal saat dibuka, sama dengan keadaan tertutup. */
+    @starting-style {
+        dialog[data-lapisan][open] > [data-scrim] {
+            opacity: 0;
+        }
+
+        dialog[data-lapisan][open] > [data-panel='tengah'] {
+            opacity: 0;
+            translate: 0 calc(var(--spacing) * 2);
+        }
+
+        dialog[data-lapisan][open] > [data-panel='kanan'] {
+            translate: 100% 0;
+        }
+
+        dialog[data-lapisan][open] > [data-panel='kiri'] {
+            translate: -100% 0;
+        }
+
+        dialog[data-lapisan][open] > [data-panel='bawah'] {
+            translate: 0 100%;
+        }
+    }
+
+    /* Dialog yang dibuka lagi sesudah galat form langsung tampil, tidak mengulang gerakan. */
+    dialog[data-lapisan][data-seketika] > [data-scrim],
+    dialog[data-lapisan][data-seketika] > [data-panel] {
+        transition: none;
     }
 
     @media (prefers-reduced-motion: reduce) {

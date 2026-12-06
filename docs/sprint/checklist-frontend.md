@@ -30,7 +30,7 @@ Letak file dan penamaan variabel: [struktur-kode.md](../struktur-kode.md) 10.2. 
 - [x] **W** Ikon: 64 SVG Lucide di `resources/svg/icons/` + `icon.blade.php`
 - [x] **W** Interaktivitas ringan (modal, dropdown, tab, bottom sheet, toast hilang otomatis ±3 detik, hitung mundur, polling status, salin tautan): Alpine.js (`npm i alpinejs`, diinisialisasi di `resources/js/app.js`, dibundel Vite, tanpa CDN), polling dengan `fetch`; tanpa framework SPA (keputusan 24 Nov 2026)
 - [x] **W** Helper format tampilan di satu tempat (`app/Support/Format.php`): Rupiah `Rp22.000`, jam `10.42`, tanggal `6 Nov 2026`; semua view memakainya, tidak ada format manual di Blade
-- [x] **W** Paginator Laravel dirender lewat `x-navigation.pagination` ("Menampilkan 1-5 dari N <jenis data>", Sebelumnya/Berikutnya nonaktif di ujung)
+- [x] **W** Paginator Laravel dirender lewat `x-navigation.pagination` ("Menampilkan 1-7 dari N <jenis data>", Sebelumnya/Berikutnya nonaktif di ujung)
 
 Komponen dasar (letak, tag, dan padanan Figma: [struktur-kode.md](../struktur-kode.md) 10.1). Komponen pola per aktor (`customer/`, `owner/`, `super-admin/`, `public/`, `shared/`) dibuat bersama halaman pertama yang memakainya di sprint masing-masing. Setiap komponen mencakup semua variasi di Figma (varian properti dan State Default, Hover, Pressed, Focus, Error, Disabled, Loading); loading tombol: spinner di kiri label, ukuran tetap, klik nonaktif.
 
@@ -47,10 +47,10 @@ Komponen dasar (letak, tag, dan padanan Figma: [struktur-kode.md](../struktur-ko
 - [x] **W** Layout `dashboard` peran Owner: sidebar 248px, top bar nama + avatar, ikon lonceng, tombol Keluar di bawah sidebar
 - [x] **W** Layout `dashboard` peran Super Admin: sidebar, top bar tanpa lonceng
 - [x] **W** Responsif dasbor: di bawah `lg` sidebar menjadi drawer dari tombol burger; tabel lebar scroll horizontal di dalam container (T-02 dan T-03 juga untuk tablet)
-- [x] **W** Slot banner di bawah page header (urutan setup, error, peringatan, info; maksimal dua sekaligus; tidak bisa ditutup), diisi dari data ([design](../design.md) 9.4)
+- [x] **W** Slot banner di bawah page header, khusus banner setup di atas page header (urutan setup, error, peringatan, info; maksimal dua sekaligus; tidak bisa ditutup), diisi dari data ([design](../design.md) 9.4)
 - [x] **W** Semua layout (publik, auth, dashboard, customer) membaca `session('toast')` sekali dan merender `<x-feedback.toast>` (`variant`, `message`); halaman tidak merender toast sendiri
 - [x] **P** Halaman error umum (404, 403, 419, 429, 500) memakai layout auth/publik + `empty-state`; tidak digambar di Figma, jadi teks sendiri dan komponen yang sudah ada saja (keputusan 24 Nov 2026)
-- [x] **P** Efek motion saat halaman dibuka, dipasang di layout: isi memudar masuk dan naik sedikit, Customer hanya memudar, mati bila perangkat meminta gerakan dikurangi ([design](../design.md) 7)
+- [x] **P** Efek motion saat halaman dibuka, dipasang di layout: isi memudar masuk dan naik sedikit, Customer hanya memudar, hanya saat pindah menu, mati bila perangkat meminta gerakan dikurangi; modal, panel, sheet, dan drawer bergerak saat dibuka dan ditutup tanpa menggeser halaman ([design](../design.md) 7)
 
 ### 1.3 Login dan sandi · P-04, P-05, P-07 · [login-sandi](../modul/publik/login-sandi.md) · Figma OW / SA
 
@@ -84,7 +84,7 @@ Komponen dasar (letak, tag, dan padanan Figma: [struktur-kode.md](../struktur-ko
 
 - [x] **W** Kartu paket aktif: nama, harga per bulan, tanggal berakhir, chip status
 - [x] **W** Pemakaian paket (menu aktif dan meja aktif terhadap batas)
-- [x] **W** Tabel riwayat tagihan (tanggal, periode, paket, nominal, metode, status), pagination 5
+- [x] **W** Tabel riwayat tagihan (tanggal, periode, paket, nominal, metode, status), pagination 7
 - [x] **P** Unduh bukti pada riwayat + toast "Bukti diunduh" (backend: lihat checklist backend 1.7)
 - [x] **W** Perpanjang memakai `shared/qris-modal`, lalu state Perpanjangan Berhasil (tanggal baru, riwayat bertambah, toast)
 - [x] **W** Ubah Paket: daftar paket, tombol bayar nonaktif sampai paket baru dipilih, `shared/qris-modal`, lalu state Ganti Paket Berhasil
@@ -111,80 +111,87 @@ Email tidak bisa memakai class Tailwind. Semua email memakai Laravel Markdown Ma
 
 ### 2.1 Onboarding · P-06 · [onboarding-profil](../modul/owner/onboarding-profil.md) · Figma OW
 
-- [ ] **W** Kartu progres 5 langkah, enam state: 0/5, 1/5, 2/5, 3/5, 4/5, selesai (semua centang + ajakan menuju dasbor); tiap kartu langkah menuju halamannya
-- [ ] **W** Komponen setup banner: progres (B-01) dan "Langkah n selesai" (B-02), termasuk varian "Langkah 3 dan 4 selesai" dan "Semua langkah setup selesai"
-- [ ] **W** Banner B-01/B-02 tampil di halaman tujuan yang benar: T-12, T-04, T-05/T-06, T-14, T-07, dengan tombol "← Kembali ke panduan awal"
-- [ ] **W** Aturan tampil banner: hanya bila halaman dibuka dari kartu P-06 (parameter di URL), tidak tampil lewat menu samping atau setelah lima langkah selesai, hilang saat pindah halaman; B-02 menggantikan B-01 seketika setelah langkah selesai; bila langkah terakhir yang tersisa bukan langkah 5, B-02 menyebut langkah berikutnya yang belum selesai
+- [x] **W** Kartu progres 5 langkah, enam state: 0/5, 1/5, 2/5, 3/5, 4/5, selesai (semua centang + ajakan menuju dasbor); tiap kartu langkah menuju halamannya
+- [x] **W** Komponen setup banner: progres (B-01) dan "Langkah n selesai" (B-02), termasuk varian "Langkah 3 dan 4 selesai" dan "Semua langkah setup selesai"
+- [x] **W** Banner B-01/B-02 tampil di halaman tujuan yang benar: T-12, T-04, T-05/T-06, T-14, T-07, dengan tombol "← Kembali ke panduan awal"
+- [x] **W** Aturan tampil banner: hanya bila halaman dibuka dari kartu P-06 (parameter di URL), tidak tampil lewat menu samping atau setelah lima langkah selesai, hilang saat pindah halaman; B-02 menggantikan B-01 seketika setelah langkah selesai; bila langkah terakhir yang tersisa bukan langkah 5, B-02 menyebut langkah berikutnya yang belum selesai
 
 ### 2.2 Profil usaha · T-12 · [onboarding-profil](../modul/owner/onboarding-profil.md)
 
-- [ ] **W** Form profil: nama usaha, unggah logo (PNG atau JPG maks. 1 MB, state galat ukuran/format), alamat; tanpa field kontak (I-19)
-- [ ] **W** Jam operasional per hari
-- [ ] **W** Tautan halaman menu (dipakai semua QR meja) + tombol salin, toast "Tautan disalin"
-- [ ] **W** State: belum lengkap, terisi, tersimpan (toast "Profil disimpan"), setup terisi dan setup tersimpan (banner B-01 lalu B-02 "Langkah 1 selesai")
+- [x] **W** Form profil: nama usaha, unggah logo (PNG atau JPG maks. 1 MB, state galat ukuran/format), alamat; tanpa field kontak (I-19)
+- [x] **W** Jam operasional per hari
+- [x] **W** Tautan halaman menu (dipakai semua QR meja) + tombol salin, toast "Tautan halaman menu disalin"
+- [x] **W** State: belum lengkap, terisi, tersimpan (toast "Profil usaha berhasil disimpan"), setup terisi dan setup tersimpan (banner B-01 lalu B-02 "Langkah 1 selesai")
 
 ### 2.3 Koneksi POS · T-04 · [pengaturan-pos](../modul/owner/pengaturan-pos.md) · Figma OW
 
-- [ ] **W** Tab Pengaturan POS (Koneksi, Pemetaan Menu)
-- [ ] **W** Belum terhubung: form Application ID dan Secret Key (input rahasia, tidak menampilkan nilai utuh setelah disimpan), tautan Panduan kredensial + modal panduan
-- [ ] **W** Memverifikasi (loading pada tombol "Simpan dan Hubungkan"; tidak ada tombol Uji Koneksi) dan galat kredensial tidak valid / jaringan
-- [ ] **W** Pilih outlet dan pesanan: outlet tujuan, tipe penjualan, metode bayar untuk QRIS (dari daftar Pawoon, bantuan "Jika belum ada, buat dulu di dasbor Pawoon."), Simpan dan Mulai Sinkron (nonaktif sampai ketiganya dipilih), Kembali
-- [ ] **W** Daftar metode bayar kosong (tidak digambar, teks sendiri, `// TBD:` KT-98): dropdown nonaktif, petunjuk membuat metode "QRIS Ordexa" di dasbor Pawoon, tautan Muat ulang daftar
-- [ ] **W** Baru terhubung: ringkasan read-only, toast "POS terhubung", banner B-06 yang teksnya bergantung kondisi (belum ada menu: ajakan Impor Menu; ada menu belum terhubung: ajakan Petakan Menu); saat onboarding B-02 "Langkah 2 selesai · Berikutnya: Tambah menu beserta kategorinya"
-- [ ] **W** Terhubung: header koneksi (`status-pill-pos` 4 state + outlet, "Token akses aktif s.d. …" tanpa teks perpanjangan), kartu Kredensial (Application ID dan Secret Key tersamar, Ganti Kredensial) dan kartu Pencatatan pesanan di Pawoon (tiga baris: Outlet tujuan, Tipe penjualan, Metode bayar untuk QRIS; tanpa deskripsi dan petunjuk) sejajar tinggi dalam grid dua kolom, tombol Putuskan Integrasi
-- [ ] **W** Dialog konfirmasi Putuskan Integrasi (tombol danger), toast "Integrasi diputus"
-- [ ] **W** Nonaktif: pill Nonaktif, banner B-07, ajakan Hubungkan Lagi ke form
-- [ ] **W** Status Gagal (tidak digambar, teks sendiri; token tidak bisa diperbarui / kredensial dicabut): pill Gagal + pesan galat + ajakan Ganti Kredensial
+- [x] **W** Tab Pengaturan POS (Koneksi, Pemetaan Menu)
+- [x] **W** Belum terhubung: form Application ID dan Secret Key (input rahasia, tidak menampilkan nilai utuh setelah disimpan), tautan Panduan kredensial + modal panduan
+- [x] **W** Memverifikasi (loading pada tombol "Hubungkan"; tidak ada tombol Uji Koneksi) dan galat kredensial tidak valid / jaringan
+- [x] **W** Pilih outlet dan pesanan: outlet tujuan, tipe penjualan, metode bayar untuk QRIS (dari daftar Pawoon, bantuan "Jika belum ada, buat dulu di dasbor Pawoon."), Simpan dan Mulai Sinkron (nonaktif sampai ketiganya dipilih), Kembali
+- [x] **W** Daftar metode bayar kosong (tidak digambar, teks sendiri, `// TBD:` KT-98): dropdown nonaktif, petunjuk membuat metode "QRIS Ordexa" di dasbor Pawoon, tautan Muat ulang daftar
+- [x] **W** Baru terhubung: ringkasan read-only, toast "Pawoon berhasil terhubung", banner B-06 yang teksnya bergantung kondisi (belum ada menu: ajakan Impor Menu; ada menu belum terhubung: ajakan Petakan Menu); saat onboarding hanya B-02 "Langkah 2 selesai · Berikutnya: Tambah menu beserta kategorinya" (B-06 disembunyikan)
+- [x] **W** Terhubung: header koneksi (`status-pill-pos` 4 state + outlet, "Token akses aktif s.d. …" tanpa teks perpanjangan), kartu Kredensial (Application ID dan Secret Key tersamar, Ganti Kredensial) dan kartu Pencatatan pesanan di Pawoon (tiga baris: Outlet tujuan, Tipe penjualan, Metode bayar untuk QRIS; tanpa deskripsi dan petunjuk) sejajar tinggi dalam grid dua kolom, tombol Putuskan Integrasi
+- [x] **W** Dialog konfirmasi Putuskan Integrasi (tombol danger), toast "Integrasi Pawoon dinonaktifkan"
+- [x] **W** Nonaktif: pill Nonaktif, banner B-07, ajakan Hubungkan Lagi ke form
+- [x] **W** Status Gagal (tidak digambar, teks sendiri; token tidak bisa diperbarui / kredensial dicabut): pill Gagal + pesan galat + ajakan Ganti Kredensial
 
 ### 2.4 Menu · T-05, T-06 · [menu](../modul/owner/menu.md) · Figma OW
 
-- [ ] **W** Tabel menu per kategori (`group-row`): kolom Menu, Kategori, Harga, Opsi, Pemetaan POS (badge Terpetakan / Belum dipetakan), Tersedia (toggle), Aksi; ringkasan "n menu · n habis" (total, bukan per halaman), info kuota; menu hasil impor tanpa deskripsi menampilkan "Belum ada deskripsi"
-- [ ] **W** Pencarian, filter kategori dan status; pagination 5 (judul kategori tampil lagi per halaman)
-- [ ] **W** Toggle tersedia: baris redup bila habis, jumlah "habis" bertambah, toast
-- [ ] **W** Hapus menu: dialog konfirmasi, toast "Menu dihapus"
-- [ ] **W** Empty state dua varian: POS terhubung (Impor dari Pawoon + Tambah Manual) dan POS belum terhubung (hanya Tambah Manual, tombol impor tidak ditampilkan, tautan "Hubungkan POS Kasir →")
-- [ ] **W** Banner B-04 (menu belum dipetakan) dengan tautan ke T-14
-- [ ] **W** Drawer form item menu: kosong, tambah, ubah; unggah foto (`// TBD:` KT-72, usulan maks. 2 MB), nama, kategori, harga (awalan Rp), deskripsi opsional, ketersediaan; toast "Menu ditambahkan" dan "Perubahan disimpan"
-- [ ] **W** Field Pemetaan produk POS di drawer: pilih produk Pawoon (boleh kosong, diisi nanti di T-14; produk yang sudah terpakai ditandai), sumber data sama dengan T-14
-- [ ] **W** Kuota menu penuh (tidak digambar, `// TBD:` KT-26): tombol Tambah Menu nonaktif dengan tautan Ubah Paket ke T-13
-- [ ] **P** Bagian opsi dan varian di drawer + modal "Tambah Grup Opsi" (nama grup, Wajib atau tidak, jumlah pilihan, pilihan dengan tambahan harga; grup bertambah terdaftar)
+- [x] **W** Tabel menu per kategori (`group-row`): kolom Menu, Kategori, Harga, Opsi, Produk POS (badge Terhubung / Belum terhubung), Tersedia (toggle), Aksi; ringkasan "n menu · n habis" (total, bukan per halaman), info kuota; menu hasil impor tanpa deskripsi menampilkan "Belum ada deskripsi"
+- [x] **W** Pencarian, filter kategori dan status; pagination 7 (judul kategori tampil lagi per halaman)
+- [x] **W** Toggle tersedia: baris redup bila habis, jumlah "habis" bertambah, toast
+- [x] **W** Hapus menu: dialog konfirmasi, toast "Menu dihapus"
+- [x] **W** Empty state dua varian: POS terhubung (Impor dari Pawoon + Tambah Manual) dan POS belum terhubung (hanya Tambah Manual, tombol impor tidak ditampilkan, tautan "Hubungkan POS Kasir →")
+- [x] **W** Banner B-04 (menu belum dipetakan) dengan tautan ke T-14
+- [x] **W** Drawer form item menu: kosong, tambah, ubah; unggah foto (`// TBD:` KT-72, usulan maks. 2 MB), nama, kategori, harga (awalan Rp), deskripsi opsional, ketersediaan; toast "Menu ditambahkan" dan "Perubahan disimpan"
+- [x] **W** Field Produk POS di drawer: pilih produk Pawoon (boleh kosong, diisi nanti di T-14; produk yang sudah terpakai ditandai), sumber data sama dengan T-14
+- [x] **W** Kuota menu penuh (tidak digambar, `// TBD:` KT-26): tombol Tambah Menu nonaktif dengan tautan Ubah Paket ke T-13
+- [x] **P** Bagian opsi dan varian di drawer + modal "Tambah Grup Opsi" (nama grup, Wajib atau tidak, jumlah pilihan, pilihan dengan tambahan harga; grup bertambah terdaftar)
+- [x] **P** Grup Varian dari Pawoon: tanpa hapus grup, tanpa tambah atau hapus pilihan, nama bisa diubah; produk bervarian berketerangan "n varian" di modal impor dan T-14
+- [x] **P** Harga asal Pawoon terkunci di T-06; banner info menu yang harganya berubah di T-05 dan T-14
+- [x] **P** T-06: memilih produk Pawoon mengisi nama dan kategori; pilihan dikembalikan memulihkan isian
+- [x] **P** T-06: pratinjau deskripsi, foto, grup Varian, dan Opsi Tambahan saat produk dipilih
+- [x] **P** T-06: data produk Pawoon tampil sekaligus setelah lengkap; isian terkunci dan Simpan nonaktif selama menunggu
+- [x] **P** T-06: data terbaru menimpa isian otomatis saja; tombol hapus redup di grup Varian
+- [x] **P** Header setup dengan deretan lima langkah di halaman onboarding
 
 ### 2.5 Impor dari Pawoon · [menu](../modul/owner/menu.md)
 
-- [ ] **P** Tombol Impor dari Pawoon di header T-05 (nonaktif + tautan Hubungkan POS bila belum terhubung)
-- [ ] **P** Modal impor: memuat produk ("Mengambil produk dari Pawoon…"), daftar bergulir (tanpa pagination) dengan kotak pilih, pencarian, filter kategori, jumlah produk; kotak pilih di header memilih semua produk yang bisa dipilih pada hasil pencarian dan filter; pilihan tetap tersimpan saat mencari atau memfilter
-- [ ] **P** Gagal mengambil produk (tidak digambar, teks sendiri): pesan galat di modal, tombol Coba Lagi; kredensial tidak valid: tautan ke T-04
-- [ ] **P** Baris nonaktif (redup, kotak nonaktif, keterangan): "Sudah jadi menu: nama menu", "Harga Rp0 di Pawoon", "Nama sudah dipakai menu Ordexa" (`// TBD:` KT-25)
-- [ ] **P** Ringkasan "n produk dipilih · Sisa kuota: x menu", tombol "Impor n Menu"; melebihi kuota (tidak digambar): ringkasan berwarna peringatan, Impor nonaktif, tautan Ubah paket ke T-13
-- [ ] **P** Hasil impor: toast "n menu diimpor dari Pawoon", menu masuk kategori masing-masing, B-04 tetap bila masih ada menu manual belum terhubung; saat onboarding T-05 setup (menu diimpor) dengan B-02 "Langkah 3 dan 4 selesai" tanpa B-04
+- [x] **P** Tombol Impor dari Pawoon di header T-05 (nonaktif + tautan Hubungkan POS bila belum terhubung)
+- [x] **P** Modal impor: memuat produk ("Mengambil produk dari Pawoon…"), daftar bergulir (tanpa pagination) dengan kotak pilih, pencarian, filter kategori, jumlah produk; kotak pilih di header memilih semua produk yang bisa dipilih pada hasil pencarian dan filter; pilihan tetap tersimpan saat mencari atau memfilter
+- [x] **P** Gagal mengambil produk (tidak digambar, teks sendiri): pesan galat di modal, tombol Coba Lagi; kredensial tidak valid: tautan ke T-04
+- [x] **P** Baris nonaktif (redup, kotak nonaktif, keterangan): "Sudah jadi menu: nama menu", "Harga Rp0 di Pawoon", "Nama sudah dipakai menu Ordexa" (`// TBD:` KT-25)
+- [x] **P** Ringkasan "n produk dipilih · Sisa kuota: x menu", tombol "Impor n Menu"; melebihi kuota (tidak digambar): ringkasan berwarna peringatan, Impor nonaktif, tautan Ubah paket ke T-13
+- [x] **P** Hasil impor: toast "n menu diimpor dari Pawoon", menu masuk kategori masing-masing, B-04 tetap bila masih ada menu manual belum terhubung; saat onboarding T-05 setup (menu diimpor) dengan B-02 "Langkah 3 dan 4 selesai" tanpa B-04
 
 ### 2.6 Pemetaan menu · T-14 · [pengaturan-pos](../modul/owner/pengaturan-pos.md)
 
-- [ ] **W** Tabel produk Pawoon (nama, kode, kategori), Harga, dropdown menu Ordexa (menu yang dipakai produk lain ditandai "sudah terpakai"), status Tidak dihubungkan (netral, garis putus-putus) dan Terhubung; baris Tidak dihubungkan di atas; pagination 5
-- [ ] **W** State: belum ada produk (empty state + Impor Produk dari POS), mengimpor (loading penuh halaman), baru diimpor, hasil pencocokan otomatis, semua terhubung, ada menu belum terhubung, setelah diperbarui
-- [ ] **W** State belum ada menu Ordexa (tidak digambar, teks sendiri): empty state "Belum ada menu di Ordexa", tombol Impor dari Pawoon (membuka modal di T-05) dan tautan Tambah Menu
-- [ ] **W** Aksi: Cocokkan Otomatis (primary di "baru diimpor", nonaktif setelah dipakai), Simpan Pemetaan (nonaktif di "baru diimpor"), Perbarui Produk (tidak tampil di "baru diimpor" dan "hasil cocok otomatis"); toast "Pemetaan disimpan", "Produk diperbarui"
-- [ ] **W** Pilihan yang belum disimpan bertahan antarhalaman
-- [ ] **W** Banner B-05 tiga varian: belum punya produk POS (peringatan), hasil cocok otomatis (info), produk baru ditemukan (info)
-- [ ] **P** Ringkasan terhubung ("64 produk Pawoon · 10 dari 12 menu Ordexa terhubung · waktu impor"), peringatan menyebut nama menu, penanda produk baru
-- [ ] **P** Produk terhubung yang hilang di Pawoon (`// TBD:` KT-22): baris bertanda "Produk tidak ditemukan di POS", menu terkait dianggap belum terhubung
+- [x] **W** Tabel produk Pawoon (nama, kode, kategori), Harga, dropdown menu Ordexa (menu yang dipakai produk lain ditandai "sudah terpakai"), status Tidak dihubungkan (netral, garis putus-putus) dan Terhubung; baris Tidak dihubungkan di atas; pagination 7
+- [x] **W** State: belum ada produk (empty state + Impor Produk dari POS), mengimpor (loading penuh halaman), baru diimpor, hasil pencocokan otomatis, semua terhubung, ada menu belum terhubung, setelah diperbarui
+- [x] **W** State belum ada menu Ordexa (tidak digambar, teks sendiri): empty state "Belum ada menu di Ordexa", tombol Impor dari Pawoon (membuka modal di T-05) dan tautan Tambah Menu
+- [x] **W** Aksi: Cocokkan Otomatis (primary di "baru diimpor", selalu aktif), Simpan Pemetaan (nonaktif di "baru diimpor"), Perbarui Produk (tidak tampil di "baru diimpor" dan "hasil cocok otomatis"); toast "Pemetaan disimpan", "Produk diperbarui"
+- [x] **W** Pilihan yang belum disimpan bertahan antarhalaman
+- [x] **W** Banner B-05 tiga varian: belum punya produk POS (peringatan), hasil cocok otomatis (info), produk baru ditemukan (info)
+- [x] **P** Ringkasan terhubung ("64 produk Pawoon · 10 dari 12 menu Ordexa terhubung · waktu impor"), peringatan menyebut nama menu, penanda produk baru
+- [x] **P** Produk terhubung yang hilang di Pawoon (`// TBD:` KT-22): baris bertanda "Produk tidak ditemukan di POS", menu terkait dianggap belum terhubung
 
 ### 2.7 Meja dan QR · T-07, T-08 · [meja-qr](../modul/owner/meja-qr.md) · Figma OW
 
-- [ ] **W** Grid 12 kartu per halaman (nama, kode QR, tanggal dibuat), pencarian, jumlah meja, pagination "Menampilkan 1-12 dari n meja"; badge Baru pada meja baru (meja baru bisa jatuh di halaman berikutnya)
-- [ ] **W** Empty state "belum ada meja"
-- [ ] **W** Modal tambah jumlah meja: form kosong (kotak "Meja baru" berisi "-"), terisi (pratinjau "Meja 13, Meja 14, Meja 15"), info "Sisa kuota: n meja", Simpan nonaktif sampai valid; toast "3 meja ditambahkan (Meja 13-15)"
-- [ ] **W** Melebihi kuota (tidak digambar): input error "Melebihi sisa kuota paket (n meja)", Simpan nonaktif, tautan Ubah Paket ke T-13; kuota penuh: tombol Tambah Meja nonaktif + tautan Ubah Paket (`// TBD:` KT-26)
-- [ ] **W** Ubah nama (galat nama sudah dipakai, toast "Meja diubah") dan hapus meja (dialog konfirmasi, toast "Meja dihapus")
-- [ ] **W** Unduh satu QR + toast "QR meja diunduh"
-- [ ] **W** T-08 modal cetak QR: pilih layout dan pratinjau (`// TBD:` KT-58), Unduh PDF atau Cetak (tampilan cetak lewat varian `print:`, tanpa CSS sendiri), toast "QR diunduh"; varian satu meja
-- [ ] **W** Versi setup (meja pertama): modal tambah satu meja, T-08 versi satu meja, toast "Meja pertama ditambahkan" dan "QR 1 meja diunduh (PDF)", banner "Langkah 5 selesai · Semua langkah setup selesai" (`// TBD:` KT-71), tombol Buka Ringkasan
+- [x] **W** Grid 12 kartu per halaman (gambar QR, nama; I-33), pencarian, jumlah meja, pagination "Menampilkan 1-12 dari n meja"; badge Baru pada meja baru (meja baru bisa jatuh di halaman berikutnya)
+- [x] **W** Empty state "belum ada meja"
+- [x] **W** Modal tambah jumlah meja: form kosong (kotak "Meja baru" berisi "-"), terisi (pratinjau "Meja 13, Meja 14, Meja 15"), info "Sisa kuota: n meja", Simpan nonaktif sampai valid; toast "3 meja ditambahkan (Meja 13-15)"
+- [x] **W** Melebihi kuota (tidak digambar): input error "Melebihi sisa kuota paket (n meja)", Simpan nonaktif, tautan Ubah Paket ke T-13; kuota penuh: tombol Tambah Meja nonaktif + tautan Ubah Paket (`// TBD:` KT-26)
+- [x] **W** Ubah nama (galat nama sudah dipakai, toast "Meja diubah") dan hapus meja (dialog konfirmasi, toast "Meja dihapus")
+- [x] **W** Unduh satu QR + toast "QR meja diunduh"
+- [x] **W** T-08 modal cetak QR: pilih layout dan pratinjau (`// TBD:` KT-58), Unduh PDF atau Cetak (Cetak membuka PDF dari server di tab baru), toast "QR n meja diunduh sebagai PDF"; varian satu meja
+- [x] **W** Versi setup (meja pertama): modal tambah satu meja, T-08 versi satu meja, toast "Meja pertama ditambahkan" dan "QR 1 meja diunduh (PDF)", banner "Langkah 5 selesai · Semua langkah setup selesai" (`// TBD:` KT-71), tombol Buka Ringkasan
 
 ### Selesai Sprint 2
 
-- [ ] Banner onboarding muncul di halaman tujuan yang benar setelah tiap langkah selesai
-- [ ] Setiap halaman Sprint 2 punya empty state, galat, dan toast sesuai tabel state modulnya
-- [ ] Teks di layar cocok dengan Figma; teks buatan sendiri berpenanda dan ringkas
+- [x] Banner onboarding muncul di halaman tujuan yang benar setelah tiap langkah selesai
+- [x] Setiap halaman Sprint 2 punya empty state, galat, dan toast sesuai tabel state modulnya
+- [x] Teks di layar cocok dengan Figma; teks buatan sendiri berpenanda dan ringkas
 
 ---
 
@@ -257,7 +264,7 @@ Alur utama dulu (menu → item → keranjang → checkout → QRIS → status), 
 - [ ] **W** Menu titik tiga: Lihat detail; Kirim ulang ke POS (hanya baris Gagal Terkirim) + toast, baris diperbarui (Mengirim… lalu Berhasil atau Gagal), banner hilang bila tidak ada gagal lain
 - [ ] **W** Pesanan tunai Gagal terkirim tampil di tab Gagal Terkirim dengan badge "Belum dibayar" (tidak digambar, teks sendiri; KT-105)
 - [ ] **W** T-03 panel samping detail (hanya baca): kode, badge status, meja, waktu, email, pembayaran, Terkirim ke POS, item + opsi + catatan, total, timeline status; tombol Kirim ulang pada baris Gagal
-- [ ] **W** T-10 riwayat: filter rentang tanggal, pencarian, kolom Waktu/Meja/Total/Metode/Status/Terkirim ke POS, Ekspor CSV (seluruh hasil filter), pagination 5, state kosong
+- [ ] **W** T-10 riwayat: filter rentang tanggal, pencarian, kolom Waktu/Meja/Total/Metode/Status/Terkirim ke POS, Ekspor CSV (seluruh hasil filter), pagination 7, state kosong
 
 ### 4.2 Notifikasi · T-15 · [pesanan](../modul/owner/pesanan.md)
 
@@ -285,10 +292,10 @@ Alur utama dulu (menu → item → keranjang → checkout → QRIS → status), 
 
 ### 4.5 Super Admin · S-01 s.d. S-04 · [tenant](../modul/super-admin/tenant.md), [paket](../modul/super-admin/paket.md) · Figma SA
 
-- [ ] **W** S-02 tabel tenant: tab Semua, Aktif, Ditangguhkan, Nonaktif (dengan jumlah), pencarian, filter paket, kolom Tenant (logo + nama + email), Paket, Status, Langganan berakhir, menu aksi (sesuai status); pagination 5; state kosong; tanpa kolom pesanan dan Integrasi POS
+- [ ] **W** S-02 tabel tenant: tab Semua, Aktif, Ditangguhkan, Nonaktif (dengan jumlah), pencarian, filter paket, kolom Tenant (logo + nama + email), Paket, Status, Langganan berakhir, menu aksi (sesuai status); pagination 7; state kosong; tanpa kolom pesanan dan Integrasi POS
 - [ ] **W** S-02 dialog Tangguhkan dan Nonaktifkan (konfirmasi + alasan), toast, baris berubah (Ditangguhkan warning, Nonaktif netral); Aktifkan kembali
 - [ ] **W** S-03 detail tenant: kartu Profil usaha dan Langganan, ringkasan pesanan, tombol aksi sesuai status (Aktif, Ditangguhkan, Nonaktif), dialog yang sama dengan S-02, toast "Tenant diaktifkan"
-- [ ] **W** S-04 tabel paket (Baris Paket: jumlah tenant pemakai, badge Aktif/Nonaktif, menu titik tiga Nonaktifkan / Aktifkan kembali + toast teks sendiri) + drawer Buat Paket (kosong dan terisi) dan Ubah Paket; toast "Paket dibuat" dan "Paket diubah"; state kosong dengan ajakan Buat Paket; pagination hanya bila > 5
+- [ ] **W** S-04 tabel paket (Baris Paket: jumlah tenant pemakai, badge Aktif/Nonaktif, menu titik tiga Nonaktifkan / Aktifkan kembali + toast teks sendiri) + drawer Buat Paket (kosong dan terisi) dan Ubah Paket; toast "Paket dibuat" dan "Paket diubah"; state kosong dengan ajakan Buat Paket; pagination hanya bila > 7
 - [ ] **P** S-01 dashboard platform: 4 KPI (tenant aktif, tenant baru, pendapatan langganan, pesanan), grafik pesanan per hari, kartu Daftar tenant dan Pendaftaran terbaru (maksimal 4 item, "Lihat semua"), filter periode, state kosong
 
 ### Selesai Sprint 4

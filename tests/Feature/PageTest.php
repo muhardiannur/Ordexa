@@ -138,7 +138,7 @@ class PageTest extends TestCase
 
         $this->get('/pratinjau/langganan/berakhir')->assertSee('Dasbor dibatasi sampai langganan diperpanjang.')->assertSee('Perpanjang Sekarang');
         $this->get('/pratinjau/langganan/kosong')->assertSee('Belum ada tagihan');
-        $this->get('/pratinjau/langganan/banyak')->assertSee('Menampilkan 1-5 dari 12 tagihan');
+        $this->get('/pratinjau/langganan/banyak')->assertSee('Menampilkan 1-7 dari 12 tagihan');
         $this->get('/pratinjau/langganan/ganti-paket')->assertSee('Paket Pro sudah aktif')->assertSee('12 menu · tanpa batas');
     }
 }

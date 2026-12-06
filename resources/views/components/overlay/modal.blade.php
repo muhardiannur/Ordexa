@@ -21,10 +21,12 @@
     x-on:open-modal.window="if ($event.detail === @js($name) && ! $el.open) $el.showModal()"
     x-on:close-modal.window="if ($event.detail === @js($name)) $el.close()"
     @if ($show) x-init="$el.showModal()" @endif
+    data-lapisan
+    @if ($show && $errors->any()) data-seketika x-effect="requestAnimationFrame(() => requestAnimationFrame(() => $el.removeAttribute('data-seketika')))" @endif
     {{-- Chromium mengabaikan pencegahan "cancel" untuk dialog yang dibuka tanpa klik, jadi Esc dicegah di keydown. --}}
     @unless ($dismissible) closedby="none" x-on:cancel.prevent x-on:keydown.escape.prevent @endunless
     aria-labelledby="{{ $name }}-title"
-    class="m-0 h-dvh max-h-none w-full max-w-none items-center justify-center bg-transparent p-4 backdrop:bg-transparent open:flex"
+    class="m-0 h-dvh max-h-none w-screen max-w-none items-center justify-center bg-transparent p-4 backdrop:bg-transparent open:flex"
 >
     @if ($dismissible)
         <x-overlay.scrim x-on:click="$el.closest('dialog').close()" />
@@ -33,8 +35,8 @@
     @endif
 
     {{-- Fokus awal pada panel (bukan tombol tutup); focus-panel="false" bila isi punya autofocus. --}}
-    <div tabindex="-1" @if ($focusPanel) autofocus @endif {{ $attributes->class([
-        'relative flex outline-hidden max-h-full w-full flex-col gap-5 rounded-xl bg-bg-surface p-6 text-left shadow-xl transition duration-base ease-standard starting:translate-y-2 starting:opacity-0',
+    <div data-panel="tengah" tabindex="-1" @if ($focusPanel) autofocus @endif {{ $attributes->class([
+        'relative flex outline-hidden max-h-full w-full flex-col gap-5 rounded-xl bg-bg-surface p-6 text-left shadow-xl',
         'max-w-modal-width' => (int) $size === 440,
         'max-w-modal-width-md' => (int) $size === 600,
         'max-w-modal-width-lg' => (int) $size === 720,
