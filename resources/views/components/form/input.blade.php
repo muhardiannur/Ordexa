@@ -38,7 +38,7 @@
 <x-form.field :id="$id" :label="$label" :tag="$tag" :helper="$helper" :helper-on-focus="$helperOnFocus" :error="$error" :disabled="$disabled" :action-label="$actionLabel" :action-href="$actionHref">
     <div @class([
         'flex items-center gap-2 border bg-bg-surface px-3 transition-shadow',
-        'focus-within:shadow-focus has-disabled:bg-bg-surface-hover',
+        'focus-within:shadow-focus has-disabled:bg-bg-surface-hover has-aria-invalid:border-error-main',
         'h-10' => $size === 40,
         'h-11' => $size === 44,
         'h-13' => $size === 52,

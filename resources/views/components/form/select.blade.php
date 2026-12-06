@@ -34,7 +34,8 @@
     :error="$error"
     :disabled="$disabled"
 >
-    <div x-data="{ kosong: @js($current === '') }" @class([
+    {{-- Perubahan ditangkap di pembungkus supaya x-on:change milik pemanggil di select tidak tertimpa. --}}
+    <div x-data="{ kosong: @js($current === '') }" x-on:change="kosong = $event.target.value === ''" @class([
         'relative flex items-center gap-2 rounded-md border bg-bg-surface px-3 transition-shadow',
         // Bukan has-disabled: opsi placeholder yang nonaktif akan ikut cocok.
         'focus-within:shadow-focus has-[select:disabled]:bg-bg-surface-hover',
@@ -55,7 +56,6 @@
             @if ($isPlain && $label) aria-label="{{ $label }}" @endif
             @if ($error) aria-invalid="true" @endif
             @if ($error || $helper) aria-describedby="{{ $id }}-help" @endif
-            x-on:change="kosong = $el.value === ''"
             x-bind:data-empty="kosong"
             @if ($current === '') data-empty="true" @endif
             {{ $attributes->class('h-full w-full min-w-0 flex-1 appearance-none truncate bg-transparent pr-7 text-body-sm pointer-coarse:text-body text-text-primary outline-hidden disabled:text-text-muted data-empty:text-text-muted') }}
