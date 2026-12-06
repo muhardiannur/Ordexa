@@ -33,7 +33,7 @@ Sumber: Postman collection resmi Pawoon OpenAPI (v1.1.1), disimpan di [docs/refe
 
 - Open API bisa dipakai pihak ketiga **tanpa persetujuan atau kemitraan khusus** dari Pawoon. Tenant membuat aplikasi di dasbor Pawoon (Application → Create new App) untuk mendapatkan **Application ID** dan **Secret Key**.
 - **Token:** `POST /oauth/token` dengan body JSON `grant_type=client_credentials`, `client_id` (Application ID), `client_secret` (Secret Key). Respons: `token_type` Bearer, `expires_in` 31536000 (1 tahun), `access_token`. **Tidak ada `refresh_token`**: memperpanjang = meminta token baru dengan kredensial yang tersimpan.
-- **Pagination:** semua endpoint daftar mengembalikan `meta: {count, total, page, per_page}` (default 25 per halaman, parameter `page` dan `per_page`). Klien wajib membaca semua halaman.
+- **Pagination:** semua endpoint daftar mengembalikan `meta: {count, total, page, per_page}` (default 25 per halaman, parameter `page` dan `per_page`). Klien wajib membaca semua halaman: berhenti bila jumlah terkumpul mencapai `meta.total`, atau bila halaman kosong. Bila `meta.total` tidak ada, pembacaan lanjut sampai halaman kosong (tidak berhenti di halaman pertama).
 
 | Endpoint | Dipakai untuk | Catatan |
 | --- | --- | --- |
