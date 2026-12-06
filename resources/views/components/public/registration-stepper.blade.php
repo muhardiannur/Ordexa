@@ -1,15 +1,16 @@
-{{-- DS/14 Stepper Registrasi: langkah aktif 1 (P-02) atau 2 (P-03). --}}
+{{-- DS/14 Stepper Registrasi: langkah aktif 1 atau 2. Dipakai P-02, P-03, dan langkah koneksi T-04 (steps dan label diganti). --}}
 @props([
     'current' => 1,
+    'steps' => [1 => 'Akun & Usaha', 2 => 'Paket & Pembayaran'],
+    // teks sendiri: tidak ada di Figma (label pembaca layar)
+    'label' => 'Langkah pendaftaran',
 ])
 
 @php
     $current = (int) $current;
-    $steps = [1 => 'Akun & Usaha', 2 => 'Paket & Pembayaran'];
 @endphp
 
-{{-- teks sendiri: tidak ada di Figma (label pembaca layar) --}}
-<ol aria-label="Langkah pendaftaran" {{ $attributes->class('flex flex-wrap items-center gap-3') }}>
+<ol aria-label="{{ $label }}" {{ $attributes->class('flex flex-wrap items-center gap-3') }}>
     @foreach ($steps as $number => $label)
         {{-- Garis penghubung antar langkah. --}}
         @if (! $loop->first)
