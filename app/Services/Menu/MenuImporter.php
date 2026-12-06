@@ -77,7 +77,7 @@ class MenuImporter
             }
 
             // Kategori yang sudah ada dipakai lagi walau beda huruf besar kecil.
-            $kategori = Menu::query()->distinct()->pluck('kategori')->keyBy(fn (string $k): string => mb_strtolower($k));
+            $kategori = collect(app(KategoriMenu::class)->nama())->keyBy(fn (string $k): string => mb_strtolower($k));
 
             $dibuat = [];
 
