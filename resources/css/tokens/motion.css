@@ -10,6 +10,7 @@
     --duration-slow: 300ms;
     --duration-spinner: 800ms;
     --duration-toast: 3000ms;
+    --duration-toast-long: 6000ms;
     --duration-loading-min: 300ms;
 }
 

@@ -35,6 +35,8 @@
     --spacing: 4px;
     /* Layar lebih lebar dari frame Customer (480px = 30rem): garis tepi frame tampil. */
     --breakpoint-frame: 30.0625rem;
+    /* Selebar frame desktop Figma (1440): grid kartu meja jadi 4 kolom. */
+    --breakpoint-wide: 90rem;
     /* 400px: logo lengkap di navbar publik mulai muat. */
     --breakpoint-xs: 25rem;
 }
