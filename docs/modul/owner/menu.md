@@ -1,6 +1,6 @@
 # Modul Owner: Menu (T-05, T-06, Impor dari Pawoon)
 
-Owner mengelola item menu: menambah manual lewat drawer (T-06) atau mengimpor produk Pawoon menjadi menu (modal impor). Kategori hanya atribut item. Menu yang belum dipetakan ke produk POS tidak tampil ke Customer.
+Owner mengelola item menu: menambah manual lewat drawer (T-06) atau mengimpor produk Pawoon menjadi menu (modal impor). Kategori punya daftar sendiri per tenant dan menu memilih salah satunya. Menu yang belum dipetakan ke produk POS tidak tampil ke Customer.
 
 | Kode | Halaman | Tipe | Device | Aktor | Rute |
 | --- | --- | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ Halaman pemetaan (T-14) ada di [pengaturan-pos.md](pengaturan-pos.md).
 
 ## 2. Aturan menu umum
 
-- Kategori hanya atribut pada item (Kopi, Non-Kopi, Makanan, Camilan, ...). **Tidak ada halaman kelola kategori.** Kategori baru dibuat lewat pilihan "+ Tambah Kategori" di baris terakhir dropdown Kategori T-06, yang mengganti dropdown menjadi kotak isian berisi contoh "Nama kategori baru"; tautan "Batal, pilih dari daftar" (warna teks utama) mengembalikan dropdown **[Usulan]**.
+- Kategori punya daftar sendiri per tenant (tabel `menu_categories`), jadi bisa ada sebelum punya menu. Menu tetap menyimpan nama kategorinya sebagai teks. Dikelola lewat modal **Kelola Kategori** di T-05 (tombol di baris filter, satu baris dengan pencarian dan filter): **tambah**, **ubah nama** (menu ikut berganti; bila nama baru sudah dipakai kategori lain, menunya digabung), dan **hapus** (hanya bila tidak punya menu). Tidak ada halaman kategori terpisah. Jalur cepat tetap ada: pilihan "+ Tambah Kategori" di baris terakhir dropdown Kategori T-06, yang mengganti dropdown menjadi kotak isian berisi contoh "Nama kategori baru"; tautan "Batal, pilih dari daftar" (warna teks utama) mengembalikan dropdown. Kategori dari impor Pawoon ikut terdaftar dan boleh diubah namanya; perubahan hanya berlaku di Ordexa. Nama maksimal 100 karakter, beda huruf besar kecil dianggap sama. Maksimal 30 kategori per tenant untuk penambahan manual (modal dan form T-06); kategori dari impor Pawoon tidak dibatasi **[Usulan]** (KT-116).
 - Daftar dikelompokkan per kategori (dengan jumlah menu) dan diurutkan berdasarkan nama. Urutan sama dipakai di C-01.
 - Item **Habis** tetap tampil di menu Customer tetapi tidak bisa dipesan.
 - Kolom **Produk POS** menampilkan badge **Terhubung** atau **Belum terhubung** (warning).
@@ -57,6 +57,11 @@ flowchart TD
 | --- | --- | --- | --- | --- |
 | Ada menu | `T-05 · Menu` | Ada menu | Tombol Impor dari Pawoon dan Tambah Menu di header, ringkasan "12 menu · 1 habis", pencarian, filter kategori dan status, banner B-04, tabel per kategori (Menu, Kategori, Harga, Opsi, Produk POS, Tersedia, Aksi) | Impor: modal. Tambah Menu: T-06 tambah. Ubah: T-06 ubah. Hapus: konfirmasi. Toggle Tersedia. Petakan di Pengaturan POS: T-14 |
 | Ditandai habis | `T-05 · Menu (Latte ditandai habis)` | Toggle dimatikan | Baris redup, jumlah "habis" bertambah, toast | |
+| Kelola Kategori | `T-05 · Kelola Kategori` | Tombol Kelola Kategori di baris filter T-05 | Modal 440: daftar kategori dengan jumlah menu, tombol ubah nama dan hapus per baris, tombol Tambah Kategori di atas daftar, keterangan kategori Pawoon bila POS terhubung. Tanpa tombol Selesai, modal ditutup lewat X | Tutup lewat X |
+| Kategori ditambah | `T-05 · Kelola Kategori (tambah kategori)`, `Toast · Kategori ditambahkan` | Simpan nama baru | Toast "Kategori Dessert ditambahkan."; kategori tampil dengan "0 menu" dan muncul di dropdown T-06 | Galat: "Nama kategori wajib diisi.", "Kategori X sudah ada.", "Nama kategori maksimal 100 karakter." |
+| Ubah nama | `T-05 · Kelola Kategori (nama sudah ada)`, `Toast · Kategori diubah` | Pensil di baris kategori | Isian nama; bila nama sudah dipakai kategori lain: pesan "Kategori X sudah ada." berwarna galat dan Simpan mati (juga saat nama belum berubah atau kosong); toast "Kategori diubah. n menu dipindahkan." | Simpan atau Batal |
+| Batas tercapai | `T-05 · Kelola Kategori (batas tercapai)` | 30 kategori | Tombol Tambah Kategori mati, keterangan "Batas 30 kategori sudah tercapai. Hapus kategori yang tidak dipakai untuk menambah."; di form T-06 kategori baru ditolak dengan pesan yang sama (kategori yang sudah ada tetap boleh dipilih) | Hapus kategori yang tidak dipakai |
+| Hapus kategori | `T-05 · Hapus Kategori (konfirmasi)`, `Toast · Kategori dihapus` | Tempat sampah, hanya bila 0 menu | Dialog "Hapus kategori X?" ("Kategori ini tidak punya menu. Menghapusnya tidak memengaruhi menu lain."); toast "Kategori X dihapus.". Bila masih ada menu: tombol redup berketerangan "Pindahkan dulu n menu ke kategori lain untuk menghapus." | Hapus atau Batal |
 | Belum ada menu | `T-05 · Menu (belum ada menu)` | Belum ada menu, POS terhubung | Empty state "Impor produk dari Pawoon atau tambah menu sendiri." dengan primary **Impor dari Pawoon** dan secondary **Tambah Manual** | Impor: modal (memuat produk). Tambah Manual: T-06 |
 | Belum ada menu, POS belum terhubung | `T-05 · Menu (belum ada menu, POS belum terhubung)` | Belum ada menu dan POS belum terhubung | Deskripsi "Tambah menu sendiri, atau hubungkan POS Kasir untuk impor dari Pawoon.", satu tombol primary **Tambah Manual** (tombol Impor dari Pawoon **tidak ditampilkan**), tautan **Hubungkan POS Kasir →** | Tambah Manual: T-06. Tautan: T-04 |
 | Setelah tambah | `T-05 · Menu (setelah tambah)` | Simpan di T-06 tambah | Menu baru, toast Menu ditambahkan | |
@@ -142,7 +147,7 @@ flowchart TD
 | Produk sudah tidak dijual | tidak digambar | Pawoon tidak mengirim produk itu lagi | "Produk ini sudah tidak dijual di Pawoon. Pilih produk lain." **[Usulan]** | Pilih produk lain |
 | Animasi | frame "bantu buka" / "bantu tutup" | Transisi drawer | Bantuan animasi | Jangan dihapus |
 
-Isi form: foto (Ganti foto), nama menu, kategori, harga (awalan Rp), deskripsi (opsional), **Produk POS** (pilih produk Pawoon, boleh dikosongkan dan diisi nanti di T-14), ketersediaan (Tersedia untuk dipesan), dan **Opsi dan varian** (grup opsi seperti ukuran, tingkat manis, topping; tiap grup punya aturan Wajib atau tidak, jumlah pilihan, dan tambahan harga per pilihan).
+Isi form: foto (Ganti foto), nama menu, kategori (dropdown dari daftar kategori; kategori baru dibuat lewat Kelola Kategori di T-05, bukan dari form; bila daftar kosong tampil petunjuk "Belum ada kategori. Buat dulu lewat Kelola Kategori di halaman Menu."; kategori dari produk Pawoon yang belum ada ikut jadi pilihan dan terdaftar saat menu disimpan),  harga (awalan Rp), deskripsi (opsional), **Produk POS** (pilih produk Pawoon, boleh dikosongkan dan diisi nanti di T-14), ketersediaan (Tersedia untuk dipesan), dan **Opsi dan varian** (grup opsi seperti ukuran, tingkat manis, topping; tiap grup punya aturan Wajib atau tidak, jumlah pilihan, dan tambahan harga per pilihan).
 
 Aturan:
 - Memilih produk di dropdown Pemetaan T-06 langsung menampilkan **pratinjau** data Pawoon (5.1). Menyimpan dari T-14 tidak mengubah nama dan kategori.

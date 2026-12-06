@@ -2,7 +2,7 @@
     T-05 Manajemen Menu. owner/menu/form (T-06) meng-extend halaman ini dan mengisi section "laci".
 
     Data: menu (paginator, pemetaan.produk dan grupOpsi.opsi sudah dimuat), filter (q, kategori,
-    status), daftarKategori, jumlahPerKategori, totalMenu, totalHabis, posTerhubung, namaPaket,
+    status), daftarKategori, kategoriMenu (id, nama, jumlah untuk modal Kelola Kategori), jumlahPerKategori, totalMenu, totalHabis, posTerhubung, namaPaket,
     sisaKuota (null = tanpa batas), banners.
 --}}
 @extends('layouts.dashboard')
@@ -47,6 +47,8 @@
                 <div class="w-40">
                     <x-form.select name="status" variant="plain" label="Status" placeholder="Semua status" :options="['tersedia' => 'Tersedia', 'habis' => 'Habis']" :selected="$filter['status']" />
                 </div>
+                {{-- Satu baris dengan pencarian dan filter. teks sendiri: tidak ada di Figma awal. TBD: KT-116 --}}
+                <x-action.button variant="secondary" size="40" type="button" x-on:click="$dispatch('open-modal', 'kelola-kategori')">Kelola Kategori</x-action.button>
                 <button type="submit" class="sr-only">Cari</button>
                 <p class="ml-auto text-body-sm text-text-secondary tabular-nums">
                     {{ \App\Support\Format::angka($totalMenu) }} menu{{ $totalHabis > 0 ? ' · '.\App\Support\Format::angka($totalHabis).' habis' : '' }}
@@ -123,7 +125,9 @@
         @endif
     </div>
 
-    {{-- Modal impor hanya ada saat POS terhubung. --}}
+    {{-- Modal kelola kategori selalu ada; modal impor hanya saat POS terhubung. --}}
+    @include('owner.menu.category-modal')
+
     @if ($posTerhubung)
         @include('owner.menu.import-modal', ['buka' => request()->query('impor') === '1' || $errors->has('produk')])
     @endif

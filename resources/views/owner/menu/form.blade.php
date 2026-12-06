@@ -55,7 +55,8 @@
         $galatGrup = collect($errors->getMessages())->filter(fn ($v, $k) => str_starts_with($k, 'grup'))->flatten()->first();
 
         $kategoriAwal = (string) old('kategori', $item?->kategori);
-        $kategoriBaru = $daftarKategori === [] || ($kategoriAwal !== '' && ! in_array($kategoriAwal, $daftarKategori, true));
+        // Kategori awal yang belum ada di daftar (misalnya dari isian lama) tetap jadi pilihan di dropdown.
+        $kategoriLuar = $kategoriAwal !== '' && ! in_array($kategoriAwal, $daftarKategori, true);
         $hargaAwal = old('harga', $item?->harga);
         $produkAwal = (string) old('id_produk_pos', $produkTerpilih);
     @endphp
@@ -74,10 +75,9 @@
             hargaSendiri: @js($ribuan($hargaAwal)),
 
             namaMenu: @js((string) old('nama_menu', $item?->nama_menu)),
-            daftarKategori: @js(array_values(array_diff($daftarKategori, ['__baru']))),
-            katBaru: @js($kategoriBaru),
-            katPilihan: @js($kategoriBaru ? '' : $kategoriAwal),
-            katTeks: @js($kategoriBaru ? $kategoriAwal : ''),
+            daftarKategori: @js(array_values(array_unique(array_merge(array_diff($daftarKategori, ['__baru']), $kategoriAwal !== '' ? [$kategoriAwal] : [])))),
+            kategoriTambahan: [],
+            katPilihan: @js($kategoriAwal),
             isiProduk: @js((object) $isiProduk),
             isianSendiri: null,
             deskripsi: @js(str_replace("\r\n", "\n", (string) old('deskripsi', $item?->deskripsi))),
@@ -113,14 +113,14 @@
                 const asal = this.isianSendiri;
                 this.isianSendiri = null;
                 this.namaMenu = asal.nama;
-                this.aturKategori(asal.katBaru, asal.katPilihan, asal.katTeks);
+                this.aturKategori(asal.kategori);
                 this.aturDeskripsi(asal.deskripsi);
             },
             // Semua data produk dipasang sekaligus; lengkap berarti Opsi Tambahannya ikut terbaca.
             pasang(id, info, grupPawoon, lengkap) {
                 this.bersihkanPratinjau();
                 this.pilihProduk();
-                this.isianSendiri ??= { nama: this.namaMenu, katBaru: this.katBaru, katPilihan: this.katPilihan, katTeks: this.katTeks, deskripsi: this.deskripsi };
+                this.isianSendiri ??= { nama: this.namaMenu, kategori: this.katPilihan, deskripsi: this.deskripsi };
                 this.namaMenu = info.nama;
                 {{-- Deskripsi atau kategori yang kosong di Pawoon tidak menghapus isian sendiri. --}}
                 this.aturDeskripsi(info.deskripsi || this.isianSendiri.deskripsi);
@@ -131,14 +131,9 @@
                 grupPawoon.forEach((g) => this.tambahPratinjau('pawoon', g));
                 if (lengkap) this.pratinjauProduk = id;
             },
-            // Kategori produk dipakai bila ada; bila kosong, isian sendiri yang dipasang.
+            // Kategori produk dipakai bila ada; bila kosong, pilihan sendiri yang dipasang.
             kategoriDariProduk(info) {
-                if (info.kategori === '') {
-                    this.aturKategori(this.isianSendiri.katBaru, this.isianSendiri.katPilihan, this.isianSendiri.katTeks);
-                    return;
-                }
-                const ada = this.daftarKategori.find((k) => k.toLowerCase() === info.kategori.toLowerCase());
-                this.aturKategori(! ada, ada ?? '', ada ? '' : info.kategori);
+                this.aturKategori(info.kategori === '' ? this.isianSendiri.kategori : info.kategori);
             },
             // Grup dari pilihan sebelumnya dibuang; grup buatan sendiri tetap.
             bersihkanPratinjau() {
@@ -210,13 +205,25 @@
                 this.deskripsi = teks;
                 this.$nextTick(() => document.getElementById('deskripsi-menu')?.dispatchEvent(new Event('input', { bubbles: true })));
             },
-            // Pasang kategori ke dropdown atau ke kotak isian.
-            aturKategori(baru, pilihan, teks) {
-                this.katBaru = baru;
-                this.katPilihan = pilihan;
-                this.katTeks = teks;
-                {{-- Warna teks dropdown mengikuti peristiwa change, jadi dikirim sendiri. --}}
-                this.$nextTick(() => document.getElementById('kategori-menu')?.dispatchEvent(new Event('change', { bubbles: true })));
+            // Kategori yang sudah ada di daftar, dengan ejaan yang tersimpan.
+            adaKategori(nama) {
+                return this.daftarKategori.find((k) => k.toLowerCase() === nama.toLowerCase()) ?? null;
+            },
+            // Pilih kategori di dropdown; yang belum ada di daftar (dari produk Pawoon atau modal) ditambahkan sebagai pilihan.
+            aturKategori(nama) {
+                const ada = nama === '' ? '' : this.adaKategori(nama);
+                if (ada === null) {
+                    this.daftarKategori.push(nama);
+                    this.kategoriTambahan.push(nama);
+                }
+                this.$nextTick(() => {
+                    this.katPilihan = ada ?? nama;
+                    this.$nextTick(() => this.segarkanKategori());
+                });
+            },
+            {{-- Warna teks dropdown mengikuti peristiwa change, jadi dikirim sendiri. --}}
+            segarkanKategori() {
+                document.getElementById('kategori-menu')?.dispatchEvent(new Event('change', { bubbles: true }));
             },
 
             // Harga terkunci selama produk yang dipilih punya harga di Pawoon.
@@ -304,29 +311,26 @@
                             <x-form.input name="nama_menu" label="Nama menu" :value="$item?->nama_menu" maxlength="150" x-model="namaMenu" required />
 
                             <div class="grid gap-4 sm:grid-cols-2">
-                                {{-- Kategori dipilih dari yang sudah ada, atau diketik baru. --}}
+                                {{-- Kategori dipilih dari daftar. Kategori baru dibuat lewat Kelola Kategori di T-05. --}}
                                 <div>
-                                    @if ($daftarKategori !== [])
-                                        <div x-show="! katBaru" @if ($kategoriBaru) x-cloak @endif>
-                                            <x-form.select name="kategori" id="kategori-menu" label="Kategori" placeholder="Pilih kategori" :selected="$kategoriAwal" x-model="katPilihan" x-bind:disabled="katBaru" x-on:change="if (katPilihan === '__baru') { katBaru = true; katPilihan = ''; $nextTick(() => document.getElementById('kategori-baru').focus()) }" :required="true">
-                                                @foreach ($daftarKategori as $k)
-                                                    {{-- Nama penanda yang terlanjur tersimpan tidak ditawarkan lagi. --}}
-                                                    @continue($k === '__baru')
-                                                    <option value="{{ $k }}" @selected($kategoriAwal === $k)>{{ $k }}</option>
-                                                @endforeach
-                                                {{-- teks sendiri: tidak ada di Figma --}}
-                                                <option value="__baru">+ Tambah Kategori</option>
-                                            </x-form.select>
-                                        </div>
-                                    @endif
-                                    <div x-show="katBaru" @if (! $kategoriBaru) x-cloak @endif class="flex flex-col gap-1">
-                                        {{-- teks sendiri: contoh isian tidak ada di Figma --}}
-                                        <x-form.input name="kategori" id="kategori-baru" label="Kategori" placeholder="Nama kategori baru" :value="$kategoriBaru ? $kategoriAwal : null" maxlength="100" x-model="katTeks" x-bind:disabled="! katBaru" x-bind:required="katBaru" />
-                                        @if ($daftarKategori !== [])
-                                            {{-- teks sendiri: tidak ada di Figma --}}
-                                            <button type="button" class="self-start rounded-sm text-caption-strong text-text-primary hover:underline" x-on:click="katBaru = false">Batal, pilih dari daftar</button>
+                                    <x-form.select name="kategori" id="kategori-menu" label="Kategori" placeholder="Pilih kategori" :selected="$kategoriAwal" x-model="katPilihan" :required="true">
+                                        @foreach ($daftarKategori as $k)
+                                            {{-- Nama penanda yang terlanjur tersimpan tidak ditawarkan lagi. --}}
+                                            @continue($k === '__baru')
+                                            <option value="{{ $k }}" @selected($kategoriAwal === $k)>{{ $k }}</option>
+                                        @endforeach
+                                        @if ($kategoriLuar)
+                                            <option value="{{ $kategoriAwal }}" selected>{{ $kategoriAwal }}</option>
                                         @endif
-                                    </div>
+                                        {{-- Kategori dari produk Pawoon yang belum ada di daftar, ikut terdaftar saat menu disimpan. --}}
+                                        <template x-for="k in kategoriTambahan" :key="k">
+                                            <option :value="k" x-text="k"></option>
+                                        </template>
+                                    </x-form.select>
+                                    @if ($daftarKategori === [])
+                                        {{-- teks sendiri: tidak ada di Figma --}}
+                                        <p class="mt-1 text-caption text-text-muted">Belum ada kategori. Buat dulu lewat Kelola Kategori di halaman Menu.</p>
+                                    @endif
                                 </div>
 
                                 {{-- Harga terkunci (teks redup) selama mengikuti produk Pawoon. --}}

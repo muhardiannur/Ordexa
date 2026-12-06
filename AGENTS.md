@@ -58,7 +58,7 @@ File Figma "Ordexa", `fileKey` = `2EoaEXCcuTK32QX1dPUOKM`:
 
 | Page Figma | Isi | Node ID | Tautan |
 | --- | --- | --- | --- |
-| Design System | Variables, text style, ikon, 116 komponen (DS/00 s.d. DS/14) | `263:2` | [buka](https://www.figma.com/design/2EoaEXCcuTK32QX1dPUOKM/Ordexa?node-id=263-2) |
+| Design System | Variables, text style, ikon, 117 komponen (DS/00 s.d. DS/14) | `263:2` | [buka](https://www.figma.com/design/2EoaEXCcuTK32QX1dPUOKM/Ordexa?node-id=263-2) |
 | Super Admin | Halaman S-, login Super Admin | `88:2` | [buka](https://www.figma.com/design/2EoaEXCcuTK32QX1dPUOKM/Ordexa?node-id=88-2) |
 | Admin Tenant / Owner | Halaman T-, onboarding P-06, login Owner | `0:1` | [buka](https://www.figma.com/design/2EoaEXCcuTK32QX1dPUOKM/Ordexa?node-id=0-1) |
 | Customer | Halaman C- (mobile 390x844) | `12:2` | [buka](https://www.figma.com/design/2EoaEXCcuTK32QX1dPUOKM/Ordexa?node-id=12-2) |
