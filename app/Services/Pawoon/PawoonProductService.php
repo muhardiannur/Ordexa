@@ -51,6 +51,11 @@ class PawoonProductService
 
         $produk = collect($produk)->filter($this->dijual(...))->keyBy('id');
 
+        // Daftar kosong lebih mungkin gangguan atau outlet salah daripada semua produk dihapus; menunya jangan ikut hilang dari pelanggan.
+        if ($produk->isEmpty() && PosProduct::query()->tersedia()->exists()) {
+            throw new PawoonException('Daftar produk dari Pawoon kosong.', PawoonException::DAFTAR_KOSONG);
+        }
+
         // Disimpan sekaligus; gagal satu, cache lama tetap utuh.
         [$baru, $berubah] = DB::transaction(function () use ($produk, $namaKategori, $integrasi): array {
             // Baris integrasi dikunci supaya dua pembaruan bersamaan antre, tidak saling menabrak.
@@ -91,31 +96,49 @@ class PawoonProductService
         return ['total' => $produk->reject(fn (array $p): bool => isset($p['id_induk']))->count(), 'baru' => $baru, 'harga' => $berubah];
     }
 
-    // Pawoon bisa memberi id baru untuk produk yang diedit. Pasangan menu dari produk yang hilang
-    // dipindahkan ke produk baru bila SKU-nya sama, terisi, dan tunggal di kedua sisi. TBD: KT-22.
+    // Pawoon bisa memberi id baru (kadang beserta SKU baru) untuk produk yang diedit. Pasangan menu dari
+    // produk yang hilang dipindahkan ke produk baru bila SKU-nya sama, atau bila SKU ikut berganti,
+    // bila namanya sama. Kuncinya harus terisi dan tunggal di kedua sisi. TBD: KT-22.
     // Mengembalikan id produk pengganti yang menerima pasangan.
     /** @return Collection<int, string> */
     private function pindahkanPemetaan(): Collection
     {
         $pengganti = collect();
 
-        $hilang = PosProduct::query()->utama()->whereNotNull('hilang_sejak')->whereNotNull('sku')
-            ->whereHas('pemetaan')->get()->groupBy('sku');
+        $kunci = [
+            fn (PosProduct $p): ?string => filled($p->sku) ? (string) $p->sku : null,
+            fn (PosProduct $p): ?string => $this->kunciNama($p->nama),
+        ];
 
-        foreach ($hilang as $sku => $daftar) {
-            $calon = PosProduct::query()->utama()->tersedia()->where('sku', $sku)->get();
+        foreach ($kunci as $ambil) {
+            $hilang = PosProduct::query()->utama()->whereNotNull('hilang_sejak')->whereHas('pemetaan')->get()
+                ->filter(fn (PosProduct $p): bool => $ambil($p) !== null)->groupBy($ambil);
+            $tersedia = PosProduct::query()->utama()->tersedia()->get()
+                ->filter(fn (PosProduct $p): bool => $ambil($p) !== null)->groupBy($ambil);
 
-            // SKU kembar di salah satu sisi tidak bisa dipastikan, jadi dibiarkan putus untuk dipilih Owner.
-            if ($daftar->count() !== 1 || $calon->count() !== 1 || $calon->first()->pemetaan()->exists()) {
-                continue;
+            foreach ($hilang as $nilai => $daftar) {
+                $calon = $tersedia->get($nilai, collect());
+
+                // Kembar di salah satu sisi tidak bisa dipastikan, jadi dibiarkan putus untuk dipilih Owner.
+                if ($daftar->count() !== 1 || $calon->count() !== 1 || $calon->first()->pemetaan()->exists()) {
+                    continue;
+                }
+
+                MenuPosMapping::query()->where('id_produk_pos', $daftar->first()->id_produk_pos)
+                    ->update(['id_produk_pos' => $calon->first()->id_produk_pos]);
+                $pengganti->push($calon->first()->id_produk_pos);
             }
-
-            MenuPosMapping::query()->where('id_produk_pos', $daftar->first()->id_produk_pos)
-                ->update(['id_produk_pos' => $calon->first()->id_produk_pos]);
-            $pengganti->push($calon->first()->id_produk_pos);
         }
 
         return $pengganti;
+    }
+
+    // Nama untuk dibandingkan: huruf kecil, tanda baca dan spasi berlebih diabaikan; kosong berarti tidak dipakai.
+    private function kunciNama(?string $nama): ?string
+    {
+        $kunci = trim((string) preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower((string) $nama)));
+
+        return $kunci === '' ? null : $kunci;
     }
 
     // Baca ulang satu produk beserta variannya saat dipilih di form; produk lain di cache tidak disentuh.

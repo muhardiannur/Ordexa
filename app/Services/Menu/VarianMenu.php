@@ -3,6 +3,7 @@
 namespace App\Services\Menu;
 
 use App\Models\Menu;
+use App\Models\MenuOption;
 use App\Models\MenuOptionGroup;
 use App\Models\PosProduct;
 use Illuminate\Support\Collection;
@@ -36,11 +37,18 @@ class VarianMenu
                 $induk = $m->pemetaan?->id_produk_pos;
                 [$cocok, $usang] = $m->grupOpsi->where('dari_varian', true)->partition(fn (MenuOptionGroup $g): bool => $g->id_grup_pos === $induk);
 
+                // Produk induk berganti id: nama yang diubah Owner dibawa ke grup baru.
+                $warisan = $cocok->isEmpty() ? $this->warisan($usang) : null;
+
                 // Pasangan dilepas atau diganti: grup varian produk lama tidak berlaku lagi.
                 $usang->each->delete();
 
                 if ($induk !== null && $varian->has($induk)) {
-                    $this->isi($m, $cocok->first(), (string) $nama->get($induk, ''), $varian->get($induk));
+                    $grup = $this->isi($m, $cocok->first(), (string) $nama->get($induk, ''), $varian->get($induk));
+
+                    if ($warisan !== null) {
+                        $this->terapkan($grup, $warisan);
+                    }
                 }
             }
         });
@@ -48,7 +56,7 @@ class VarianMenu
 
     // Buat grupnya bila belum ada, lalu tambahkan pilihan untuk varian yang belum tercatat.
     /** @param  Collection<int, PosProduct>  $varian  urut dari yang termurah */
-    private function isi(Menu $menu, ?MenuOptionGroup $grup, string $namaInduk, Collection $varian): void
+    private function isi(Menu $menu, ?MenuOptionGroup $grup, string $namaInduk, Collection $varian): MenuOptionGroup
     {
         $grup ??= $menu->grupOpsi()->create([
             'id_grup_pos' => $menu->pemetaan->id_produk_pos,
@@ -66,6 +74,50 @@ class VarianMenu
         foreach ($baru->take(max(0, $sisa)) as $opsi) {
             $grup->opsi()->create($opsi);
         }
+
+        return $grup;
+    }
+
+    // Nama grup dan nama pilihan milik grup varian lama, dengan nama produk variannya sebagai kunci.
+    /**
+     * @param  Collection<int, MenuOptionGroup>  $usang
+     * @return array{nama_grup: string, opsi: array<string, string>}|null
+     */
+    private function warisan(Collection $usang): ?array
+    {
+        $grup = $usang->first();
+
+        if ($grup === null) {
+            return null;
+        }
+
+        return [
+            'nama_grup' => $grup->nama_grup,
+            'opsi' => $grup->opsi->load('produkVarian')
+                ->filter(fn (MenuOption $o): bool => $o->produkVarian !== null)
+                ->mapWithKeys(fn (MenuOption $o): array => [$this->kunci($o->produkVarian->nama) => $o->nama_opsi])->all(),
+        ];
+    }
+
+    // Pasang nama warisan ke grup baru; varian yang namanya tidak ditemukan memakai nama bawaan.
+    /** @param  array{nama_grup: string, opsi: array<string, string>}  $warisan */
+    private function terapkan(MenuOptionGroup $grup, array $warisan): void
+    {
+        $grup->update(['nama_grup' => $warisan['nama_grup']]);
+
+        foreach ($grup->opsi()->with('produkVarian')->get() as $opsi) {
+            $nama = $warisan['opsi'][$this->kunci((string) $opsi->produkVarian?->nama)] ?? null;
+
+            if ($nama !== null) {
+                $opsi->update(['nama_opsi' => $nama]);
+            }
+        }
+    }
+
+    // Nama varian untuk dibandingkan: huruf kecil, tanda baca dan spasi berlebih diabaikan.
+    private function kunci(string $nama): string
+    {
+        return trim((string) preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($nama)));
     }
 
     // Gambaran grup Varian tiap produk induk, untuk ditampilkan di T-06 sebelum pemetaan disimpan.

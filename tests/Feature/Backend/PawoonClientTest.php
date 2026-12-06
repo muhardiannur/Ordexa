@@ -53,6 +53,30 @@ class PawoonClientTest extends TestCase
         $this->assertBebasRahasia($this->isiLog());
     }
 
+    // Daftar bermeta total dibaca sampai jumlahnya cukup; tanpa meta.total dibaca sampai halaman kosong.
+    public function test_semua_halaman_dibaca_dengan_atau_tanpa_meta_total(): void
+    {
+        $baris = fn (int $dari, int $sampai) => array_map(fn ($i) => ['id' => "p{$i}"], range($dari, $sampai));
+        $halaman = fn (Request $r) => (int) ($r->data()['page'] ?? 1);
+
+        // Dengan total: dua halaman, berhenti begitu terkumpul.
+        // Path dibedakan karena stub pertama untuk satu path tetap berlaku bila Http::fake dipanggil lagi.
+        Http::fake([
+            '*/dengan-total*' => fn (Request $r) => Http::response(
+                ['data' => $halaman($r) === 1 ? $baris(1, 3) : $baris(4, 5), 'meta' => ['total' => 5]]
+            ),
+            '*/tanpa-total*' => fn (Request $r) => Http::response(
+                ['data' => match ($halaman($r)) { 1 => $baris(1, 3), 2 => $baris(4, 5), default => []}]
+            ),
+        ]);
+
+        $this->assertCount(5, app(PawoonClient::class)->semuaHalaman('/dengan-total', [], self::TOKEN));
+        Http::assertSentCount(2);
+
+        // Tanpa meta: tidak boleh berhenti di halaman pertama, harus sampai halaman kosong.
+        $this->assertCount(5, app(PawoonClient::class)->semuaHalaman('/tanpa-total', [], self::TOKEN));
+    }
+
     public function test_galat_yang_memantulkan_kredensial_disaring_dari_log_dan_pesan(): void
     {
         // Meniru Pawoon: kredensial salah dibalas JSON berisi stack trace dan isi permintaan.

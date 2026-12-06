@@ -83,7 +83,10 @@ class PawoonClient
 
             $semua = [...$semua, ...array_values(array_filter($baris, 'is_array'))];
 
-            if ($baris === [] || count($semua) >= (int) ($balasan['meta']['total'] ?? 0)) {
+            // Tanpa meta.total tidak ada dasar berhenti selain halaman kosong; berhenti di halaman pertama akan memotong daftar.
+            $total = $balasan['meta']['total'] ?? null;
+
+            if ($baris === [] || (is_numeric($total) && count($semua) >= (int) $total)) {
                 return $semua;
             }
         }

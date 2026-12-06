@@ -4,6 +4,7 @@ namespace App\Services\Menu;
 
 use App\Models\Menu;
 use App\Models\MenuPosMapping;
+use App\Models\PosIntegration;
 use App\Models\PosProduct;
 use App\Support\KuotaPaket;
 use Illuminate\Support\Facades\DB;
@@ -60,6 +61,8 @@ class PemetaanMenu
     public function simpan(array $ubah): array
     {
         return DB::transaction(function () use ($ubah): array {
+            // Kunci yang sama dengan pembaruan produk, supaya keduanya tidak saling menimpa pasangan.
+            PosIntegration::query()->lockForUpdate()->first();
             KuotaPaket::kunci();
 
             $idProduk = array_map('strval', array_keys($ubah));

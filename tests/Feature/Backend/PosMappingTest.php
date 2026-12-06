@@ -292,25 +292,90 @@ class PosMappingTest extends Sprint2TestCase
         $this->assertContains('var-001b', $menu->grupOpsi->first()->opsi->pluck('id_produk_pos')->all());
     }
 
-    public function test_pemetaan_tidak_pindah_bila_sku_kosong_atau_kembar(): void
+    // Pawoon memberi id dan SKU baru sekaligus; nama yang sama menjadi satu-satunya petunjuk.
+    public function test_pemetaan_pindah_lewat_nama_bila_sku_ikut_berganti(): void
     {
         $owner = $this->owner();
         $this->tuntaskanSetup($owner);
         $this->ambilProduk();
         $this->simpan(['prd-001' => $this->menu($owner, 'A')->id_menu]);
 
-        // SKU kosong: tidak ada dasar mencocokkan.
-        $this->pawoonGantiId('prd-baru', null);
+        $this->pawoonGantiId('prd-baru', 'SKU-BARU');
+        $this->post('/dashboard/pos/pemetaan/produk')->assertSessionHasNoErrors();
+
+        $this->assertSame('prd-baru', $this->pasangan($owner, 'A'));
+        $this->assertFalse($this->produk($owner, 'prd-baru')->produk_baru);
+    }
+
+    public function test_pemetaan_tidak_pindah_bila_nama_dan_sku_berbeda_atau_kembar(): void
+    {
+        $owner = $this->owner();
+        $this->tuntaskanSetup($owner);
+        $this->ambilProduk();
+        $this->simpan(['prd-001' => $this->menu($owner, 'A')->id_menu]);
+        $semua = PawoonFake::fixture('products')['data'];
+        $tanpa = array_values(array_filter($semua, fn ($p) => $p['id'] !== 'prd-001'));
+
+        // Nama dan SKU sama-sama berbeda: bisa jadi produk lain, jadi dibiarkan putus.
+        $beda = [...$semua[0], 'id' => 'prd-lain', 'sku' => 'SKU-LAIN', 'name' => 'Produk Lain'];
+        $this->pawoon('/products', fn () => Http::response(['data' => [...$tanpa, $beda], 'meta' => ['total' => count($tanpa) + 1]]));
         $this->post('/dashboard/pos/pemetaan/produk');
         $this->assertSame('prd-001', $this->pasangan($owner, 'A'));
 
-        // SKU kembar: dua produk yang ada memakai SKU itu.
-        $data = array_map(fn ($p) => $p['id'] === 'prd-002' ? [...$p, 'sku' => 'SKU-001'] : $p, PawoonFake::fixture('products')['data']);
-        $data = array_values(array_filter($data, fn ($p) => $p['id'] !== 'prd-001'));
-        $data[] = [...PawoonFake::fixture('products')['data'][0], 'id' => 'prd-baru'];
-        $this->pawoon('/products', fn () => Http::response(['data' => $data, 'meta' => ['total' => count($data)]]));
+        // Dua produk yang ada memakai nama itu: tidak bisa dipastikan.
+        $kembar = [[...$semua[0], 'id' => 'prd-k1', 'sku' => 'K1'], [...$semua[0], 'id' => 'prd-k2', 'sku' => 'K2']];
+        $this->pawoon('/products', fn () => Http::response(['data' => [...$tanpa, ...$kembar], 'meta' => ['total' => count($tanpa) + 2]]));
         $this->post('/dashboard/pos/pemetaan/produk');
         $this->assertSame('prd-001', $this->pasangan($owner, 'A'));
+
+        // SKU kembar di antara produk yang ada, nama berbeda: tetap putus.
+        $skuKembar = [...$semua[0], 'id' => 'prd-s1', 'name' => 'Nama Satu'];
+        $skuKembar2 = [...$semua[0], 'id' => 'prd-s2', 'name' => 'Nama Dua'];
+        $this->pawoon('/products', fn () => Http::response(['data' => [...$tanpa, $skuKembar, $skuKembar2], 'meta' => ['total' => count($tanpa) + 2]]));
+        $this->post('/dashboard/pos/pemetaan/produk');
+        $this->assertSame('prd-001', $this->pasangan($owner, 'A'));
+    }
+
+    // Pawoon membalas berhasil tetapi tanpa produk: bukan alasan menyembunyikan semua menu dari pelanggan.
+    public function test_daftar_produk_kosong_dari_pawoon_tidak_mengubah_cache(): void
+    {
+        $owner = $this->owner();
+        $this->tuntaskanSetup($owner);
+        $this->ambilProduk();
+        $this->simpan(['prd-001' => $this->menu($owner, 'A')->id_menu]);
+
+        $this->pawoon('/products', fn () => Http::response(['data' => [], 'meta' => ['total' => 0]]));
+        $this->post('/dashboard/pos/pemetaan/produk')->assertSessionHas('toast.variant', 'error')
+            ->assertSessionHas('toast.message', fn ($pesan) => str_contains($pesan, 'tidak mengirim satu pun produk'));
+
+        $this->assertNull($this->produk($owner, 'prd-001')->hilang_sejak);
+        $this->assertTrue($this->cariMenu($owner, 'A')->sudahTerpetakan());
+    }
+
+    // Nama grup dan pilihan varian yang diubah Owner ikut ke grup baru saat produk induk berganti id.
+    public function test_nama_varian_buatan_owner_dibawa_saat_induk_berganti_id(): void
+    {
+        $owner = $this->owner();
+        $this->tuntaskanSetup($owner);
+        $this->ambilProduk();
+        $this->simpan(['prd-006' => $this->menu($owner, 'Susu')->id_menu]);
+
+        $this->sebagai($owner, function () {
+            $grup = \App\Models\MenuOptionGroup::query()->where('dari_varian', true)->firstOrFail();
+            $grup->update(['nama_grup' => 'Rasa']);
+            $grup->opsi()->whereHas('produkVarian', fn ($q) => $q->where('id_produk_pos', 'var-001'))->update(['nama_opsi' => 'Coklat Pekat']);
+        });
+
+        $data = array_map(fn ($p) => $p['id'] === 'prd-006' ? [...$p, 'id' => 'prd-006b', 'sku' => 'SKU-006B'] : $p, PawoonFake::fixture('products')['data']);
+        $varianBaru = array_map(fn ($v) => [...$v, 'id' => $v['id'].'b'], PawoonFake::fixture('product-variants')['data']);
+        $this->pawoon('/products', fn () => Http::response(['data' => $data, 'meta' => ['total' => count($data)]]));
+        $this->pawoon('/products/prd-006b/variants', fn () => Http::response(['data' => $varianBaru, 'meta' => ['total' => count($varianBaru)]]));
+        $this->post('/dashboard/pos/pemetaan/produk')->assertSessionHasNoErrors();
+
+        $grup = $this->cariMenu($owner, 'Susu')->grupOpsi->first();
+        $this->assertSame('prd-006b', $grup->id_grup_pos);
+        $this->assertSame('Rasa', $grup->nama_grup);
+        $this->assertContains('Coklat Pekat', $grup->opsi->pluck('nama_opsi')->all());
     }
 
     public function test_produk_baru_ditandai_dan_diumumkan(): void
