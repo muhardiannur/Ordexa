@@ -28,6 +28,22 @@ class SubscriptionPageTest extends BillingTestCase
         $this->actingAs($this->owner);
     }
 
+    // Kuota yang baru mendekati batas berwarna kuning, bukan merah.
+    public function test_kuota_hampir_penuh_berwarna_kuning(): void
+    {
+        $this->isi(menu: 1, meja: 12);
+
+        $this->get('/dashboard/langganan')->assertSee('Kuota meja hampir penuh.')->assertSee('text-warning-strong', false)->assertDontSee('text-error-strong', false);
+    }
+
+    // Kuota yang sudah mencapai batas disebut penuh dan berwarna merah.
+    public function test_kuota_penuh_berwarna_merah(): void
+    {
+        $this->isi(menu: 1, meja: 15);
+
+        $this->get('/dashboard/langganan')->assertSee('Kuota meja penuh. Paket Pro mendukung hingga 40 meja.')->assertSee('text-error-strong', false);
+    }
+
     public function test_hanya_owner_yang_bisa_membuka(): void
     {
         $this->get('/dashboard/langganan')->assertOk()->assertSee('Langganan &amp; Tagihan', false);

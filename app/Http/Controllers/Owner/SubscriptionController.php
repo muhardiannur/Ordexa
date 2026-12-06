@@ -65,6 +65,9 @@ class SubscriptionController extends Controller
                 ['label' => 'Meja aktif', 'used' => $pemakaian['meja'], 'max' => $langganan->paket->maksMeja(), 'unit' => 'meja'],
             ],
             'usageNote' => $this->catatanKuota($langganan->paket, $pemakaian) ?? $this->catatanGantiPaket($langganan),
+            // Catatan kuota hampir penuh berwarna kuning, yang sudah penuh merah; catatan lain tetap abu-abu.
+            'usageNoteTone' => $this->catatanKuota($langganan->paket, $pemakaian) === null ? 'default'
+                : ($this->kuotaPenuh($langganan->paket, $pemakaian) ? 'danger' : 'warning'),
             'invoices' => $this->tagihan($request),
             'plans' => $this->pilihanPaket($langganan->paket, $pemakaian),
             'payment' => $this->pembayaranBerjalan($request, $tenant),
@@ -170,6 +173,19 @@ class SubscriptionController extends Controller
         return ['menu' => Menu::query()->count(), 'meja' => Table::query()->count()];
     }
 
+    // Benar bila meja atau menu sudah mencapai batas paket.
+    /** @param  array{menu: int, meja: int}  $pemakaian */
+    private function kuotaPenuh(SubscriptionPlan $sekarang, array $pemakaian): bool
+    {
+        foreach (['meja' => $sekarang->maksMeja(), 'menu' => $sekarang->maksMenu()] as $unit => $maks) {
+            if ($maks !== null && $pemakaian[$unit] >= $maks) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /**
      * Teks kuota meja mengikuti frame T-13; varian menu dan tanpa paket lebih tinggi: teks sendiri.
      *
@@ -183,17 +199,20 @@ class SubscriptionController extends Controller
                 continue;
             }
 
+            // Sudah mencapai batas disebut "penuh", baru mendekati batas disebut "hampir penuh". teks sendiri: tidak ada di Figma.
+            $keadaan = $pemakaian[$unit] >= $maks ? 'penuh' : 'hampir penuh';
+
             $batas = fn (SubscriptionPlan $paket): ?int => $unit === 'meja' ? $paket->maksMeja() : $paket->maksMenu();
             $lebih = SubscriptionPlan::query()->aktif()->orderBy('harga')->get()
                 ->first(fn (SubscriptionPlan $paket) => $batas($paket) === null || $batas($paket) > $maks);
 
             if ($lebih === null) {
-                return "Kuota {$unit} hampir penuh.";
+                return "Kuota {$unit} {$keadaan}.";
             }
 
             $daya = $batas($lebih) === null ? "{$unit} tanpa batas" : 'hingga '.Format::angka($batas($lebih))." {$unit}";
 
-            return "Kuota {$unit} hampir penuh. Paket {$lebih->nama_paket} mendukung {$daya}.";
+            return "Kuota {$unit} {$keadaan}. Paket {$lebih->nama_paket} mendukung {$daya}.";
         }
 
         return null;
