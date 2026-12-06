@@ -43,7 +43,7 @@ Kapan sebuah state halaman muncul ada di file modul masing-masing. Dokumen ini m
 
 Whitespace lapang, card putih dengan hairline border, satu warna merek orange `#d4450c` (tanpa secondary) dengan skala shade 50–950, latar putih hangat, tipografi Manrope.
 
-Halaman **Design System** di Figma sudah berisi library lengkap: Variables 7 koleksi (180 token), 17 text style, 6 effect style, 64 ikon, 116 komponen beserta variannya. Layar wireframe (grayscale, font Inter) **belum** memakai library ini. Wireframe menjadi acuan **struktur, ukuran, spacing, nama menu, dan isi layar**; dokumen ini dan library menjadi **lapisan visual** (warna, font, semantic, komponen). Lihat bagian 13.
+Halaman **Design System** di Figma sudah berisi library lengkap: Variables 7 koleksi (180 token), 17 text style, 6 effect style, 64 ikon, 117 komponen beserta variannya. Layar wireframe (grayscale, font Inter) **belum** memakai library ini. Wireframe menjadi acuan **struktur, ukuran, spacing, nama menu, dan isi layar**; dokumen ini dan library menjadi **lapisan visual** (warna, font, semantic, komponen). Lihat bagian 13.
 
 Customer hanya punya tampilan mobile; di desktop tampil di tengah dalam frame ponsel. Dasbor Owner dan Super Admin responsif. Kasir, struk dapur, dan alur dapur ditangani POS (MVP: Pawoon Open API).
 
@@ -755,7 +755,7 @@ Aturan banner:
 ## 12. Implementasi Laravel
 
 - **Layout** di `resources/views/layouts/`: `public`, `auth`, `dashboard` (Owner dan Super Admin, prop `role`), `customer`. Diputuskan 23 Nov 2026.
-- **Komponen Blade** di `resources/views/components/`: 115 komponen, satu subfolder per section Figma (`action/`, `form/`, `feedback/`, `navigation/`, `data/`, `overlay/`, `customer/`, `owner/`, `super-admin/`, `public/`), pola lintas aktor di `shared/`, dan `icon.blade.php` di akar. Tag memakai titik: `<x-action.button>`, `<x-overlay.modal>`. Daftar lengkap, padanan Figma, dan pemetaan properti varian → prop ada di [struktur-kode.md](struktur-kode.md) 10.1. Nama komponen di bagian 8 dokumen ini (`button-primary`, `drawer`, `qr-card`, dst.) adalah nama spesifikasi visual; padanan filenya lihat tabel tersebut.
+- **Komponen Blade** di `resources/views/components/`: 116 komponen, satu subfolder per section Figma (`action/`, `form/`, `feedback/`, `navigation/`, `data/`, `overlay/`, `customer/`, `owner/`, `super-admin/`, `public/`), pola lintas aktor di `shared/`, dan `icon.blade.php` di akar. Tag memakai titik: `<x-action.button>`, `<x-overlay.modal>`. Daftar lengkap, padanan Figma, dan pemetaan properti varian → prop ada di [struktur-kode.md](struktur-kode.md) 10.1. Nama komponen di bagian 8 dokumen ini (`button-primary`, `drawer`, `qr-card`, dst.) adalah nama spesifikasi visual; padanan filenya lihat tabel tersebut.
 - **Frame Customer:** `layouts/customer.blade.php` dengan `mx-auto w-full max-w-customer-max-width min-h-dvh bg-bg-surface border-border-default frame:border-x` (garis hanya di layar lebih lebar dari frame) di atas body `bg-bg-background` (token `customer-max-width` 480px, bagian 5; warna dicek di Figma DS/01 24 Nov 2026).
 - **Pawoon OAuth2:** model `PosIntegration` (design system lama menyebut `IntegrasiPos`) dengan cast `encrypted`; Laravel Http Client untuk `POST /oauth/token` dan endpoint lain; token diperpanjang otomatis.
 - **Midtrans:** satu service untuk QRIS Customer dan langganan; webhook tunggal membedakan lewat `jenis_pembayaran`.
@@ -947,3 +947,4 @@ Urutan penerapan ke layar: shell dulu (Sidebar, Top Bar, Customer Header/App Bar
 | 1.17.69 | 6 Des 2026 | Istilah pasangan menu diseragamkan menjadi "Terhubung" dan "Belum terhubung"; kolom T-05 dan field T-06 bernama "Produk POS". Figma disamakan |
 | 1.17.70 | 6 Des 2026 | T-06 menunggu seluruh data produk Pawoon: spinner, isian termasuk Ketersediaan diredupkan dan terkunci, Simpan nonaktif, lalu semua tampil sekaligus. Frame Figma `T-06 · Tambah Menu (memuat data Pawoon)` ditambahkan |
 | 1.17.71 | 6 Des 2026 | Pagination tabel dasbor menjadi 7 data per halaman (grid meja tetap 12, ringkasan tetap 5 dan 4). Figma disamakan |
+| 1.17.72 | 6 Des 2026 | Komponen baru DS/12 Baris Kategori (4 varian: Hapus aktif, Hapus tertahan, Mengubah nama, Nama sudah ada) untuk modal Kelola Kategori T-05, dibangun dari Tombol Ikon, Input, dan Tombol. Blok `Blok/Baris Kategori` ditambahkan di Pola Owner. Figma dan kode disamakan. KT-116 |

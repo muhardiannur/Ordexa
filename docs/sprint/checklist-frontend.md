@@ -155,6 +155,8 @@ Email tidak bisa memakai class Tailwind. Semua email memakai Laravel Markdown Ma
 - [x] **P** T-06: data produk Pawoon tampil sekaligus setelah lengkap; isian terkunci dan Simpan nonaktif selama menunggu
 - [x] **P** T-06: data terbaru menimpa isian otomatis saja; tombol hapus redup di grup Varian
 - [x] **P** Header setup dengan deretan lima langkah di halaman onboarding
+- [x] **W** Modal Kelola Kategori T-05 (6 Des 2026, KT-116): tombol di baris filter T-05, daftar kategori dengan jumlah menu, tambah, ubah nama (nama kembar: pesan dan Simpan mati), hapus dengan konfirmasi; teks sendiri, tidak ada di Figma awal
+- [x] **W** Form T-06 hanya memilih kategori dari daftar (6 Des 2026, KT-116): tidak ada tambah kategori dari form, kotak isian teks dan opsi "+ Tambah Kategori" dihapus; petunjuk bila daftar kosong. Kategori baru lewat Kelola Kategori T-05.
 
 ### 2.5 Impor dari Pawoon · [menu](../modul/owner/menu.md)
 

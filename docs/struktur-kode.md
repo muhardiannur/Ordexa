@@ -57,7 +57,7 @@ Rute adalah **usulan**. Format identitas tenant di URL (path atau subdomain) mas
 | T-02 | Pesanan Masuk | Halaman penuh | `/dashboard/pesanan` | `Owner\OrderController@index` | `owner/orders/index` | [pesanan](modul/owner/pesanan.md) |
 | T-03 | Detail Pesanan | Panel samping di atas T-02 | `/dashboard/pesanan/{id}` | `Owner\OrderController@show` | `owner/orders/detail` | [pesanan](modul/owner/pesanan.md) |
 | T-04 | Pengaturan POS: Koneksi | Tab 1/2 | `/dashboard/pos` | `Owner\PosConnectionController` | `owner/pos/connection` | [pengaturan-pos](modul/owner/pengaturan-pos.md) |
-| T-05 | Manajemen Menu | Halaman + modal Impor | `/dashboard/menu` | `Owner\MenuController`, `Owner\MenuImportController` | `owner/menu/index`, `owner/menu/import-modal` | [menu](modul/owner/menu.md) |
+| T-05 | Manajemen Menu | Halaman + modal Impor + modal Kelola Kategori | `/dashboard/menu`, `/dashboard/menu/kategori` (POST), `/dashboard/menu/kategori/{id}` (PUT, DELETE) | `Owner\MenuController`, `Owner\MenuImportController`, `Owner\MenuCategoryController` | `owner/menu/index`, `owner/menu/import-modal`, `owner/menu/category-modal` | [menu](modul/owner/menu.md) |
 | T-06 | Form Item Menu | Drawer di atas T-05 | `/dashboard/menu/baru`, `/dashboard/menu/{id}/ubah`, `/dashboard/menu/produk-pos/{id}` (JSON) | `Owner\MenuController` | `owner/menu/form` | [menu](modul/owner/menu.md) |
 | T-07 | Meja & QR | Halaman penuh | `/dashboard/meja` | `Owner\TableController` | `owner/tables/index` | [meja-qr](modul/owner/meja-qr.md) |
 | T-08 | Cetak Kode QR | Modal di atas T-07 | tanpa rute sendiri | `Owner\TableController` | `owner/tables/print-qr` | [meja-qr](modul/owner/meja-qr.md) |
@@ -160,6 +160,7 @@ app/Http/Controllers/
 │   ├── OrderController.php              # T-02, T-03, T-10 (baca + kirim ulang ke POS saja)
 │   ├── MenuController.php               # T-05, T-06
 │   ├── MenuImportController.php         # modal Impor Menu dari Pawoon (MNU-7)
+│   ├── MenuCategoryController.php       # modal Kelola Kategori T-05 (tambah, ubah nama, hapus)
 │   ├── TableController.php              # T-07, T-08
 │   ├── ReportController.php             # T-09
 │   ├── PosConnectionController.php      # T-04
@@ -232,6 +233,7 @@ app/Services/
 │   ├── VarianMenu.php                 # menjaga grup Varian menu sesuai varian produk induk pasangannya
 │   ├── HargaMenu.php                  # menyamakan harga menu terpetakan dengan Pawoon
 │   ├── PratinjauMenu.php              # data produk Pawoon yang tampil di T-06 saat produknya dipilih
+│   ├── KategoriMenu.php               # daftar kategori menu tenant: tambah, ubah nama (gabung), hapus (T-05 Kelola Kategori)
 │   └── PencocokMenu.php               # Cocokkan Otomatis T-14: usulan dari kemiripan nama
 ├── QrCode/
 │   ├── TableQrGenerator.php           # kode, alamat, SVG, PNG, dan PDF cetak QR meja (MJA-2, MJA-3)
@@ -258,6 +260,7 @@ app/Models/
 ├── SubscriptionPlan.php
 ├── Subscription.php      # status aktif | masa_tenggang | berakhir
 ├── Menu.php
+├── MenuCategory.php      # daftar kategori menu per tenant
 ├── MenuOption.php
 ├── Table.php             # "meja"
 ├── Order.php             # "pesanan"
@@ -370,7 +373,7 @@ resources/views/
 │   ├── auth.blade.php         # authVariant split (P-02, P-03) atau centered (P-04, P-05, P-07, error) (KT-76)
 │   ├── dashboard.blade.php    # shell Owner dan Super Admin (sidebar + top bar sesuai peran), termasuk P-06
 │   └── customer.blade.php     # shell mobile Customer (frame 480px)
-├── components/                # 115 komponen dalam subfolder per section Figma, rincian di 10.1
+├── components/                # 116 komponen dalam subfolder per section Figma, rincian di 10.1
 ├── emails/                    # template email (Markdown Mail + tema tunggal, 10.2 aturan 12): activation, password-reset, receipt, history-access, subscription-reminder
 ├── errors/                    # 404, 403, 419, 429, 500 + page.blade.php (kerangka): layout auth centered + empty-state
 ├── auth/
@@ -387,7 +390,7 @@ resources/views/
 │   ├── onboarding.blade.php       # P-06
 │   ├── dashboard.blade.php        # T-01
 │   ├── orders/{index,detail,history}.blade.php  # T-02, T-03, T-10
-│   ├── menu/{index,form,import-modal}.blade.php # T-05, T-06, modal impor
+│   ├── menu/{index,form,import-modal,category-modal}.blade.php # T-05, T-06, modal impor, modal Kelola Kategori
 │   ├── tables/{index,print-qr}.blade.php        # T-07, T-08
 │   ├── reports/index.blade.php    # T-09
 │   ├── pos/{connection,mapping}.blade.php       # T-04, T-14
@@ -429,7 +432,7 @@ resources/views/components/
 ├── overlay/       6    # DS/10  <x-overlay.modal>
 ├── shared/        4    # pola lintas aktor (Panel QRIS, Hasil Pembayaran, modal QRIS, Opsi Paket)
 ├── customer/     18    # DS/11
-├── owner/        16    # DS/12
+├── owner/        17    # DS/12
 ├── super-admin/   3    # DS/13
 └── public/       13    # DS/14
 ```
@@ -463,7 +466,7 @@ Angka = jumlah file di folder itu. Isi tiap folder ada di tabel "Daftar komponen
 | `Isi` | tidak jadi prop | Diturunkan dari nilai/slot (kosong vs terisi) |
 | `State` | tidak jadi prop | Hover/Focus/Pressed lewat CSS; `disabled`, `loading`, dan `error` (dari `$errors`) sebagai prop/atribut |
 
-**Daftar komponen (115 file)**
+**Daftar komponen (116 file)**
 
 | File (di `components/`) | Tag | Figma | Catatan |
 |---|---|---|---|
@@ -568,6 +571,7 @@ Angka = jumlah file di folder itu. Isi tiap folder ada di tabel "Daftar komponen
 | `owner/credentials-card.blade.php` | `<x-owner.credentials-card>` | Kartu Kredensial | T-04 |
 | `owner/order-recording-card.blade.php` | `<x-owner.order-recording-card>` | Kartu Pencatatan Pesanan | T-04 |
 | `owner/mapping-row.blade.php` | `<x-owner.mapping-row>` | Baris Pemetaan | T-14 |
+| `owner/category-row.blade.php` | `<x-owner.category-row>` | Baris Kategori | Modal Kelola Kategori T-05; nama, jumlah menu, ubah nama, hapus (aktif hanya bila 0 menu, redup bila masih punya menu); isian ubah nama dengan Simpan mati bila kosong, tidak berubah, atau nama sudah dipakai |
 | `owner/table-qr-card.blade.php` | `<x-owner.table-qr-card>` | Kartu QR | T-07 |
 | `owner/import-product-row.blade.php` | `<x-owner.import-product-row>` | Baris Impor Produk | Modal impor T-05; `status` bisa diimpor / sudah jadi menu / harga Rp0 (keterangan "Nama sudah dipakai menu Ordexa" memakai gaya baris nonaktif yang sama) |
 | `owner/table-add-preview.blade.php` | `<x-owner.table-add-preview>` | Pratinjau Tambah Meja | Modal Tambah Meja T-07 |
@@ -594,7 +598,7 @@ Angka = jumlah file di folder itu. Isi tiap folder ada di tabel "Daftar komponen
 | `public/registration-stepper.blade.php` | `<x-public.registration-stepper>` | Stepper Registrasi | P-02, P-03; juga langkah T-04 lewat prop `steps` dan `label` |
 | `public/auth-card.blade.php` | `<x-public.auth-card>` | Kartu Auth | P-04, P-05, P-07 |
 
-Jumlah per folder: akar 1, action 4, form 13, feedback 10, navigation 13, data 14, overlay 6, shared 4, customer 18, owner 16, super-admin 3, public 13 = **115**. Komponen Figma yang tidak jadi file sendiri: Batang Grafik, Tombol Halaman, Navigasi Halaman (digabung ke induknya).
+Jumlah per folder: akar 1, action 4, form 13, feedback 10, navigation 13, data 14, overlay 6, shared 4, customer 18, owner 17, super-admin 3, public 13 = **116**. Komponen Figma yang tidak jadi file sendiri: Batang Grafik, Tombol Halaman, Navigasi Halaman (digabung ke induknya).
 
 Bila Figma menambah komponen baru, tambahkan barisnya di sini dulu sebelum membuat file.
 
