@@ -177,7 +177,9 @@ Route::prefix('pratinjau')->group(function () {
                 }
                 $total = $state === 'banyak' ? 12 : count($tagihan);
                 if ($state === 'banyak') {
-                    $tagihan = array_merge($tagihan, array_slice($tagihan, 0, 2));
+                    while (count($tagihan) < 7) {
+                        $tagihan = array_merge($tagihan, array_slice($tagihan, 0, 7 - count($tagihan)));
+                    }
                 }
                 if ($state === 'ubah-galat') {
                     $errors(['id_paket' => 'Pilih paket yang berbeda dari paket saat ini.']);
@@ -203,7 +205,7 @@ Route::prefix('pratinjau')->group(function () {
                         ['label' => 'Meja aktif', 'used' => 12, 'max' => $pro ? 40 : 15, 'unit' => 'meja'],
                     ],
                     'usageNote' => $pro ? 'Semua batas paket Pro berlaku sampai 5 Des 2026.' : 'Kuota meja hampir penuh. Paket Pro mendukung hingga 40 meja.',
-                    'invoices' => new LengthAwarePaginator($tagihan, $total, 5, 1, ['path' => url()->current()]),
+                    'invoices' => new LengthAwarePaginator($tagihan, $total, 7, 1, ['path' => url()->current()]),
                     'plans' => [
                         ['alasan_nonaktif' => 'Tidak bisa dipilih: ada 12 meja aktif, Starter maks. 8 meja.', 'saat_ini' => false] + $plans[0],
                         ['saat_ini' => ! $pro, 'ringkasan' => '50 menu · 15 meja · integrasi POS Pawoon'] + $plans[1],
