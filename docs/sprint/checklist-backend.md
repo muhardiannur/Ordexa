@@ -126,6 +126,7 @@ Urutan wajib: **koneksi POS dulu**, karena impor menu dan pemetaan bergantung pa
 - [x] **W** Urutan per kategori lalu nama, pencarian dan filter (kategori, status) sebelum `paginate(7)`; ringkasan jumlah menu dan habis dihitung dari total
 - [x] **W** Batas jumlah menu sesuai kuota paket (semua menu dihitung, termasuk yang habis, KT-93); kuota penuh: tambah ditolak di server (`// TBD:` KT-26)
 - [x] **P** Opsi dan varian lewat `menu_option_groups` (nama grup, wajib, min/maks pilih) dan `menu_options` (tambahan harga)
+- [x] **W** Kelola Kategori T-05 (6 Des 2026, KT-116): tabel `menu_categories` (`MenuCategory`, `BelongsToTenant`, backfill dari kategori menu yang ada), `KategoriMenu` (tambah, ubah nama (nama kembar ditolak), hapus bila tanpa menu), `MenuCategoryController` dan rute `menu.categories.*`; menu yang disimpan otomatis mendaftarkan kategorinya; filter T-05, dropdown T-06, dan impor Pawoon membaca daftar itu; test `MenuKategoriTest`
 
 ### 2.4 Impor menu dari Pawoon · [menu](../modul/owner/menu.md)
 
