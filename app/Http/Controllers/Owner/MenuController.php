@@ -10,6 +10,7 @@ use App\Models\MenuOptionGroup;
 use App\Models\PosIntegration;
 use App\Models\PosProduct;
 use App\Services\Menu\HargaMenu;
+use App\Services\Menu\KategoriMenu;
 use App\Services\Menu\PelengkapMenu;
 use App\Services\Menu\PemetaanMenu;
 use App\Services\Menu\PratinjauMenu;
@@ -40,6 +41,7 @@ class MenuController extends Controller
         private readonly HargaMenu $harga,
         private readonly PelengkapMenu $pelengkap,
         private readonly PratinjauMenu $pratinjau,
+        private readonly KategoriMenu $kategori,
     ) {}
 
     // T-05: daftar per kategori lalu nama, dengan pencarian dan filter sebelum dipaginasi.
@@ -90,6 +92,7 @@ class MenuController extends Controller
             'menu' => $menu,
             'filter' => $filter,
             'daftarKategori' => $this->daftarKategori(),
+            'kategoriMenu' => $this->kategori->daftar(),
             'jumlahPerKategori' => (clone $disaring)->selectRaw('kategori, count(*) as jumlah')->groupBy('kategori')->pluck('jumlah', 'kategori')->all(),
             'totalMenu' => Menu::query()->count(),
             'totalHabis' => Menu::query()->where('tersedia', false)->count(),
@@ -275,7 +278,7 @@ class MenuController extends Controller
 
                 $menu->fill([
                     'nama_menu' => $data['nama_menu'],
-                    'kategori' => $this->ejaanKategori($data['kategori'], $menu),
+                    'kategori' => $this->ejaanKategori($data['kategori']),
                     'harga' => (int) $data['harga'],
                 ]);
 
@@ -453,19 +456,23 @@ class MenuController extends Controller
         }
     }
 
-    // Kategori yang sama dengan beda huruf besar memakai ejaan yang sudah ada di menu lain.
-    private function ejaanKategori(string $kategori, Menu $menu): string
+    // Kategori yang sama dengan beda huruf besar memakai ejaan yang sudah ada di daftar kategori.
+    private function ejaanKategori(string $kategori): string
     {
-        return Menu::query()
-            ->whereRaw('lower(kategori) = ?', [mb_strtolower($kategori)])
-            ->when($menu->exists, fn (Builder $q) => $q->whereKeyNot($menu->getKey()))
-            ->value('kategori') ?? $kategori;
+        $ada = collect($this->kategori->nama())->first(fn (string $k): bool => mb_strtolower($k) === mb_strtolower($kategori));
+
+        // Kategori baru yang diketik di form ikut kena batas jumlah kategori.
+        if ($ada === null) {
+            $this->kategori->pastikanMuat('kategori');
+        }
+
+        return $ada ?? $kategori;
     }
 
-    // Kategori yang sudah dipakai, untuk filter dan saran isian.
+    // Kategori tenant, untuk filter dan saran isian; yang belum punya menu ikut tampil.
     /** @return list<string> */
     private function daftarKategori(): array
     {
-        return Menu::query()->distinct()->orderBy('kategori')->pluck('kategori')->all();
+        return $this->kategori->nama();
     }
 }

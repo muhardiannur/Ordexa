@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Owner\BusinessProfileController;
+use App\Http\Controllers\Owner\MenuCategoryController;
 use App\Http\Controllers\Owner\MenuController;
 use App\Http\Controllers\Owner\MenuImportController;
 use App\Http\Controllers\Owner\OnboardingController;
@@ -27,6 +28,13 @@ Route::prefix('dashboard')
             // T-06: data terbaru produk Pawoon yang dipilih di form.
             Route::get('/produk-pos/{idProduk}', [MenuController::class, 'posProduct'])->middleware('throttle:30,1')->name('menu.pos-product');
             Route::post('/', [MenuController::class, 'store'])->name('menu.store');
+
+            // T-05 Kelola Kategori (modal).
+            Route::prefix('kategori')->whereNumber('kategori')->group(function (): void {
+                Route::post('/', [MenuCategoryController::class, 'store'])->name('menu.categories.store');
+                Route::put('/{kategori}', [MenuCategoryController::class, 'update'])->name('menu.categories.update');
+                Route::delete('/{kategori}', [MenuCategoryController::class, 'destroy'])->name('menu.categories.destroy');
+            });
 
             // Modal Impor Menu dari Pawoon (MNU-7), hanya saat POS terhubung.
             Route::prefix('impor')->middleware('pos.connected')->group(function (): void {
