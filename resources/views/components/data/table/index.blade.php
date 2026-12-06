@@ -8,8 +8,8 @@
 ])
 
 <div {{ $attributes->class('w-full overflow-hidden rounded-lg border border-border-default bg-bg-surface') }}>
-    {{-- Tabel bisa digeser menyamping di layar sempit. --}}
-    <div class="overflow-x-auto">
+    {{-- Tabel bisa digeser menyamping di layar sempit. relative menahan teks tersembunyi (sr-only) di dalam area gulir. --}}
+    <div class="relative overflow-x-auto">
         <table class="w-full border-collapse text-left whitespace-nowrap">
             <caption class="sr-only">{{ $caption }}</caption>
             @isset($head)

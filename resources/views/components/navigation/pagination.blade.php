@@ -63,7 +63,7 @@
                 @if ($item === null)
                     <span class="{{ $page }} text-label text-text-secondary max-sm:hidden" aria-hidden="true">…</span>
                 @elseif ($item === $current)
-                    <span class="{{ $page }} bg-primary-default text-body-sm-strong text-text-on-primary" aria-current="page">{{ $item }}</span>
+                    <span class="{{ $page }} bg-primary-subtle text-body-sm-strong text-primary-strong" aria-current="page">{{ $item }}</span>
                 @else
                     <a href="{{ $paginator->url($item) }}" class="{{ $page }} text-label text-text-secondary hover:bg-bg-hover max-sm:hidden" aria-label="Halaman {{ $item }}">{{ $item }}</a>
                 @endif

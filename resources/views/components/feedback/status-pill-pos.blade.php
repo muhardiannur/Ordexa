@@ -5,6 +5,7 @@
 @props([
     'status' => 'belum_terhubung',
     'outlet' => null,
+    'since' => null,
 ])
 
 @php
@@ -18,6 +19,10 @@
 
     if ($status === 'terhubung' && $outlet) {
         $label .= " · outlet {$outlet}";
+    }
+    // Waktu integrasi diputus ikut ditulis bila diketahui.
+    if ($status === 'nonaktif' && $since) {
+        $label .= " sejak {$since}";
     }
 @endphp
 
