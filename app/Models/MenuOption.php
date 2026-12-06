@@ -19,6 +19,8 @@ class MenuOption extends Model
     // Kolom yang boleh diisi dari form.
     protected $fillable = [
         'id_grup',
+        'id_opsi_pos',
+        'id_produk_pos',
         'nama_opsi',
         'tambahan_harga',
     ];
@@ -54,6 +56,18 @@ class MenuOption extends Model
     public function menu(): BelongsTo
     {
         return $this->belongsTo(Menu::class, 'id_menu', 'id_menu');
+    }
+
+    // Produk varian Pawoon yang diwakili pilihan ini, bila berasal dari varian.
+    public function produkVarian(): BelongsTo
+    {
+        return $this->belongsTo(PosProduct::class, 'id_produk_pos', 'id_produk_pos');
+    }
+
+    // Pilihan asal varian yang produknya sudah tidak ada di Pawoon.
+    public function variannyaHilang(): bool
+    {
+        return $this->id_produk_pos !== null && ($this->produkVarian === null || $this->produkVarian->hilang_sejak !== null);
     }
 
     // Kelompok tempat opsi ini berada.

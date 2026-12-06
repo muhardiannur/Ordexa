@@ -23,7 +23,7 @@ Nama kolom di migrasi **persis sama** dengan nama field di tabel ini (`id_tenant
 | item_pesanan | `OrderItem` | id_item_pesanan, id_pesanan, id_menu, jumlah, harga_satuan, catatan_item | Rincian item. **Belum menyimpan opsi terpilih** (lihat 1.2) |
 | pembayaran | `Payment` | id_pembayaran, id_pesanan_atau_langganan, jenis_pembayaran, metode, status_pembayaran, jumlah, referensi_gateway, waktu_kedaluwarsa, waktu_bayar | Pembayaran pesanan Customer (`qris` / `tunai`) dan langganan (`qris`). `jenis_pembayaran`: `pesanan` / `langganan`. **Satu baris per percobaan bayar**; `referensi_gateway` = order ID Midtrans (unik) |
 | integrasi_pos | `PosIntegration` | id_integrasi, id_tenant, penyedia_pos, application_id_terenkripsi, secret_key_terenkripsi, access_token_terenkripsi, token_kedaluwarsa, id_outlet_pos, nama_outlet_pos, id_tipe_penjualan_pos, id_metode_bayar_qris_pos, status_koneksi, terakhir_sinkron | Koneksi tenant ke POS. Kredensial dan access token memakai cast `encrypted`; token disimpan di sini (bukan cache) supaya T-04 bisa menampilkan masa berlakunya |
-| produk_pos (cache) | `PosProduct` | id_produk_pos, id_tenant, nama, sku, harga, id_kategori_pos, nama_kategori, punya_varian, produk_baru, diperbarui_pos, waktu_impor | Cache produk Pawoon per tenant (`id_produk_pos` = `id` Pawoon, unik per tenant), dipakai bersama modal Impor Menu (MNU-7) dan T-14. Hanya produk `sellable`. `sku` tampil sebagai "kode" di T-14; `nama_kategori` dari `GET /products/categories`; `produk_baru` menandai produk yang muncul saat Perbarui Produk |
+| produk_pos (cache) | `PosProduct` | id_produk_pos, id_induk_pos, id_tenant, nama, deskripsi, url_foto, sku, harga, id_kategori_pos, nama_kategori, punya_varian, punya_opsi, produk_baru, diperbarui_pos, waktu_impor | Cache produk Pawoon per tenant (`id_produk_pos` = `id` Pawoon, unik per tenant), dipakai bersama modal Impor Menu (MNU-7) dan T-14. Hanya produk `sellable`. Varian menyimpan `id_induk_pos`; yang tampil dan dipetakan hanya induknya. `sku` tampil sebagai "kode" di T-14; `nama_kategori` dari `GET /products/categories`; `produk_baru` menandai produk yang muncul saat Perbarui Produk |
 | pemetaan_menu_pos | `MenuPosMapping` | id_pemetaan, id_menu, id_produk_pos | Satu menu ↔ satu produk POS (unik di kedua kolom). Menu hasil impor langsung punya baris pemetaan |
 | log_sinkronisasi | `SyncLog` | id_log, id_pesanan, jenis_aksi, status, jumlah_percobaan, pesan_galat, waktu | Riwayat pengiriman ke POS (POS-8). `jenis_aksi`: `kirim_pesanan`, `kirim_pembayaran`, `baca_status`. Hanya dicatat, tanpa controller atau halaman |
 | [ulasan] | — | [id_ulasan, id_pesanan, rating, komentar] | Fase lanjutan |
@@ -42,7 +42,7 @@ Field dalam [kurung siku] adalah fitur fase lanjutan.
 | tenants | `nomor_pesanan_terakhir` | Penomoran `ODX-NNNN` per tenant |
 | subscription_plans | `deskripsi`, `populer` | Kartu harga P-01 dan S-04 |
 | users | `terakhir_buka_pesanan` | Penanda pesanan baru T-02 |
-| menu_option_groups | seluruh tabel (`nama_grup`, `wajib`, `min_pilih`, `maks_pilih`) | Grup opsi T-06 dan C-02; `menu_options` mendapat `id_grup` |
+| menu_option_groups | seluruh tabel (`nama_grup`, `wajib`, `min_pilih`, `maks_pilih`) | Grup opsi T-06 dan C-02; `menu_options` mendapat `id_grup`. `id_grup_pos` dan `id_opsi_pos` (boleh kosong) menyimpan nomor asal Opsi Tambahan Pawoon. `dari_varian` menandai grup Varian (`id_grup_pos` = produk induk), dan `menu_options.id_produk_pos` = produk varian yang diwakili pilihan |
 | order_items | `nama_menu`, `opsi_terpilih` (JSON `{nama_grup, nama_opsi, tambahan_harga}`) | Salinan saat dipesan; struk lama tetap benar. `harga_satuan` sudah termasuk tambahan opsi |
 | orders | `nomor_meja` | Salinan nama meja; `id_meja` boleh kosong bila meja dihapus |
 | menu_pos_mappings | `id_tenant` | Produk POS unik per tenant |
@@ -54,6 +54,9 @@ Kolom tambahan Sprint 2 (diputuskan 2 Des 2026, migrasi baru karena tabel sudah 
 | --- | --- | --- |
 | pos_integrations | `nama_tipe_penjualan_pos`, `nama_metode_bayar_qris_pos` | Nama yang tampil di kartu Terhubung T-04, disimpan saat Owner memilih supaya tetap terisi walau koneksi Gagal atau Nonaktif (KT-88) |
 | tenants | `setup_selesai_pada` (nullable) | Diisi sekali saat lima langkah onboarding pertama kali selesai; sejak terisi `/dashboard` selalu T-01 (KT-101) |
+| pos_products | `hilang_sejak` (nullable) | Diisi saat Pawoon tidak mengirim produk itu lagi, dikosongkan bila muncul lagi. Barisnya dan pemetaannya tidak dihapus; menu terkait dianggap belum terpetakan **[Usulan]** (KT-22) |
+
+Bentuk JSON `tenants.jam_operasional` (selalu tujuh hari, dibaca lewat `App\Support\JamOperasional`): `{"senin": {"buka": true, "mulai": "08:00", "selesai": "22:00"}, ... "minggu": {...}}`. `buka: false` berarti libur. `selesai` lebih awal dari `mulai` berarti tutup keesokan harinya (KT-108).
 
 `subscription_plans.batas_fitur` (JSON): `maks_menu`, `maks_meja` (`null` = tanpa batas), `integrasi_pos` (selalu `true`, tidak bisa diubah di S-04, KT-10), `laporan_penjualan`, `ekspor`. `durasi` dalam bulan (KT-89).
 
@@ -215,8 +218,8 @@ Tidak ada tombol "Uji Koneksi"; status diperoleh dari hasil autentikasi saat kre
 | --- | --- | --- | --- |
 | Terhubung | Baris produk POS di T-14 | Sudah dipasangkan dengan satu menu Ordexa | Tidak |
 | Tidak dihubungkan | Baris produk POS di T-14 | Belum dipasangkan dengan menu mana pun | **Tidak.** Wajar, tidak semua produk kasir dijual lewat Ordexa |
-| Terpetakan | Badge menu di T-05 | Menu Ordexa sudah punya produk POS | Tidak |
-| Belum dipetakan | Badge menu di T-05 | Menu Ordexa belum punya produk POS | **Ya.** Menu ini tidak tampil di C-01 sampai dipetakan |
+| Terhubung | Badge menu di T-05 | Menu Ordexa sudah punya produk POS | Tidak |
+| Belum terhubung | Badge menu di T-05 | Menu Ordexa belum punya produk POS | **Ya.** Menu ini tidak tampil di C-01 sampai terhubung |
 
 Peringatan hanya untuk **menu Ordexa tanpa produk POS**, bukan untuk produk POS tanpa menu.
 
@@ -277,7 +280,7 @@ Satu kondisi dan dampaknya di tiap peran. Pakai tabel ini untuk memeriksa konsis
 | POS **terputus** atau nonaktif | Tidak ada tampilan | T-04 Nonaktif/Gagal, Perlu tindakan dan Status sistem di T-01 | Nonaktif atau Belum terhubung → C-10 tenant nonaktif; Gagal → menu tetap tampil, pesanan diulang lewat retry (KT-48) |
 | Kirim ke POS **gagal** | Tidak ada | Banner B-03, tab Gagal Terkirim, Perlu tindakan, notifikasi | Pelacak C-07: langkah "Pesanan Diterima" belum terisi sampai pengiriman berhasil (2.6). Judul kartu Pembayaran Berhasil (QRIS) atau Meneruskan Pesanan (tunai), tanpa pesan galat |
 | Menu **habis** | Tidak ada | Toggle di T-05 | Tampil redup, tidak bisa dipesan |
-| Menu **belum terhubung** ke produk POS | Tidak ada | Badge dan banner B-04 di T-05, banner B-05 di T-14, notifikasi | Tidak tampil di C-01 sampai dipetakan |
+| Menu **belum terhubung** ke produk POS | Tidak ada | Badge dan banner B-04 di T-05, banner B-05 di T-14, notifikasi | Tidak tampil di C-01 sampai terhubung |
 | POS **belum terhubung** saat mengisi menu | Tidak ada | Impor dari Pawoon tidak tersedia (T-05 kosong: tombol tidak ditampilkan; T-05 berisi menu: tombol nonaktif), Tambah Manual tetap bisa | Menu belum tampil karena belum terhubung ke produk POS |
 | Pesanan tunai **dihapus kasir** sebelum dibayar | Tidak ada | Tidak pernah muncul | C-07 Dibatalkan **[Usulan]** (KT-41) |
 | Pesanan **di-void kasir** setelah lunas | Tidak ada | Tidak ada tab Dibatalkan **[TBD]** | Status Dibatalkan **[TBD]** |

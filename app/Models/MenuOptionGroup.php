@@ -19,6 +19,8 @@ class MenuOptionGroup extends Model
     // Kolom yang boleh diisi dari form.
     protected $fillable = [
         'id_menu',
+        'id_grup_pos',
+        'dari_varian',
         'nama_grup',
         'wajib',
         'min_pilih',
@@ -29,6 +31,7 @@ class MenuOptionGroup extends Model
     protected function casts(): array
     {
         return [
+            'dari_varian' => 'boolean',
             'wajib' => 'boolean',
             'min_pilih' => 'integer',
             'maks_pilih' => 'integer',
