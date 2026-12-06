@@ -165,6 +165,20 @@ return [
         'setuju' => [
             'accepted' => 'Centang persetujuan untuk melanjutkan.',
         ],
+        'logo' => [
+            'image' => 'Logo harus berupa gambar PNG atau JPG.',
+            'mimes' => 'Logo harus berupa gambar PNG atau JPG.',
+            'max' => 'Ukuran logo maksimal 1 MB.',
+        ],
+        'id_outlet' => [
+            'required' => 'Pilih outlet tujuan.',
+        ],
+        'id_tipe_penjualan' => [
+            'required' => 'Pilih tipe penjualan.',
+        ],
+        'id_metode_bayar' => [
+            'required' => 'Pilih metode bayar untuk QRIS.',
+        ],
     ],
 
     'attributes' => [
@@ -175,6 +189,10 @@ return [
         'email' => 'email',
         'foto' => 'foto',
         'harga' => 'harga',
+        'id_metode_bayar' => 'metode bayar untuk QRIS',
+        'id_outlet' => 'outlet tujuan',
+        'id_tipe_penjualan' => 'tipe penjualan',
+        'jam' => 'jam operasional',
         'id_paket' => 'paket',
         'jumlah' => 'jumlah',
         'kategori' => 'kategori',

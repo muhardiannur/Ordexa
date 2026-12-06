@@ -8,7 +8,7 @@ use Tests\TestCase;
 
 class BannersTest extends TestCase
 {
-    public function test_urutan_setup_error_peringatan_info_dan_maksimal_dua(): void
+    public function test_urutan_dan_maksimal_dua_di_luar_header_setup(): void
     {
         $semua = [
             ['jenis' => 'info', 'message' => 'i'],
@@ -17,7 +17,7 @@ class BannersTest extends TestCase
             ['jenis' => 'setup'],
         ];
 
-        $this->assertSame(['setup', 'error'], array_column(Banners::pilih($semua), 'jenis'));
+        $this->assertSame(['setup', 'error', 'warning'], array_column(Banners::pilih($semua), 'jenis'));
         $this->assertSame(['error', 'warning'], array_column(Banners::pilih(array_slice($semua, 0, 3)), 'jenis'));
     }
 
