@@ -10,8 +10,8 @@ Artisan::command('inspire', function () {
 
 /*
  * Jadwal. Lokal: php artisan schedule:work. Server: cron "* * * * * php artisan schedule:run".
- * Command Sprint 2 dan 4 (RefreshPosTokens, PollPosTransactions, CheckSubscriptionStatus)
- * didaftarkan di sini saat dibuat.
+ * Command Sprint 4 (PollPosTransactions, CheckSubscriptionStatus) didaftarkan di sini saat dibuat.
  */
 Schedule::command('auth:clear-resets')->daily();
+Schedule::command('ordexa:perpanjang-token-pos')->dailyAt('02:00')->withoutOverlapping();
 Schedule::command('queue:prune-failed --hours=168')->daily();

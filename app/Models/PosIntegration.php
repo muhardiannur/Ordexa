@@ -26,7 +26,9 @@ class PosIntegration extends Model
         'id_outlet_pos',
         'nama_outlet_pos',
         'id_tipe_penjualan_pos',
+        'nama_tipe_penjualan_pos',
         'id_metode_bayar_qris_pos',
+        'nama_metode_bayar_qris_pos',
         'status_koneksi',
         'terakhir_sinkron',
     ];
@@ -51,7 +53,30 @@ class PosIntegration extends Model
         ];
     }
 
-    /** Empat karakter terakhir untuk T-04 (x-form.secret-input). Nilai utuh tidak pernah dikirim ke view. */
+    // Status Terhubung hanya sah bila outlet, tipe penjualan, dan metode bayar sudah dipilih.
+    public function pengaturanLengkap(): bool
+    {
+        return filled($this->id_outlet_pos) && filled($this->id_tipe_penjualan_pos) && filled($this->id_metode_bayar_qris_pos);
+    }
+
+    // Kosongkan kolom rahasia langsung di database, jadi tetap jalan walau isi lama tidak bisa didekripsi.
+    /** @param  list<string>  $kolom */
+    public function kosongkanKolomRahasia(array $kolom): void
+    {
+        $kosong = array_fill_keys(array_intersect($kolom, $this->hidden), null);
+        static::query()->whereKey($this->getKey())->update($kosong);
+
+        foreach ($kosong as $nama => $nilai) {
+            $this->attributes[$nama] = $nilai;
+            $this->syncOriginalAttribute($nama);
+        }
+    }
+
+    /**
+     * Ujung kredensial untuk T-04 (x-form.secret-input): paling banyak 4 karakter dan tidak lebih
+     * dari separuh panjangnya, supaya Application ID yang pendek tidak tampil utuh. TBD: KT-109.
+     * Nilai utuh tidak pernah dikirim ke view.
+     */
     public function empatTerakhir(string $kolom): ?string
     {
         if (! in_array($kolom, ['application_id_terenkripsi', 'secret_key_terenkripsi'], true)) {
@@ -60,6 +85,12 @@ class PosIntegration extends Model
 
         $nilai = $this->getAttribute($kolom);
 
-        return $nilai === null ? null : mb_substr($nilai, -4);
+        if ($nilai === null) {
+            return null;
+        }
+
+        $tampil = min(4, intdiv(mb_strlen($nilai), 2));
+
+        return $tampil === 0 ? '' : mb_substr($nilai, -$tampil);
     }
 }

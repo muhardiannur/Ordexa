@@ -30,6 +30,12 @@ class MenuPosMapping extends Model
         return $this->belongsTo(Menu::class, 'id_menu', 'id_menu');
     }
 
+    // Produk di cache Pawoon yang dipasangkan; scope tenant membatasi ke produk tenant sendiri.
+    public function produk(): BelongsTo
+    {
+        return $this->belongsTo(PosProduct::class, 'id_produk_pos', 'id_produk_pos');
+    }
+
     // Pemeriksaan tambahan setiap kali pemetaan disimpan.
     protected static function booted(): void
     {

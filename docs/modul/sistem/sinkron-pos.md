@@ -39,10 +39,11 @@ Sumber: Postman collection resmi Pawoon OpenAPI (v1.1.1), disimpan di [docs/refe
 | --- | --- | --- |
 | `GET /outlets` | Pilih outlet (T-04) | Memuat `tax_and_services` per outlet |
 | `GET /company-sales-types` | Pilih tipe penjualan (T-04) | Ada tipe bawaan **"Open API"** (`mode: online-order`), dipakai sebagai pilihan default **[Usulan]** |
-| `GET /company-payment-methods` | Pilih metode bayar QRIS (T-04) | Metode kustom bertipe `others`; Owner membuat metode "QRIS Ordexa" di dasbor Pawoon |
-| `GET /products?outlet_id=` | Impor menu, T-14 | `outlet_id` **wajib**. Field: `id`, `name`, `sku`, `price`, `product_category_id`, `sellable`, `has_variant`, `has_modifier`, `updated_at`. Mendukung `is_sellable`, `start_updated_at` |
+| `GET /company-payment-methods` | Pilih metode bayar QRIS (T-04) | Owner membuat metode "QRIS Ordexa" di dasbor Pawoon (Akun → Informasi Bisnis → Ubah Informasi Bisnis → Metode Pembayaran). **[Terverifikasi 3 Des 2026, akun asli]** metode buatan sendiri terbaca dengan `type: custom`, begitu juga Tunai dan Kartu; contoh di collection memakai `others`. Kartu dan Tunai tidak ditawarkan di T-04, dikenali dari namanya karena datanya tidak punya penanda bawaan (6 Des 2026) |
+| `GET /products?outlet_id=` | Impor menu, T-14 | `outlet_id` **wajib**. Field: `id`, `name`, `sku`, `price`, `product_category_id`, `description`, `image` (URL publik atau kosong, diverifikasi dengan akun asli 5 Des 2026), `sellable`, `has_variant`, `has_modifier`, `updated_at`. Mendukung `is_sellable`, `start_updated_at` |
 | `GET /products/categories` | Nama kategori | Produk hanya membawa `product_category_id`; nama diambil dari sini |
-| `GET /products/{id}/variants`, `/products/{id}/modifier-groups`, `/modifier-groups/{id}/modifiers` | Belum dipakai di MVP | Lihat TBD opsi menu |
+| `GET /products/{id}/variants` | Impor menu, T-14 | **`outlet_id` wajib** (tanpa itu HTTP 400, ditemukan 5 Des 2026); dipanggil untuk produk `has_variant`; tiap varian disimpan di cache dengan `id_induk_pos`, induknya tetap satu-satunya yang tampil dan dipetakan, berharga varian termurah **[Usulan]** (KT-21). Terbaca dengan akun asli untuk produk yang dibuat bervarian sejak awal |
+| `/products/{id}/modifier-groups`, `/modifier-groups/{id}/modifiers` | Impor Opsi Tambahan (menu.md 4.3) | Dipanggil untuk produk `has_modifier`. Grup: `id`, `name`, `is_one_option`, `min_selected`, `max_selected` (0 = tanpa batas). Opsi: `id`, `name`, `price`. Diverifikasi dengan akun asli 5 Des 2026 |
 | `POST /orders` (Submit Order) | Kirim pesanan (POS-6, POS-7) | Wajib: `receipt_code` (**dibuat Ordexa**), `outlet_id`, `order_time`, `company_sales_type_id`, `items[]` (`product_id`, `qty`, `price`, `notes`, opsional `modifiers[]`). Opsional: `taxes[]`, `services[]`, `payment` (`amount`, `method` `cash`/`card`/`others`, `company_payment_method_id` wajib bila `others`), `feature_flags.order_accepted_type` (`auto` / `manual`). Respons `data.id` = id transaksi |
 | `PUT /orders/status` | Tidak dipakai | Hanya status pengiriman/kurir; **tidak ada status dapur** |
 | `GET /transactions` | Polling (POS-12) | Filter: `outlet_id`, `start_device_timestamp`, `end_device_timestamp`, `void_id`, `page`. Field: `id`, `receipt_code`, `void_id`, `void_receipt_code`, `online_order_status`, `deleted_at`. **Tanpa filter `receipt_code` atau `id`** |
@@ -114,7 +115,7 @@ Pesanan QRIS yang belum lunas **tidak** diteruskan (termasuk selama di C-08).
 
 Data yang dikirim: outlet, tipe penjualan (dari `integrasi_pos`), nomor meja, item (via `id_produk_pos` dari pemetaan), jumlah, catatan. Pemetaan menu wajib ada; menu tanpa pemetaan tidak bisa dipesan sehingga tidak ada pesanan yang tertahan karena belum dipetakan.
 
-`receipt_code` = `kode_pesanan` Ordexa (`ODX-xxxx`), dibuat Ordexa sesuai dokumentasi Submit Order. `feature_flags.order_accepted_type` **[Usulan]** (KT-49, verifikasi dengan akun uji): **QRIS** = `auto` dengan blok `payment` (`method: others`, `company_payment_method_id` = metode "QRIS Ordexa" tenant, `amount` = total dibayar); **tunai** = `manual` tanpa blok `payment`, sehingga masuk POS sebagai `SUBMITTED` (bayar di kasir).
+`receipt_code` = `kode_pesanan` Ordexa (`ODX-xxxx`), dibuat Ordexa sesuai dokumentasi Submit Order. `feature_flags.order_accepted_type` **[Usulan]** (KT-49, verifikasi dengan akun uji): **QRIS** = `auto` dengan blok `payment` (`method: others`, `company_payment_method_id` = metode "QRIS Ordexa" tenant, `amount` = total dibayar; apakah metode berjenis `custom` memang dikirim sebagai `others` belum diuji); **tunai** = `manual` tanpa blok `payment`, sehingga masuk POS sebagai `SUBMITTED` (bayar di kasir).
 
 ---
 
@@ -172,5 +173,6 @@ Keandalan (NFR): pesanan sah tidak boleh hilang saat POS tidak bisa dihubungi. J
 - Apakah transaksi QRIS (dikirim dengan `payment`) sudah tertutup sejak masuk, sehingga pemicu Selesai tidak bermakna (KT-44). Pelacak Customer di C-07 tidak bergantung pada ini.
 - Tenant membuat sendiri metode bayar kustom "QRIS Ordexa" di Pawoon; tidak ada endpoint pembuatan (KT-98). **[Usulan]** bila daftar metode bayar kosong, T-04 menampilkan petunjuk membuat metode di dasbor Pawoon dan tautan Muat ulang; Simpan & Mulai Sinkron nonaktif sampai satu metode dipilih.
 - Pajak dan service outlet (`tax_and_services`) terhadap harga Ordexa dan nominal QRIS.
-- Opsi menu Ordexa dikirim sebagai `notes` item atau dipetakan ke modifier Pawoon.
+- Pengiriman varian: **[Usulan]** item pesanan menu bervarian memakai `product_id` varian yang dipilih (`menu_options.id_produk_pos`), bukan produk induk.
+- Pengiriman opsi pesanan: **[Usulan]** opsi asal Pawoon (punya `id_opsi_pos`) dikirim sebagai `modifiers[]` setelah dipastikan masih milik produk yang dipetakan; opsi buatan Ordexa dikirim sebagai `notes` item dan tambahan harganya digabung ke harga item.
 - Target waktu pengiriman ke POS (NFR performa).

@@ -43,7 +43,7 @@ Aturan ini berlaku di semua modul. Bila dokumen modul tampak bertentangan dengan
 - Panggilan ke API eksternal (Pawoon, Midtrans), pembuat QR, dan ekspor laporan **selalu lewat `app/Services/`**, tidak langsung dari controller.
 - Pekerjaan yang perlu diulang otomatis (kirim ke POS, kirim ulang struk) memakai **Job**. Evaluasi berkala yang bukan retry (transisi status langganan) memakai **Command terjadwal**.
 - Controller, view, dan route dipisah per aktor: `Auth/`, `SuperAdmin/`, `Owner/`, `Customer/`.
-- Tabel dan daftar panjang di dasbor: `paginate(5)`; grid meja T-07: `paginate(12)`; ringkasan T-01: `limit(5)`, S-01: `limit(4)`. Filter dan pencarian diterapkan sebelum paginate. Sisi Customer tidak dipaginasi.
+- Tabel dan daftar panjang di dasbor: `paginate(7)`; grid meja T-07: `paginate(12)`; ringkasan T-01: `limit(5)`, S-01: `limit(4)`. Filter dan pencarian diterapkan sebelum paginate. Sisi Customer tidak dipaginasi.
 - Teks UI berbahasa Indonesia. Customer disapa "kamu", dasbor netral.
 - Teks yang dibaca pengguna lugas dan langsung ke inti. **Jangan memakai tanda pisah panjang** (— atau –), walaupun Figma memakainya: dalam kalimat pakai koma atau titik; untuk rentang (tanggal, nomor) dan nilai kosong pakai tanda hubung "-". Di halaman publik jangan menyebut nama penyedia pembayaran dan jangan menulis klaim angka yang belum terbukti.
 - Harga `Rp22.000`, jam `10.42`, tanggal `6 Nov 2026`, angka `tabular-nums`, kode pesanan `ODX-xxxx` memakai JetBrains Mono.

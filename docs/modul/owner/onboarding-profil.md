@@ -73,7 +73,7 @@ Tampil di `/dashboard` selama lima langkah belum selesai. Setelah semua selesai,
 
 ### 3.2 Aturan
 
-- Setiap kartu membuka halaman tujuan, dengan banner progres (B-01) dan, setelah langkah selesai, banner B-02.
+- Setiap kartu membuka halaman tujuan, dengan header setup (3.3): B-01 selama langkah belum selesai, B-02 sesudahnya.
 - **Koneksi POS didahulukan (langkah 2)** supaya menu bisa diimpor di langkah 3. Urutan tidak dipaksakan: Owner boleh menambah menu manual sebelum POS terhubung.
 - Impor menu di langkah 3 hanya bisa dipakai setelah langkah 2 selesai. Bila POS belum terhubung, T-05 menampilkan state "belum ada menu, POS belum terhubung".
 - Langkah 4 bergantung pada langkah 2 dan 3. Bila semua menu dari impor, **langkah 3 dan 4 selesai bersamaan** dan banner langsung menawarkan langkah 5.
@@ -83,20 +83,22 @@ Tampil di `/dashboard` selama lima langkah belum selesai. Setelah semua selesai,
 - **Penyimpanan status (KT-101):** status lima langkah dihitung tiap request selama setup belum tuntas. Saat kelimanya pertama kali selesai, waktunya disimpan di `tenants.setup_selesai_pada`; sejak itu `/dashboard` selalu menampilkan T-01 dan banner setup tidak tampil lagi.
 - Tombol "Simulasi" di wireframe P-06 hanya alat bantu demo prototype, bukan fitur.
 
-### 3.3 Banner di halaman tujuan langkah setup **[Usulan]**
+### 3.3 Header setup di halaman langkah (diputuskan 5 Des 2026)
 
 Spesifikasi visual: `setup-banner` di [design.md](../../design.md) 8.8; daftar semua banner di design.md 9.4.
 
 | Banner | Isi | Muncul bila | Aksi |
 | --- | --- | --- | --- |
-| B-01 Progres | "Langkah n dari 5 · nama langkah" (misalnya "Langkah 2 dari 5 · Hubungkan POS Kasir"), tautan "← Kembali ke panduan awal" | Setup belum selesai, halaman dibuka dari kartu P-06 (parameter di URL), dan langkah n belum memenuhi kriteria selesai | Kembali ke P-06 |
+| B-01 Progres | "Langkah n dari 5 · nama langkah" (misalnya "Langkah 2 dari 5 · Hubungkan POS Kasir"), tautan "← Kembali ke panduan awal" | Setup belum tuntas, di halaman milik langkah n yang belum memenuhi kriteria selesai | Kembali ke P-06 |
 | B-02 Langkah 1–4 selesai | "✓ Langkah n selesai · Berikutnya: nama langkah n+1", tombol "Lanjut ke langkah n+1", tautan "Kembali ke panduan awal" | Seketika setelah kriteria selesai langkah n terpenuhi (misalnya setelah Simpan). Menggantikan B-01 | Lanjut: halaman langkah berikutnya. Tautan: P-06 |
 | B-02 Langkah 3 dan 4 selesai | "✓ Langkah 3 dan 4 selesai · Berikutnya: Atur meja dan unduh kode QR", tombol "Lanjut ke langkah 5" | Di T-05, seketika setelah impor menu pada langkah 3 berhasil dan **semua** menu (termasuk manual yang sudah ada) terhubung. Bila masih ada menu manual belum terhubung, yang tampil varian biasa "✓ Langkah 3 selesai · Berikutnya: Petakan menu ke produk POS" | Lanjut: T-07. Tautan: P-06 (4 dari 5) |
 | B-02 Langkah 5 selesai | "✓ Langkah 5 selesai · Semua langkah setup selesai", tombol "Buka Ringkasan", tautan "Lihat panduan awal" | Meja pertama dibuat dan langkah 1–4 sudah selesai | Buka Ringkasan: T-01. Tautan: P-06 versi semua selesai |
 
-- Halaman yang memakai banner: T-12 (langkah 1), T-04 (langkah 2), T-05 dan T-06 (langkah 3), T-14 (langkah 4), T-07 (langkah 5).
-- Banner **tidak tampil** bila halaman dibuka lewat menu samping (tanpa kartu P-06), atau setelah kelima langkah selesai. Banner hilang saat pindah halaman.
-- Posisi: di bawah page header, di atas konten, lebar penuh, satu baris.
+- Halaman yang memakai header: T-12 (langkah 1), T-04 (langkah 2), T-05 dan T-06 (langkah 3), T-14 (langkah 4), T-07 (langkah 5). Halaman lain tidak.
+- Di atas baris teks ada **deretan lima langkah**: Profil Usaha, POS Kasir, Menu, Pemetaan, Meja & QR. Langkah selesai bercentang hijau, langkah halaman ini disorot, dan tiap nama menuju halamannya. Di layar sempit deretan disembunyikan.
+- Header tampil **dari mana pun halaman dibuka** (kartu P-06, menu samping, atau tautan) selama setup belum tuntas, dan hilang untuk selamanya sesudah kelima langkah selesai.
+- Posisi: paling atas, di atas page header, lebar penuh, satu baris. Banner lain tetap di bawah page header.
+- Selama banner ini tampil, toast muncul di kanan bawah supaya tidak menutupi tombol dan tautannya.
 - Bila langkah terakhir yang tersisa bukan langkah 5 (misalnya meja dibuat lebih dulu), B-02 menyebut langkah berikutnya yang **belum selesai**, dan "Semua langkah setup selesai" tampil di halaman langkah yang terakhir diselesaikan **[Usulan]**.
 
 ---

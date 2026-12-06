@@ -17,4 +17,27 @@ class PawoonException extends RuntimeException
     {
         parent::__construct($message, $status ?? 0);
     }
+
+    // Kredensial atau token ditolak, jadi tidak ada gunanya diulang.
+    public function kredensialDitolak(): bool
+    {
+        return in_array($this->status, [401, 403], true);
+    }
+
+    // Gangguan sementara: server tidak terjangkau, kehabisan waktu, kebanyakan permintaan, atau galat server.
+    public function bisaDiulang(): bool
+    {
+        return $this->status === null || in_array($this->status, [408, 429], true) || $this->status >= 500;
+    }
+
+    // Kalimat untuk Owner; isi balasan Pawoon sengaja tidak ikut ditampilkan.
+    public function pesanPengguna(): string
+    {
+        // teks sendiri: tidak ada di Figma
+        return match (true) {
+            $this->kredensialDitolak() => 'Application ID atau Secret Key ditolak Pawoon. Periksa lagi, lalu coba hubungkan.',
+            $this->bisaDiulang() => 'Pawoon sedang tidak bisa dihubungi. Coba lagi beberapa saat.',
+            default => "Pawoon menolak permintaan (kode {$this->status}). Periksa pengaturan di dasbor Pawoon, lalu coba lagi.",
+        };
+    }
 }

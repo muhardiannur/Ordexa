@@ -33,6 +33,7 @@ class Tenant extends Model
         return [
             'jam_operasional' => 'array',
             'status' => TenantStatus::class,
+            'setup_selesai_pada' => 'datetime',
             'nomor_pesanan_terakhir' => 'integer',
         ];
     }
@@ -55,6 +56,19 @@ class Tenant extends Model
         $this->setAttribute('nomor_pesanan_terakhir', $nomor)->syncOriginalAttribute('nomor_pesanan_terakhir');
 
         return 'ODX-'.str_pad((string) $nomor, 4, '0', STR_PAD_LEFT);
+    }
+
+    // Profil dianggap lengkap bila alamat dan jam operasional sudah diisi (langkah 1 setup). TBD: KT-30.
+    public function profilLengkap(): bool
+    {
+        return filled($this->alamat) && filled($this->jam_operasional);
+    }
+
+    // Alamat halaman menu pelanggan, dasar semua QR meja. Diambil dari APP_URL, bukan dari header
+    // permintaan, supaya QR yang dicetak tidak bisa dibelokkan.
+    public function alamatMenu(): string
+    {
+        return rtrim((string) config('app.url'), '/').'/'.$this->slug;
     }
 
     // Paket yang sedang dipakai.

@@ -1,0 +1,18 @@
+{
+    "data": [
+        {
+            "id": "mod-001",
+            "modifier_group_id": "grp-001",
+            "name": "Pake mentega",
+            "price": 1500,
+            "deleted_at": null
+        },
+        {
+            "id": "mod-002",
+            "modifier_group_id": "grp-001",
+            "name": "Pake tomat",
+            "price": 2000,
+            "deleted_at": null
+        }
+    ]
+}

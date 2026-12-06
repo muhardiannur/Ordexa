@@ -50,7 +50,7 @@ Kolom DB: `paket_langganan` (id_paket, nama_paket, harga, batas_fitur, durasi, s
 - Harga dan batas fitur tiap paket **belum ditentukan** (PRD Bab 13). Nilai di wireframe hanya contoh (misalnya Basic 15 meja / 50 menu, Pro).
 - Perubahan paket memengaruhi pilihan di P-03 dan T-13. Efek ke tenant yang sedang berlangganan paket itu **[TBD]** (usulan: berlaku pada pembayaran berikutnya).
 - Kuota menu dan meja dipakai di T-05 (impor dan tambah menu), T-07 (tambah meja), dan T-13 (pemakaian paket).
-- Pagination hanya bila paket lebih dari 5.
+- Pagination hanya bila paket lebih dari 7.
 - Fitur yang tidak termasuk paket tenant **disembunyikan**, bukan dikunci (KT-10, 2 Des 2026): tanpa `laporan_penjualan`, menu Laporan di sidebar tidak tampil dan `/dashboard/laporan` mengembalikan 404; tanpa `ekspor`, tombol Ekspor di T-09 dan Ekspor CSV di T-10 tidak tampil dan rute ekspor mengembalikan 404.
 - Hapus paket tidak disebut di dokumen asal (hanya buat dan ubah). Pengganti hapus: **Nonaktifkan**.
 - **Status paket** (`status_paket`: `aktif` / `nonaktif`, diputuskan 25 Nov 2026): paket **Nonaktif tidak tampil** di harga landing P-01, pilihan paket P-03, dan Ubah Paket T-13. Tenant yang sedang memakai paket itu **tetap berjalan** dan masih bisa memperpanjang paket yang sama. Paket baru dibuat berstatus Aktif.

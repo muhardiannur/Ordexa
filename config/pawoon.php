@@ -18,6 +18,12 @@ return [
     // Interval polling GET /transactions dalam menit. TBD: KT-44.
     'poll_interval' => (int) env('PAWOON_POLL_INTERVAL', 1),
 
+    // Token diperpanjang bila sisa masa berlakunya tinggal sekian hari. TBD: KT-110.
+    'token_refresh_days' => (int) env('PAWOON_TOKEN_REFRESH_DAYS', 30),
+
+    // Foto produk hanya diunduh dari alamat ini beserta subdomainnya.
+    'image_hosts' => ['s3-ap-southeast-1.amazonaws.com', 's3.ap-southeast-1.amazonaws.com', 'pawoon.com'],
+
     // Bawaan true: panggilan asli membuat data sungguhan di akun Pawoon.
     'fake' => (bool) env('PAWOON_FAKE', true),
 

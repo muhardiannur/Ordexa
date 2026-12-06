@@ -1,6 +1,13 @@
 <?php
 
+use App\Http\Controllers\Owner\BusinessProfileController;
+use App\Http\Controllers\Owner\MenuController;
+use App\Http\Controllers\Owner\MenuImportController;
+use App\Http\Controllers\Owner\OnboardingController;
+use App\Http\Controllers\Owner\PosConnectionController;
+use App\Http\Controllers\Owner\PosMappingController;
 use App\Http\Controllers\Owner\SubscriptionController;
+use App\Http\Controllers\Owner\TableController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -10,8 +17,43 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('dashboard')
     ->middleware(['auth', 'role:owner', 'tenant.active', 'tenant'])
     ->group(function (): void {
-        // Sementara sampai P-06 Setup Awal (Sprint 2) dan T-01 Ringkasan (Sprint 4).
-        Route::view('/', 'placeholder', ['title' => 'Ringkasan'])->name('dashboard');
+        // P-06 selama setup belum tuntas; T-01 menyusul di Sprint 4.
+        Route::get('/', OnboardingController::class)->name('dashboard');
+
+        // T-05 Menu dan T-06 Form Item Menu. Rute impor didaftarkan sebelum {menu}.
+        Route::prefix('menu')->group(function (): void {
+            Route::get('/', [MenuController::class, 'index'])->name('menu.index');
+            Route::get('/baru', [MenuController::class, 'create'])->name('menu.create');
+            // T-06: data terbaru produk Pawoon yang dipilih di form.
+            Route::get('/produk-pos/{idProduk}', [MenuController::class, 'posProduct'])->middleware('throttle:30,1')->name('menu.pos-product');
+            Route::post('/', [MenuController::class, 'store'])->name('menu.store');
+
+            // Modal Impor Menu dari Pawoon (MNU-7), hanya saat POS terhubung.
+            Route::prefix('impor')->middleware('pos.connected')->group(function (): void {
+                Route::get('/produk', [MenuImportController::class, 'products'])->middleware('throttle:pos')->name('menu.import.products');
+                Route::post('/', [MenuImportController::class, 'store'])->name('menu.import.store');
+            });
+
+            Route::whereNumber('menu')->group(function (): void {
+                Route::get('/{menu}/ubah', [MenuController::class, 'edit'])->name('menu.edit');
+                Route::put('/{menu}', [MenuController::class, 'update'])->name('menu.update');
+                Route::patch('/{menu}/tersedia', [MenuController::class, 'availability'])->name('menu.availability');
+                Route::delete('/{menu}', [MenuController::class, 'destroy'])->name('menu.destroy');
+            });
+        });
+
+        // T-07 Meja & QR dan T-08 Cetak Kode QR.
+        Route::prefix('meja')->group(function (): void {
+            Route::get('/', [TableController::class, 'index'])->name('tables.index');
+            Route::post('/', [TableController::class, 'store'])->name('tables.store');
+            Route::get('/cetak', [TableController::class, 'print'])->name('tables.print');
+
+            Route::whereNumber('meja')->group(function (): void {
+                Route::put('/{meja}', [TableController::class, 'update'])->name('tables.update');
+                Route::delete('/{meja}', [TableController::class, 'destroy'])->name('tables.destroy');
+                Route::get('/{meja}/qr', [TableController::class, 'qr'])->name('tables.qr');
+            });
+        });
 
         // T-13. Tetap di luar "subscription.active" (Sprint 4): bisa dibuka saat langganan berakhir.
         Route::prefix('langganan')->group(function (): void {
@@ -20,6 +62,25 @@ Route::prefix('dashboard')
             Route::get('/bukti/{payment}', [SubscriptionController::class, 'receipt'])->whereNumber('payment')->name('subscription.receipt');
         });
 
-        // Sprint 2: /profil (T-12), /pos (T-04), /menu (T-05, T-06), /pos/pemetaan (T-14), /meja (T-07, T-08).
+        // T-12 Profil Usaha.
+        Route::prefix('profil')->group(function (): void {
+            Route::get('/', [BusinessProfileController::class, 'edit'])->name('profile.edit');
+            Route::put('/', [BusinessProfileController::class, 'update'])->name('profile.update');
+        });
+
+        // T-04 Koneksi POS. Rute yang memanggil Pawoon dari isian dibatasi per akun.
+        Route::prefix('pos')->group(function (): void {
+            Route::get('/', [PosConnectionController::class, 'index'])->name('pos.index');
+            Route::post('/kredensial', [PosConnectionController::class, 'storeCredentials'])->middleware('throttle:pos')->name('pos.credentials');
+            Route::post('/pengaturan', [PosConnectionController::class, 'storeSettings'])->middleware('throttle:pos')->name('pos.settings');
+            Route::delete('/', [PosConnectionController::class, 'destroy'])->name('pos.disconnect');
+
+            // T-14 Pemetaan Menu. Memperbarui produk butuh koneksi; sisanya cukup memakai cache.
+            Route::get('/pemetaan', [PosMappingController::class, 'index'])->name('pos.mapping');
+            Route::put('/pemetaan', [PosMappingController::class, 'save'])->name('pos.mapping.save');
+            Route::post('/pemetaan/cocokkan', [PosMappingController::class, 'match'])->name('pos.mapping.match');
+            Route::post('/pemetaan/produk', [PosMappingController::class, 'refresh'])->middleware(['pos.connected', 'throttle:pos'])->name('pos.mapping.refresh');
+        });
+
         // Sprint 4: /pesanan (T-02, T-03; /pesanan/riwayat T-10 didaftarkan sebelum /pesanan/{id}), /laporan (T-09).
     });

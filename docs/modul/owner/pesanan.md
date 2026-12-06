@@ -79,7 +79,7 @@ Penanda baris:
 - **Pesanan baru** (garis kiri primary + latar primary-subtle): pesanan lunas yang masuk setelah Owner terakhir membuka T-02. Yang masuk saat halaman terbuka langsung ditandai. Meninggalkan lalu membuka lagi T-02, atau muat ulang, menghapus semua penanda. Membuka T-03 menghapus penanda baris itu. **Waktu terakhir membuka T-02 disimpan per akun Owner** di `users.terakhir_buka_pesanan`.
 - **Gagal terkirim** (garis kiri merah + latar error-subtle): bukan penanda baru; tetap selama status Gagal, hilang setelah kirim ulang berhasil.
 
-Pagination 5 baris; jumlah tab menghitung total; pindah tab kembali ke halaman 1. Di wireframe T-02 hanya 5 pesanan sehingga pagination tidak tampil.
+Pagination 7 baris; jumlah tab menghitung total; pindah tab kembali ke halaman 1. Di wireframe T-02 hanya 5 pesanan sehingga pagination tidak tampil.
 
 ---
 
@@ -98,7 +98,7 @@ Aturan: panel **tidak punya** tombol Ubah Status atau Batalkan Pesanan.
 
 | State | Frame Figma | Kapan tampil | Yang tampil | Aksi dan tujuan |
 | --- | --- | --- | --- | --- |
-| Ada data | `T-10 · Riwayat Pesanan` | Ada riwayat | Semua pesanan lewat Ordexa termasuk yang selesai. Filter rentang tanggal, pencarian, kolom Waktu, Meja, Total, Metode, Status (badge), Terkirim ke POS (teks), tombol Ekspor CSV, pagination 5 | Baris atau chevron: panel T-03. Ekspor CSV: unduh **seluruh hasil filter** |
+| Ada data | `T-10 · Riwayat Pesanan` | Ada riwayat | Semua pesanan lewat Ordexa termasuk yang selesai. Filter rentang tanggal, pencarian, kolom Waktu, Meja, Total, Metode, Status (badge), Terkirim ke POS (teks), tombol Ekspor CSV, pagination 7 | Baris atau chevron: panel T-03. Ekspor CSV: unduh **seluruh hasil filter** |
 | Kosong | `T-10 · Riwayat Pesanan (kosong)` | Belum ada riwayat | Empty state | |
 
 Catatan: ekspor dari T-10 memenuhi LAP-4 juga (lihat [ringkasan-laporan.md](ringkasan-laporan.md)).

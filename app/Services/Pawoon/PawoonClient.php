@@ -19,8 +19,7 @@ use SensitiveParameter;
  * Mode tiruan (config pawoon.fake): hanya permintaan yang punya respons tiruan (Http::fake)
  * yang jalan. Pawoon tidak punya sandbox, jadi panggilan asli tidak boleh terjadi tanpa sengaja.
  *
- * Backend 2.2 menambahkan: OAuth2 client_credentials, baca semua halaman, klasifikasi galat,
- * dan respons tiruan dari tests/Fixtures/pawoon/.
+ * Galat diklasifikasi di PawoonException (kredensial ditolak, bisa diulang, atau lainnya).
  */
 class PawoonClient
 {
@@ -31,8 +30,73 @@ class PawoonClient
 
     private const PANJANG_CUPLIKAN = 500;
 
+    // Ukuran halaman saat membaca daftar, dan batas halaman supaya perulangan pasti berhenti.
+    private const PER_HALAMAN = 100;
+
+    private const MAKS_HALAMAN = 200;
+
     // Penyaring untuk membuang rahasia dari teks galat.
     public function __construct(private readonly SaringRahasia $saring) {}
+
+    // Tukar Application ID dan Secret Key jadi access token (OAuth2 client_credentials).
+    /**
+     * @return array{access_token: string, expires_in: int}
+     *
+     * @throws PawoonException
+     */
+    public function mintaToken(#[SensitiveParameter] string $applicationId, #[SensitiveParameter] string $secretKey): array
+    {
+        $balasan = $this->send('POST', '/oauth/token', [
+            'grant_type' => 'client_credentials',
+            'client_id' => $applicationId,
+            'client_secret' => $secretKey,
+        ])->json();
+
+        $token = $balasan['access_token'] ?? null;
+        $berlaku = (int) ($balasan['expires_in'] ?? 0);
+
+        if (! is_string($token) || $token === '' || $berlaku <= 0) {
+            throw new PawoonException('Balasan token Pawoon tidak lengkap.', 502);
+        }
+
+        return ['access_token' => $token, 'expires_in' => $berlaku];
+    }
+
+    // Baca semua halaman satu endpoint daftar berdasarkan meta.total.
+    /**
+     * @param  array<string, mixed>  $query
+     * @return list<array<string, mixed>>
+     *
+     * @throws PawoonException
+     */
+    public function semuaHalaman(string $path, array $query, #[SensitiveParameter] string $accessToken): array
+    {
+        $semua = [];
+
+        for ($halaman = 1; $halaman <= self::MAKS_HALAMAN; $halaman++) {
+            $balasan = $this->send('GET', $path, $query + ['page' => $halaman, 'per_page' => self::PER_HALAMAN], $accessToken)->json();
+            $baris = $balasan['data'] ?? null;
+
+            if (! is_array($baris)) {
+                throw new PawoonException("Balasan Pawoon untuk {$path} tidak berisi daftar.", 502);
+            }
+
+            $semua = [...$semua, ...array_values(array_filter($baris, 'is_array'))];
+
+            if ($baris === [] || count($semua) >= (int) ($balasan['meta']['total'] ?? 0)) {
+                return $semua;
+            }
+        }
+
+        throw new PawoonException("Daftar {$path} dari Pawoon terlalu panjang untuk dibaca.", 502);
+    }
+
+    // Pawoon menandai data terhapus lewat deleted_at; di contoh respons nilainya bisa teks "null".
+    /** @param  array<string, mixed>  $baris */
+    public static function belumDihapus(array $baris): bool
+    {
+        return in_array($baris['deleted_at'] ?? null, [null, '', 'null'], true);
+    }
 
     // Satu pintu semua panggilan ke Pawoon.
     /**
@@ -53,9 +117,20 @@ class PawoonClient
         $rahasia = array_filter([$accessToken, ...$this->nilaiRahasia($data)]);
         $mulai = hrtime(true);
 
-        // Siapkan permintaan, token dipasang bila ada.
+        if (config('pawoon.fake')) {
+            if (app()->isProduction()) {
+                throw new PawoonException('PAWOON_FAKE tidak boleh aktif di production.');
+            }
+            // Test memasang respons tiruannya sendiri.
+            if (! app()->runningUnitTests()) {
+                PawoonFake::install();
+            }
+        }
+
+        // Siapkan permintaan, token dipasang bila ada. Pengalihan tidak diikuti supaya rahasia tidak terbawa.
         $request = Http::baseUrl((string) config('pawoon.base_url'))
             ->timeout((int) config('pawoon.timeout'))
+            ->withoutRedirecting()
             ->acceptJson()
             ->asJson();
 

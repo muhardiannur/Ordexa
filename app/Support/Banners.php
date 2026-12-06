@@ -5,8 +5,8 @@ namespace App\Support;
 use InvalidArgumentException;
 
 /**
- * Isi slot banner di bawah page header dasbor (design.md 9.4):
- * urutan setup, error, peringatan, info; maksimal dua sekaligus.
+ * Isi banner dasbor (design.md 9.4): header setup di atas page header, sisanya di bawahnya;
+ * urutan error, peringatan, info; maksimal dua di luar header setup.
  */
 final class Banners
 {
@@ -26,12 +26,13 @@ final class Banners
      */
     public static function pilih(iterable $banners): array
     {
-        return collect($banners)
+        [$setup, $lain] = collect($banners)
             ->filter()
             ->sortBy(fn (array $banner): int => self::URUTAN[$banner['jenis'] ?? '']
                 ?? throw new InvalidArgumentException('Jenis banner tidak dikenal: '.($banner['jenis'] ?? '(kosong)')))
-            ->take(self::MAKSIMAL)
-            ->values()
-            ->all();
+            ->partition(fn (array $banner): bool => $banner['jenis'] === 'setup');
+
+        // Header setup tetap tampil sepanjang onboarding, jadi tidak mengurangi jatah banner pesan.
+        return $setup->merge($lain->take(self::MAKSIMAL))->values()->all();
     }
 }

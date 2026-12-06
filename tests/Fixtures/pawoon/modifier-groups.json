@@ -1,0 +1,12 @@
+{
+    "data": [
+        {
+            "id": "grp-001",
+            "name": "Add-Ons",
+            "is_one_option": false,
+            "min_selected": 0,
+            "max_selected": 0,
+            "deleted_at": null
+        }
+    ]
+}
