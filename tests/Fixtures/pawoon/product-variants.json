@@ -1,0 +1,36 @@
+{
+    "data": [
+        {
+            "created_at": "2020-02-26T23:06:10+00:00",
+            "updated_at": "2020-02-26T23:06:10+00:00",
+            "deleted_at": null,
+            "id": "var-001",
+            "name": "Susu Segar - Cokelat",
+            "sku": "SKU-006-C",
+            "price": 13000,
+            "product_category_id": "kat-kopi",
+            "type": "single",
+            "sellable": true,
+            "has_modifier": false
+        },
+        {
+            "created_at": "2020-02-26T23:06:10+00:00",
+            "updated_at": "2020-02-26T23:06:10+00:00",
+            "deleted_at": null,
+            "id": "var-002",
+            "name": "Strawberry",
+            "sku": "SKU-006-S",
+            "price": 12000,
+            "product_category_id": null,
+            "type": "single",
+            "sellable": true,
+            "has_modifier": false
+        }
+    ],
+    "meta": {
+        "count": 2,
+        "total": 2,
+        "page": 1,
+        "per_page": 25
+    }
+}

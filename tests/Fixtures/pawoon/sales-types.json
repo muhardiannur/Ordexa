@@ -1,0 +1,28 @@
+{
+    "data": [
+        {
+            "created_at": "2020-02-26T23:06:10+00:00",
+            "updated_at": "2020-02-26T23:06:10+00:00",
+            "deleted_at": null,
+            "id": "aea0b1d0-d466-11e9-abff-6f412d8aa6dd",
+            "name": "Dine In",
+            "mode": "manual"
+        },
+        {
+            "created_at": "2020-02-26T23:06:10+00:00",
+            "updated_at": "2020-02-26T23:06:10+00:00",
+            "deleted_at": null,
+            "id": "aea10b20-d466-11e9-a568-697fef78a1de",
+            "name": "Takeaway",
+            "mode": "manual"
+        },
+        {
+            "created_at": "2020-02-26T23:06:10+00:00",
+            "updated_at": "2020-02-26T23:06:10+00:00",
+            "deleted_at": null,
+            "id": "aea1f000-d466-11e9-0000-000000000009",
+            "name": "Open API",
+            "mode": "online-order"
+        }
+    ]
+}

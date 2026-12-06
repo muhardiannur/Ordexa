@@ -1,0 +1,44 @@
+{
+    "data": [
+        {
+            "created_at": "2020-02-26T23:06:10+00:00",
+            "updated_at": "2020-02-26T23:06:10+00:00",
+            "deleted_at": null,
+            "id": "85fa3150-426d-11ea-ad74-3f3ea49f0855",
+            "name": "QRIS Ordexa",
+            "type": "custom"
+        },
+        {
+            "created_at": "2020-02-26T23:06:10+00:00",
+            "updated_at": "2020-02-26T23:06:10+00:00",
+            "deleted_at": null,
+            "id": "85fa3150-426d-11ea-ad74-000000000002",
+            "name": "Tunai",
+            "type": "custom"
+        },
+        {
+            "created_at": "2020-02-26T23:06:10+00:00",
+            "updated_at": "2020-02-26T23:06:10+00:00",
+            "deleted_at": null,
+            "id": "85fa3150-426d-11ea-ad74-000000000005",
+            "name": "Kartu",
+            "type": "custom"
+        },
+        {
+            "created_at": "2020-02-26T23:06:10+00:00",
+            "updated_at": "2020-02-26T23:06:10+00:00",
+            "deleted_at": null,
+            "id": "85fa3150-426d-11ea-ad74-000000000003",
+            "name": "Debit",
+            "type": "card"
+        },
+        {
+            "created_at": "2020-02-26T23:06:10+00:00",
+            "updated_at": "2020-02-26T23:06:10+00:00",
+            "deleted_at": "2022-01-01T00:00:00+07:00",
+            "id": "85fa3150-426d-11ea-ad74-000000000004",
+            "name": "Metode Lama",
+            "type": "others"
+        }
+    ]
+}
