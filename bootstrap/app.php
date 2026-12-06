@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsurePosConnected;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureTenantIsActive;
 use App\Http\Middleware\IdentifyTenant;
@@ -18,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
+            'pos.connected' => EnsurePosConnected::class,
             'role' => EnsureRole::class,
             'tenant' => IdentifyTenant::class,
             'tenant.active' => EnsureTenantIsActive::class,
@@ -33,5 +35,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn (Request $request) => LoginAccess::home($request->user()));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Kredensial Pawoon tidak boleh ikut disimpan ke sesi sebagai isian lama saat validasi gagal.
+        $exceptions->dontFlash(['application_id', 'secret_key']);
     })->create();

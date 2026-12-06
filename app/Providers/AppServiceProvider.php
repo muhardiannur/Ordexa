@@ -34,6 +34,9 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('daftar', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
         RateLimiter::for('bayar', fn (Request $request) => Limit::perMinute(10)->by($request->user()?->getKey() ?? $request->ip()));
 
+        // Verifikasi kredensial dan pilihan outlet memanggil Pawoon: batasi per akun.
+        RateLimiter::for('pos', fn (Request $request) => Limit::perMinute(10)->by($request->user()?->getKey() ?? $request->ip()));
+
         // migrate:fresh, refresh, reset, rollback, dan db:wipe ditolak di production.
         DB::prohibitDestructiveCommands($this->app->isProduction());
 
