@@ -11,6 +11,9 @@ use RuntimeException;
  */
 class PawoonException extends RuntimeException
 {
+    // Bukan status HTTP asli: Pawoon membalas berhasil tetapi tanpa produk.
+    public const DAFTAR_KOSONG = 204;
+
     // Simpan pesan aman dan status HTTP-nya.
     /** @param  int|null  $status  status HTTP; null bila server tidak bisa dihubungi */
     public function __construct(string $message, public readonly ?int $status = null)
@@ -36,6 +39,7 @@ class PawoonException extends RuntimeException
         // teks sendiri: tidak ada di Figma
         return match (true) {
             $this->kredensialDitolak() => 'Application ID atau Secret Key ditolak Pawoon. Periksa lagi, lalu coba hubungkan.',
+            $this->status === self::DAFTAR_KOSONG => 'Pawoon tidak mengirim satu pun produk, jadi daftar produk di Ordexa tidak diubah. Periksa outlet dan produk di dasbor Pawoon, lalu coba lagi.',
             $this->bisaDiulang() => 'Pawoon sedang tidak bisa dihubungi. Coba lagi beberapa saat.',
             default => "Pawoon menolak permintaan (kode {$this->status}). Periksa pengaturan di dasbor Pawoon, lalu coba lagi.",
         };
