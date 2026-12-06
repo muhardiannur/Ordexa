@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Collection;
 
-/** menu. Kategori disimpan sebagai atribut (tanpa tabel kategori). */
+/** menu. Kategori disimpan sebagai teks; daftar kategorinya ada di MenuCategory. */
 class Menu extends Model
 {
     use BelongsToTenant;
@@ -27,6 +27,16 @@ class Menu extends Model
         'foto',
         'tersedia',
     ];
+
+    // Kategori yang dipakai menu otomatis terdaftar di daftar kategori tenant.
+    protected static function booted(): void
+    {
+        static::saved(function (Menu $menu): void {
+            if ($menu->wasRecentlyCreated || $menu->wasChanged('kategori')) {
+                MenuCategory::daftarkan((int) $menu->id_tenant, $menu->kategori);
+            }
+        });
+    }
 
     // Harga dibaca sebagai angka dan status tersedia sebagai ya atau tidak.
     protected function casts(): array
