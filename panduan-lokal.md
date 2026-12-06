@@ -1,141 +1,53 @@
 # Panduan Menjalankan Ordexa di Laptop
 
-Untuk mencoba pendaftaran, pembayaran QRIS sandbox, dan email di komputer sendiri. **Tidak perlu tunnel dan tidak perlu mengganti alamat apa pun di Midtrans.**
+Semua perintah dijalankan di terminal VS Code, di folder `Ordexa`.
 
-Semua perintah diketik di terminal VS Code (menu **Terminal → New Terminal**) pada folder `Ordexa`.
+## 1. Menyalakan aplikasi
 
----
-
-## 1. Menyalakan aplikasi (setiap habis menyalakan laptop)
-
-1. Buka **XAMPP Control Panel**, klik **Start** pada **MySQL**.
-2. Pastikan laptop tersambung **internet** (dibutuhkan untuk Midtrans dan Gmail).
-3. **Terminal 1**, biarkan terbuka:
+1. Start **MySQL** di XAMPP dan pastikan internet tersambung.
+2. Terminal 1:
 
    ```powershell
    php artisan serve
    ```
 
-4. **Terminal 2**, biarkan terbuka (ini yang mengirim email):
+3. Terminal 2 (pengirim email):
 
    ```powershell
    php artisan queue:work
    ```
 
-5. Buka http://127.0.0.1:8000
+4. Buka http://127.0.0.1:8000
 
-Untuk mematikan: klik terminalnya, tekan **Ctrl+C**.
+Biarkan kedua terminal terbuka. Untuk mematikan, tekan **Ctrl+C**.
 
----
+## 2. Membayar QRIS (sandbox)
 
-## 2. Membayar QRIS (simulasi sandbox)
-
-QR berlaku **10 menit**.
-
-1. Di aplikasi, tampilkan QR dan **biarkan halamannya terbuka**:
-   - **Daftar baru:** klik **Daftar**, isi data, pilih paket, klik **Bayar & Aktifkan Akun**.
-   - **Akun yang sudah ada:** masuk, buka **Langganan**, klik **Perpanjang** atau **Ubah Paket**.
-2. **Terminal 3**, jalankan:
+1. Tampilkan QR di aplikasi dan biarkan halamannya terbuka. QR berlaku 10 menit.
+   - Akun baru: **Daftar**, isi data, pilih paket, **Bayar & Aktifkan Akun**.
+   - Akun lama: **Langganan**, lalu **Perpanjang** atau **Ubah Paket**.
+2. Terminal 3:
 
    ```powershell
    php artisan ordexa:midtrans --tunggu
    ```
 
 3. Salin alamat di baris **Tempel alamat**.
-4. Buka https://simulator.sandbox.midtrans.com/v2/qris/index, tempel alamatnya, lalu bayar sampai muncul **PAID**.
-5. Beberapa detik kemudian terminal 3 menulis `Webhook : HTTP 200` dan halaman Ordexa berubah sendiri jadi **berhasil**.
-
-Perintah berhenti sendiri saat QR kedaluwarsa. Mau berhenti lebih awal: **Ctrl+C**.
-
-Alamat tunnel lama di Midtrans (**Payment Notification URL**) boleh dibiarkan. Kalau Midtrans mengirim email pemberitahuan gagal, abaikan saja.
-
-### Memeriksa satu pembayaran tertentu
-
-Perintah di atas memakai pembayaran **paling baru**. Untuk yang lain, tambahkan kode referensi yang tampil di bawah QR:
-
-```powershell
-php artisan ordexa:midtrans LGN-0007-4 --tunggu
-```
-
-Pilihan lain:
-- `php artisan ordexa:midtrans` saja: hanya menampilkan status dan alamat, tanpa menunggu.
-- `php artisan ordexa:midtrans --kirim`: bila sudah terlanjur bayar di simulator tanpa `--tunggu`, ini memproses pembayarannya sekali.
-
----
+4. Tempel di https://simulator.sandbox.midtrans.com/v2/qris/index, lalu bayar sampai muncul **PAID**.
+5. Halaman Ordexa otomatis berubah jadi berhasil.
 
 ## 3. Email
 
-Email aktivasi dan reset kata sandi dikirim lewat Gmail yang sudah diatur di file `.env`. Pengaturan ini tersimpan, tidak perlu diisi ulang.
+Email dikirim lewat Gmail yang sudah diatur di `.env`. Pastikan `php artisan queue:work` (terminal 2) berjalan, karena email hanya terkirim saat perintah itu aktif. Setelah muncul `DONE` di terminal 2, cek inbox atau folder Spam.
 
-1. Pastikan `php artisan queue:work` berjalan (terminal 2).
-2. Lakukan aksinya (daftar lalu bayar, atau **Lupa kata sandi?**).
-3. Tunggu tulisan `DONE` di terminal 2, lalu buka Gmail (periksa juga folder **Spam**).
+Tombol di email hanya bisa dibuka di laptop ini saat aplikasi menyala.
 
-Menguji pengiriman email saja:
-
-```powershell
-php artisan ordexa:uji-email alamat-anda@gmail.com
-```
-
-Yang perlu diingat:
-- `queue:work` mati: email tidak hilang, menunggu sampai perintah itu dijalankan.
-- Tombol di email mengarah ke `127.0.0.1`, jadi hanya bisa dibuka **di laptop ini** saat `serve` berjalan.
-- Reset kata sandi: email harus terdaftar, tautan berlaku 60 menit dan sekali pakai, dan baru bisa diminta lagi setelah 1 menit.
-
----
-
-## 4. Akun
-
-| Peran | Email | Kata sandi |
-| --- | --- | --- |
-| Super Admin | `admin@ordexa.test` | `password` |
-
-Untuk masuk sebagai **Owner**, pakai akun yang Anda daftarkan sendiri (bagian 2). Akun Owner contoh sudah dihapus.
-
-Email berakhiran `.test` tidak nyata, jadi tidak bisa menerima email. Halaman Ringkasan dan panel Super Admin masih "sedang disiapkan".
-
----
-
-## 5. Setelah ada perubahan kode
+## 4. Setelah ada perubahan
 
 | Yang berubah | Lakukan |
 | --- | --- |
-| Tampilan halaman (CSS atau JavaScript) | `npm run build`, lalu tekan **Ctrl+F5** di browser |
-| Isi atau tampilan email, atau kode pengirimannya | Ctrl+C di terminal 2, lalu `php artisan queue:work` lagi |
-| File `.env` | Ctrl+C di terminal 1 dan 2, lalu jalankan lagi |
+| CSS atau JavaScript | `npm run build`, lalu **Ctrl+F5** di browser |
+| Email | Restart terminal 2 |
+| File `.env` | Restart terminal 1 dan 2 |
 
----
-
-## 6. Kalau ada masalah
-
-| Gejala | Penyebab dan jalan keluar |
-| --- | --- |
-| Halaman galat soal koneksi database | MySQL di XAMPP belum menyala |
-| `php artisan serve` memakai port selain 8000 | Masih ada server lama. Tutup terminalnya, lalu jalankan lagi |
-| Sudah **PAID**, halaman tetap menunggu | Perintah `--tunggu` belum dijalankan atau sudah dihentikan. Jalankan `php artisan ordexa:midtrans --kirim` |
-| QR habis atau **Batas Waktu Habis** | Klik **Coba Lagi**, lalu ulangi dari langkah 2 bagian 2 |
-| Tidak ada baris **Tempel alamat** | Pembayaran itu sudah tidak menunggu. Buat QR baru |
-| Muncul "Layanan pembayaran sedang tidak bisa dihubungi" | Periksa internet, lalu coba lagi |
-| Email tidak datang | Periksa `queue:work` dan folder Spam. Cek kegagalan: `php artisan queue:failed`, kirim ulang: `php artisan queue:retry all` |
-| Gmail menolak masuk | Kata sandi akun Google diganti atau sandi aplikasi dihapus. Buat sandi aplikasi baru, isi ke `MAIL_PASSWORD` di `.env` |
-| Huruf judul tampil sangat tebal | Jalankan `npm run build`, lalu **Ctrl+F5** |
-
-Jangan menjalankan `php artisan key:generate` (kunci enkripsi akan berganti), dan jangan membagikan isi file `.env`.
-
----
-
-## 7. Opsional: menerima pemberitahuan asli Midtrans
-
-Hanya bila ingin menguji tanpa `--kirim`. Alamatnya berganti setiap kali dijalankan.
-
-1. Di `.env`, ubah `APP_DEBUG=true` menjadi `APP_DEBUG=false`.
-2. Di terminal baru:
-
-   ```powershell
-   & "$HOME\cloudflared.exe" tunnel --url http://127.0.0.1:8000
-   ```
-
-3. Salin alamat `https://....trycloudflare.com` yang muncul.
-4. Di dasbor Midtrans **sandbox**: **Settings → Configuration → Payment Notification URL**, isi alamat itu ditambah `/webhook/midtrans`, lalu simpan.
-5. Bayar seperti bagian 2, tetapi jalankan `php artisan ordexa:midtrans` tanpa `--tunggu` (hanya untuk mengambil alamat).
-6. Selesai: Ctrl+C pada tunnel, kembalikan `APP_DEBUG=true`.
+Jangan jalankan `php artisan key:generate` karena data terenkripsi tidak akan bisa dibaca lagi. Jangan bagikan isi `.env`.

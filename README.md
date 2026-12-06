@@ -105,17 +105,10 @@ Untuk cara kerja pembayaran (QRIS sandbox) dan pengiriman email, ikuti [panduan-
 3. Satu commit tidak mencampur berkas backend dan frontend.
 4. Perubahan digabung ke `main` lewat pull request setelah teruji, **backend lebih dulu**.
 
-## Dokumentasi
-
-- [AGENTS.md](AGENTS.md): aturan kerja dan peta dokumen
-- [docs/](docs/): produk, data dan status, struktur kode, desain, dan keputusan
-- [docs/modul/](docs/modul/): spesifikasi per modul
-- [docs/sprint/](docs/sprint/): rencana dan checklist sprint
-
 ## Anggota tim
 
 | Nama | NIM | Peran |
 | --- | --- | --- |
+| Malik | 24.12.3292 | PM |
 | Ardian | 24.12.3296 | Frontend & UI/UX |
 | Indra | 24.12.3286 | Backend |
-| Malik | 24.12.3292 | PM |
