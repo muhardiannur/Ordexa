@@ -45,7 +45,7 @@ T-01 menjawab tiga hal: (1) apa yang perlu ditindak sekarang, (2) bagaimana penj
 | --- | --- | --- |
 | Ada pesanan Gagal Terkirim | "n pesanan gagal terkirim ke POS. Kirim ulang atau input manual di kasir agar tidak terlewat dapur." | Lihat pesanan: T-02 filter Gagal Terkirim |
 | POS belum terhubung atau terputus | "POS Pawoon belum terhubung. Pesanan yang masuk tidak bisa diteruskan ke kasir." | Hubungkan POS: T-04 |
-| Ada menu Ordexa tanpa produk POS | "n menu Ordexa belum punya produk POS. Menu ini belum tampil ke pelanggan sampai dipetakan." | Petakan menu: T-14 |
+| Ada menu Ordexa tanpa produk POS | "n menu Ordexa belum punya produk POS. Menu ini belum tampil ke pelanggan sampai terhubung." | Petakan menu: T-14 |
 | Langganan akan berakhir atau Masa Tenggang | Pengingat tanggal berakhir | Perpanjang: T-13 |
 
 - "Akan berakhir" = 7 hari atau kurang sebelum jatuh tempo (KT-12).

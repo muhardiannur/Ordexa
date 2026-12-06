@@ -149,7 +149,7 @@ Ditunda ke fase lanjutan (lihat bagian 10): aplikasi native, loyalitas dan promo
 | Ketahanan koneksi | Pesan galat jelas pada koneksi tidak stabil; cegah pesanan ganda, baik dari Customer maupun ke POS |
 | Privasi data | Data pribadi Customer minimal (hanya email); riwayat hanya lewat tautan akses sementara bertanda tangan; data pembayaran sensitif tidak disimpan sistem |
 | Ketersediaan | Tersedia selama jam operasional tenant (target **[TBD]**) |
-| Pagination | Tabel dan daftar panjang dasbor Owner dan Super Admin maksimal 5 data per halaman (grid meja 12). Detail di [design.md](design.md) bagian Pagination |
+| Pagination | Tabel dan daftar panjang dasbor Owner dan Super Admin maksimal 7 data per halaman (grid meja 12). Detail di [design.md](design.md) bagian Pagination |
 | Kemudahan penggunaan | Pelanggan memesan tanpa panduan dan tanpa akun; Owner menyiapkan integrasi POS tanpa keahlian teknis mendalam |
 
 ---

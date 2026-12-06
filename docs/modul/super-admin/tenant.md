@@ -86,7 +86,7 @@ Aturan:
 - Perubahan status **selalu lewat dialog konfirmasi** dan diakhiri toast.
 - Alasan di dialog untuk pencatatan, disimpan di `tenants.catatan`; wajib diisi atau tidak **[TBD]** (KT-16, usulan opsional).
 - Efek ke Customer: Ditangguhkan atau Nonaktif → C-10 tenant nonaktif. Efek ke dasbor Owner **[TBD]**.
-- Pagination 5 baris; tab dan pencarian difilter dulu.
+- Pagination 7 baris; tab dan pencarian difilter dulu.
 - Status langganan tenant (Aktif, Masa Tenggang, Berakhir) tampil baca saja.
 
 ---

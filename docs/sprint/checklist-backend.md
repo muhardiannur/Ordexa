@@ -83,7 +83,7 @@ Urutan kerja backend per sprint, dari atas ke bawah. Ruang lingkup fitur tetap m
 ### 1.7 Langganan · T-13 · [langganan](../modul/owner/langganan.md)
 
 - [x] **W** Data paket aktif dan masa berlaku
-- [x] **W** Riwayat tagihan (`paginate(5)`)
+- [x] **W** Riwayat tagihan (`paginate(7)`)
 - [x] **W** Perpanjang dan ganti paket memakai alur QRIS + webhook yang sama
 - [x] **P** Unduh bukti pembayaran per tagihan (T-13, toast "Bukti diunduh"); format file `// TBD:` usulan PDF sederhana
 
@@ -100,71 +100,77 @@ Urutan wajib: **koneksi POS dulu**, karena impor menu dan pemetaan bergantung pa
 
 ### 2.1 Profil usaha · T-12 · [onboarding-profil](../modul/owner/onboarding-profil.md)
 
-- [ ] **W** Ubah nama usaha, logo (PNG atau JPG maks. 1 MB, disimpan di storage publik), alamat, jam operasional per hari (JSON: buka, tutup, libur) yang nanti dibaca C-10 tenant tutup; tanpa field kontak (I-19)
-- [ ] **W** Tautan halaman menu dari `tenants.slug`; slug **tidak berubah** saat nama usaha diubah supaya QR yang sudah tercetak tetap berlaku (KT-100)
+- [x] **W** Ubah nama usaha, logo (PNG atau JPG maks. 1 MB, disimpan di storage publik), alamat, jam operasional per hari (JSON per hari: `buka`, `mulai`, `selesai`; `buka: false` = libur, bentuk di data-dan-status 1) yang nanti dibaca C-10 tenant tutup; tanpa field kontak (I-19)
+- [x] **W** Tautan halaman menu dari `tenants.slug`; slug **tidak berubah** saat nama usaha diubah supaya QR yang sudah tercetak tetap berlaku (KT-100)
 
 ### 2.2 Koneksi POS · T-04 · [pengaturan-pos](../modul/owner/pengaturan-pos.md)
 
-- [ ] **W** Simpan Application ID dan Secret Key terenkripsi (cast `encrypted`, tidak pernah dikirim utuh ke view)
-- [ ] **W** Respons tiruan Pawoon dari contoh respons di `docs/referensi/pawoon-openapi.postman_collection.json`, disalin ke `tests/Fixtures/pawoon/`, dipasang lewat `Http::fake` saat `PAWOON_FAKE=true` dan di test, supaya pengembangan tidak menunggu akun uji (KT-61). Karena Pawoon tanpa sandbox, `PAWOON_FAKE=true` adalah bawaan lokal; panggilan asli hanya ke akun Pawoon khusus uji
-- [ ] **W** `PawoonClient`: HTTP client dasar (base URL dan timeout dari `config/pawoon.php`, OAuth2 client_credentials) + helper baca semua halaman (`meta.total`, `page`, `per_page`)
-- [ ] **W** Klasifikasi galat di `PawoonClient`: 401/403 = kredensial tidak valid (status koneksi Gagal, tidak diulang); timeout, 429, 5xx = boleh diulang; 4xx lain = gagal dengan pesan galat Pawoon
-- [ ] **W** `PawoonAuthService`: tukar kredensial jadi access token, simpan terenkripsi di `integrasi_pos` (`access_token_terenkripsi`, `token_kedaluwarsa`)
-- [ ] **W** Perpanjang token otomatis: Command harian `RefreshPosTokens` untuk token yang mendekati kedaluwarsa, dan sekali coba ulang saat API membalas 401; bila gagal → status koneksi Gagal dan tampil di Perlu tindakan T-01
-- [ ] **W** Ambil outlet, tipe penjualan, metode bayar: `PawoonOutletService`, `PawoonSalesTypeService`, `PawoonPaymentMethodService`; simpan id dan `nama_outlet_pos` di `integrasi_pos`
-- [ ] **W** Migrasi tambahan Sprint 2 (data-dan-status 1, KT-88 dan KT-101): `pos_integrations.nama_tipe_penjualan_pos`, `nama_metode_bayar_qris_pos`, `tenants.setup_selesai_pada`; nama disimpan bersama ID saat Owner memilih
-- [ ] **W** Status Terhubung baru diberikan setelah outlet, tipe penjualan, dan metode bayar tersimpan (sama dengan kriteria langkah 2 P-06); Ganti Kredensial mengulang verifikasi dan pilihan outlet
-- [ ] **W** Metode bayar QRIS wajib dipilih sebelum integrasi Terhubung (validasi FormRequest); kirim penanda daftar kosong ke view bila tidak ada metode bertipe `others`, dan aksi muat ulang daftar (`// TBD:` KT-98)
-- [ ] **W** Status koneksi otomatis dan pesan galat
-- [ ] **W** Ganti kredensial; putus koneksi **mengosongkan** `application_id_terenkripsi`, `secret_key_terenkripsi`, `access_token_terenkripsi`, dan `token_kedaluwarsa` (status Nonaktif), tanpa menghapus outlet, produk POS, dan pemetaan; `RefreshPosTokens` dan `PollPosTransactions` melewati integrasi Nonaktif
-- [ ] **W** `PawoonProductService`: `GET /products?outlet_id=` (wajib outlet tenant, hanya `sellable`) + `GET /products/categories` untuk nama kategori, semua halaman; simpan ke `produk_pos` (dipakai bersama impor dan pemetaan)
+- [x] **W** Simpan Application ID dan Secret Key terenkripsi (cast `encrypted`, tidak pernah dikirim utuh ke view)
+- [x] **W** Respons tiruan Pawoon dari contoh respons di `docs/referensi/pawoon-openapi.postman_collection.json`, disalin ke `tests/Fixtures/pawoon/`, dipasang lewat `Http::fake` saat `PAWOON_FAKE=true` dan di test, supaya pengembangan tidak menunggu akun uji (KT-61). Karena Pawoon tanpa sandbox, `PAWOON_FAKE=true` adalah bawaan lokal; panggilan asli hanya ke akun Pawoon khusus uji
+- [x] **W** `PawoonClient`: HTTP client dasar (base URL dan timeout dari `config/pawoon.php`, OAuth2 client_credentials) + helper baca semua halaman (`meta.total`, `page`, `per_page`)
+- [x] **W** Klasifikasi galat di `PawoonClient`: 401/403 = kredensial tidak valid (status koneksi Gagal, tidak diulang); timeout, 429, 5xx = boleh diulang; 4xx lain = gagal dengan pesan galat Pawoon
+- [x] **W** `PawoonAuthService`: tukar kredensial jadi access token, simpan terenkripsi di `integrasi_pos` (`access_token_terenkripsi`, `token_kedaluwarsa`)
+- [x] **W** Perpanjang token otomatis: Command harian `RefreshPosTokens` untuk token yang mendekati kedaluwarsa, dan sekali coba ulang saat API membalas 401; bila gagal → status koneksi Gagal dan tampil di Perlu tindakan T-01 (tampil di T-01 dikerjakan bersama T-01)
+- [x] **W** Ambil outlet, tipe penjualan, metode bayar: `PawoonOutletService`, `PawoonSalesTypeService`, `PawoonPaymentMethodService`; simpan id dan `nama_outlet_pos` di `integrasi_pos`
+- [x] **W** Migrasi tambahan Sprint 2 (data-dan-status 1, KT-88 dan KT-101): `pos_integrations.nama_tipe_penjualan_pos`, `nama_metode_bayar_qris_pos`, `tenants.setup_selesai_pada`; nama disimpan bersama ID saat Owner memilih
+- [x] **W** Status Terhubung baru diberikan setelah outlet, tipe penjualan, dan metode bayar tersimpan (sama dengan kriteria langkah 2 P-06); Ganti Kredensial mengulang verifikasi dan pilihan outlet
+- [x] **W** Metode bayar QRIS wajib dipilih sebelum integrasi Terhubung (validasi FormRequest); kirim penanda daftar kosong ke view bila daftar metode bayar kosong (jenis `custom` atau `others`), dan aksi muat ulang daftar (`// TBD:` KT-98)
+- [x] **W** Status koneksi otomatis dan pesan galat
+- [x] **W** Ganti kredensial; putus koneksi **mengosongkan** `application_id_terenkripsi`, `secret_key_terenkripsi`, `access_token_terenkripsi`, dan `token_kedaluwarsa` (status Nonaktif), tanpa menghapus outlet, produk POS, dan pemetaan; `RefreshPosTokens` melewati integrasi Nonaktif (`PollPosTransactions` menyusul di Sprint 4)
+- [x] **W** `PawoonProductService`: `GET /products?outlet_id=` (wajib outlet tenant, hanya `sellable`) + `GET /products/categories` untuk nama kategori, semua halaman; simpan ke `produk_pos` (dipakai bersama impor dan pemetaan)
 
 ### 2.3 Menu · T-05, T-06 · [menu](../modul/owner/menu.md)
 
-- [ ] **W** CRUD item menu: nama, deskripsi, harga, foto (`// TBD:` KT-72, usulan maks. 2 MB), kategori (nilai string, I-27), pemetaan produk POS opsional; hapus menu melepas pemetaannya
-- [ ] **W** Toggle tersedia / habis
-- [ ] **W** Urutan per kategori lalu nama, pencarian dan filter (kategori, status) sebelum `paginate(5)`; ringkasan jumlah menu dan habis dihitung dari total
-- [ ] **W** Batas jumlah menu sesuai kuota paket (semua menu dihitung, termasuk yang habis, KT-93); kuota penuh: tambah ditolak di server (`// TBD:` KT-26)
-- [ ] **P** Opsi dan varian lewat `menu_option_groups` (nama grup, wajib, min/maks pilih) dan `menu_options` (tambahan harga)
+- [x] **W** CRUD item menu: nama, deskripsi, harga, foto (`// TBD:` KT-72, usulan maks. 2 MB), kategori (nilai string, I-27), pemetaan produk POS opsional; hapus menu melepas pemetaannya
+- [x] **W** Toggle tersedia / habis
+- [x] **W** Urutan per kategori lalu nama, pencarian dan filter (kategori, status) sebelum `paginate(7)`; ringkasan jumlah menu dan habis dihitung dari total
+- [x] **W** Batas jumlah menu sesuai kuota paket (semua menu dihitung, termasuk yang habis, KT-93); kuota penuh: tambah ditolak di server (`// TBD:` KT-26)
+- [x] **P** Opsi dan varian lewat `menu_option_groups` (nama grup, wajib, min/maks pilih) dan `menu_options` (tambahan harga)
 
 ### 2.4 Impor menu dari Pawoon · [menu](../modul/owner/menu.md)
 
-- [ ] **P** Rute impor di balik middleware `pos.connected`; `GET /dashboard/menu/impor/produk` memperbarui cache `produk_pos` lalu mengirim daftar dengan alasan nonaktif per produk (sudah jadi menu, harga Rp0, nama sama dengan menu manual belum terhubung `// TBD:` KT-25); galat Pawoon dikirim sebagai pesan aman untuk modal
-- [ ] **P** `MenuImporter`: buat menu dari produk terpilih (nama, kategori, harga), status tersedia, langsung terpetakan
-- [ ] **P** Buat kategori baru otomatis bila belum ada; produk tanpa kategori masuk "Lainnya" (`// TBD:` KT-24); produk bervarian `// TBD:` KT-21
-- [ ] **P** Tolak produk yang sudah jadi menu dan produk Rp0
-- [ ] **P** Batasi sesuai sisa kuota, simpan sekaligus (transaksi DB)
+- [x] **P** Rute impor di balik middleware `pos.connected`; `GET /dashboard/menu/impor/produk` memperbarui cache `produk_pos` lalu mengirim daftar dengan alasan nonaktif per produk (sudah jadi menu, harga Rp0, nama sama dengan menu manual belum terhubung `// TBD:` KT-25); galat Pawoon dikirim sebagai pesan aman untuk modal
+- [x] **P** `MenuImporter`: buat menu dari produk terpilih (nama, kategori, harga), status tersedia, langsung terpetakan
+- [x] **P** `PelengkapMenu`: deskripsi dan foto Pawoon ikut diimpor; Perbarui Produk mengisi yang masih kosong
+- [x] **P** Opsi Tambahan Pawoon diimpor sebagai grup opsi; daftar varian diminta dengan `outlet_id`
+- [x] **P** `VarianMenu`: produk bervarian menjadi satu menu dengan grup Varian; varian baru menyusul, yang hilang ditandai (KT-21)
+- [x] **P** `HargaMenu`: harga menu terpetakan mengikuti Pawoon; pemetaan baru juga melengkapi foto, deskripsi, dan opsi
+- [x] **P** `PratinjauMenu` dan rute JSON Opsi Tambahan produk; simpan form memakai data Pawoon dari sesi server
+- [x] **P** Satu produk dibaca ulang dari Pawoon saat dipilih di T-06
+- [x] **P** Buat kategori baru otomatis bila belum ada; produk tanpa kategori masuk "Lainnya" (`// TBD:` KT-24); produk bervarian `// TBD:` KT-21
+- [x] **P** Tolak produk yang sudah jadi menu dan produk Rp0
+- [x] **P** Batasi sesuai sisa kuota, simpan sekaligus (transaksi DB)
 
 ### 2.5 Pemetaan menu · T-14 · [pengaturan-pos](../modul/owner/pengaturan-pos.md)
 
-- [ ] **W** Simpan produk Pawoon hasil impor; daftar diurutkan Tidak dihubungkan di atas, `paginate(5)`, ringkasan menghitung total
-- [ ] **W** Cocokkan otomatis (kemiripan nama, ambang `// TBD:` KT-29) atas **semua halaman**, tidak menimpa pilihan Owner, hanya mengembalikan usulan (belum disimpan); manual lewat dropdown dengan data menu + penanda "sudah terpakai"
-- [ ] **W** Simpan Pemetaan menerima perubahan dari semua halaman sekaligus, validasi 1:1 (unik per menu dan per produk) dalam satu transaksi; pemetaan dari T-06 memakai tabel yang sama
-- [ ] **W** Perbarui produk tanpa menghapus pemetaan lama, tandai produk baru
-- [ ] **P** Ringkasan jumlah terhubung dan peringatan menu tanpa produk POS (sumber yang sama dengan badge "Belum dipetakan" dan B-04 di T-05)
-- [ ] **P** Produk terhubung yang tidak ada lagi di Pawoon saat Perbarui Produk (`// TBD:` KT-22): tandai, menu terkait dianggap belum terhubung
+- [x] **W** Simpan produk Pawoon hasil impor; daftar diurutkan Tidak dihubungkan di atas, `paginate(7)`, ringkasan menghitung total
+- [x] **W** Cocokkan otomatis (kemiripan nama, ambang `// TBD:` KT-29) atas **semua halaman**, nama sama persis mengikuti produk Pawoon, nama mirip hanya mengisi yang kosong, hanya mengembalikan usulan (belum disimpan); manual lewat dropdown dengan data menu + penanda "sudah terpakai"
+- [x] **W** Simpan Pemetaan menerima perubahan dari semua halaman sekaligus, validasi 1:1 (unik per menu dan per produk) dalam satu transaksi; pemetaan dari T-06 memakai tabel yang sama
+- [x] **W** Perbarui produk tanpa menghapus pemetaan lama, tandai produk baru
+- [x] **P** Ringkasan jumlah terhubung dan peringatan menu tanpa produk POS (sumber yang sama dengan badge "Belum terhubung" dan B-04 di T-05)
+- [x] **P** Produk terhubung yang tidak ada lagi di Pawoon saat Perbarui Produk (`// TBD:` KT-22): tandai, menu terkait dianggap belum terhubung
 
 ### 2.6 Meja dan QR · T-07, T-08 · [meja-qr](../modul/owner/meja-qr.md)
 
-- [ ] **W** Tambah meja berdasarkan jumlah (bulat >= 1), nama "Meja NN" lanjut dari nomor tertinggi berpola "Meja <angka>" (nomor kosong tidak diisi ulang, cek ulang bentrok), simpan sekaligus
-- [ ] **W** Batas kuota meja dari paket; paket tanpa batas maksimal 50 sekali tambah (`// TBD:` KT-27)
-- [ ] **W** Ubah nama (unik per tenant) dan hapus meja
-- [ ] **W** Kode QR unik per meja lewat `TableQrGenerator` mengarah ke `/{tenant}/meja/{kode_meja}`; unduh satu QR dan PDF cetak semua meja (layout `// TBD:` KT-58); hapus meja membuat QR lama tidak valid
-- [ ] **W** Grid `paginate(12)` dengan pencarian sebelum paginate; meja yang baru dibuat ditandai untuk badge Baru
+- [x] **W** Tambah meja berdasarkan jumlah (bulat >= 1), nama "Meja NN" lanjut dari nomor tertinggi berpola "Meja <angka>" (nomor kosong tidak diisi ulang, cek ulang bentrok), simpan sekaligus
+- [x] **W** Batas kuota meja dari paket; paket tanpa batas maksimal 50 sekali tambah (`// TBD:` KT-27)
+- [x] **W** Ubah nama (unik per tenant) dan hapus meja
+- [x] **W** Kode QR unik per meja lewat `TableQrGenerator` mengarah ke `/{tenant}/meja/{kode_meja}`; unduh satu QR dan PDF cetak semua meja (layout `// TBD:` KT-58); hapus meja membuat QR lama tidak valid
+- [x] **W** Grid `paginate(12)` dengan pencarian sebelum paginate; meja yang baru dibuat ditandai untuk badge Baru
 
 ### 2.7 Onboarding · P-06 · [onboarding-profil](../modul/owner/onboarding-profil.md)
 
 Dikerjakan terakhir karena membaca status semua langkah di atas.
 
-- [ ] **W** Hitung status 5 langkah sesuai kriteria onboarding-profil 3.1 (`// TBD:` KT-30): profil, koneksi POS, menu, pemetaan (minimal satu menu dan tidak ada menu tanpa produk POS), meja dan QR
-- [ ] **W** Langkah pemetaan otomatis selesai bila semua menu berasal dari impor
-- [ ] **W** `/dashboard` menampilkan onboarding sampai setup selesai, lalu T-01; setup yang sudah tuntas tidak kembali ke P-06 walau kemudian ada menu manual belum terhubung (isi `tenants.setup_selesai_pada` sekali saat lima langkah pertama kali selesai, KT-101)
-- [ ] **W** Data banner untuk halaman tujuan: langkah dari parameter URL kartu P-06, B-01 bila belum selesai, B-02 dengan langkah berikutnya yang belum selesai, varian "Langkah 3 dan 4 selesai" dan "Semua langkah setup selesai"
+- [x] **W** Hitung status 5 langkah sesuai kriteria onboarding-profil 3.1 (`// TBD:` KT-30): profil, koneksi POS, menu, pemetaan (minimal satu menu dan tidak ada menu tanpa produk POS), meja dan QR
+- [x] **W** Langkah pemetaan otomatis selesai bila semua menu berasal dari impor
+- [x] **W** `/dashboard` menampilkan onboarding sampai setup selesai, lalu T-01; setup yang sudah tuntas tidak kembali ke P-06 walau kemudian ada menu manual belum terhubung (isi `tenants.setup_selesai_pada` sekali saat lima langkah pertama kali selesai, KT-101)
+- [x] **W** Data banner untuk halaman tujuan: langkah dari parameter URL kartu P-06, B-01 bila belum selesai, B-02 dengan langkah berikutnya yang belum selesai, varian "Langkah 3 dan 4 selesai" dan "Semua langkah setup selesai"
 
 ### Selesai Sprint 2
 
 - [ ] Uji alur: Owner baru → profil → hubungkan akun Pawoon khusus uji (production, KT-61) → impor menu → pemetaan → tambah meja → unduh QR
-- [ ] Test isolasi tenant untuk semua model Sprint 2, dan kredensial serta token Pawoon tidak muncul di view, respons JSON, maupun log
+- [x] Test isolasi tenant untuk semua model Sprint 2, dan kredensial serta token Pawoon tidak muncul di view, respons JSON, maupun log
 
 ---
 
@@ -218,7 +224,7 @@ Dikerjakan terakhir karena membaca status semua langkah di atas.
 
 Frontend-nya baru di Sprint 4; backend disiapkan sekarang.
 
-- [ ] **W** Daftar pesanan lunas (Pesanan Diterima dan Selesai; tunai baru masuk setelah dikonfirmasi kasir), tab Semua, Aktif, Gagal Terkirim, Selesai dengan jumlah total, `paginate(5)`; penanda pesanan baru dari `users.terakhir_buka_pesanan`
+- [ ] **W** Daftar pesanan lunas (Pesanan Diterima dan Selesai; tunai baru masuk setelah dikonfirmasi kasir), tab Semua, Aktif, Gagal Terkirim, Selesai dengan jumlah total, `paginate(7)`; penanda pesanan baru dari `users.terakhir_buka_pesanan`
 - [ ] **W** Pencarian kode, filter meja dan status kirim ke POS (sebelum paginate)
 - [ ] **W** Detail pesanan (hanya baca)
 - [ ] **W** Riwayat pesanan T-10 dengan filter rentang tanggal dan pencarian (ekspor CSV di Sprint 4)
@@ -273,7 +279,7 @@ Urutan wajib: **kirim ke POS dan polling dulu**, karena alur bayar di kasir baru
 
 ### 4.6 Super Admin · S-01 s.d. S-04 · [tenant](../modul/super-admin/tenant.md), [paket](../modul/super-admin/paket.md)
 
-- [ ] **W** S-02: daftar tenant dan status langganan, `paginate(5)`
+- [ ] **W** S-02: daftar tenant dan status langganan, `paginate(7)`
 - [ ] **W** S-03: detail tenant (tanpa status integrasi POS, tanpa ganti paket)
 - [ ] **W** Aktifkan, tangguhkan, nonaktifkan tenant; alasan disimpan di `tenants.catatan` (`// TBD:` KT-16, opsional); aksi per status sesuai tabel tenant.md
 - [ ] **W** S-04: buat dan ubah paket (nama, harga, durasi, deskripsi, `batas_fitur` JSON termasuk "Tanpa batas" = `null`, `integrasi_pos` selalu `true`); jumlah tenant pemakai per paket; perubahan berlaku pada pembayaran berikutnya (`// TBD:` KT-08); batas di bawah pemakaian tenant tidak menghapus data

@@ -123,7 +123,7 @@ Aturan:
 - **Idempoten:** notifikasi yang sama bisa dikirim berkali-kali; transisi status hanya diproses sekali, sehingga struk dan `SendOrderToPos` tidak terpicu ganda.
 - Status: Menunggu, Dibayar, Gagal, Kedaluwarsa ([data-dan-status.md](../../data-dan-status.md) 2.2). Pemetaan dari Midtrans: `settlement` / `capture` → Dibayar, `pending` → Menunggu, `expire` → Kedaluwarsa, `deny` / `cancel` / `failure` → Gagal.
 - Batas waktu bayar dikirim ke Midtrans sebagai `custom_expiry` (`config('midtrans.qris_expiry')`, **[TBD]** KT-31); hitung mundur di layar membaca `pembayaran.waktu_kedaluwarsa`.
-- QR ditampilkan dari `qr_string` yang diubah jadi SVG oleh `QrisQrRenderer`, dirender komponen `x-data.qr-code` (Jenis QRIS).
+- QR ditampilkan dari `qr_string` yang diubah jadi SVG oleh `QrisQrRenderer`, dirender komponen `x-data.qr-code` (Jenis QRIS). Kartu QR di `qris-panel` selalu memuat logo QRIS di atas kode, sama untuk pembayaran pesanan dan langganan.
 - Pesanan: webhook sukses → `status_pesanan` Pesanan Diterima → kirim struk → dispatch `SendOrderToPos`.
 - Langganan: webhook sukses → aktifkan tenant/langganan, perpanjang tanggal, email aktivasi (registrasi).
 - Rute webhook tanpa CSRF dan tanpa auth; nama rute **[TBD]**. Saat pengembangan butuh URL publik (misalnya ngrok) yang diisi di **Payment Notification URL** dasbor Midtrans sandbox.

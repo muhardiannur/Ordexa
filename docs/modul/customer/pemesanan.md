@@ -51,7 +51,7 @@ Semua mobile (390x844), aktor Customer. Sprint: 3. Kode: `Customer\MenuControlle
 | Metode bayar | Hanya **QRIS** dan **Bayar di Kasir** (tunai). VA tidak dipakai di mana pun |
 | Pesanan sampai ke kasir | QRIS diteruskan ke POS setelah webhook sukses. Tunai diteruskan langsung sebagai pesanan **belum dibayar**, lalu tampil di T-02 setelah kasir mengonfirmasi |
 | Menu habis | Tetap tampil, tidak bisa ditambahkan |
-| Menu belum terhubung ke produk POS | **Tidak tampil** di C-01 sampai dipetakan; begitu disimpan di T-14 langsung tampil (MNU-6) |
+| Menu belum terhubung ke produk POS | **Tidak tampil** di C-01 sampai terhubung; begitu disimpan di T-14 langsung tampil (MNU-6) |
 | Tambah pesanan | Dari C-07, memesan lagi di meja yang sama menghasilkan **pesanan baru dengan kode baru**, bukan menambah pesanan lama |
 | Tampilan desktop | C-13 = C-01 dibuka di desktop, tampil satu kolom ponsel di tengah layar |
 | Harga | Dihitung ulang di server (jangan percaya harga dari klien) |
