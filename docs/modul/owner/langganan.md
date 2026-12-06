@@ -61,7 +61,7 @@ Aturan:
 - Pengingat beberapa hari sebelum berakhir (T-15 dan email). Setelah jatuh tempo: **Masa Tenggang** (wireframe memakai contoh beberapa hari), lalu **Berakhir**.
 - **Masa Tenggang:** dasbor penuh. Pengingat tampil di blok Perlu tindakan T-01, banner B-08 di T-13, dan notifikasi T-15. **Berakhir:** akses dasbor hanya T-13; Customer melihat C-10.
 - Pembayaran hanya QRIS, tanpa langkah pilih metode atau bank. Sukses dari webhook Midtrans, tanpa tombol simulasi. Modal sama dengan P-03.
-- Pemakaian paket: "12 dari 50 menu", "12 dari 15 meja". Peringatan saat kuota hampir penuh, menyarankan paket lebih tinggi. Perilaku saat kuota penuh (Tambah nonaktif atau diarahkan ke Ubah Paket) **[Usulan]**.
+- Pemakaian paket: "12 dari 50 menu", "12 dari 15 meja". Peringatan saat kuota hampir penuh (mulai 80%) atau penuh (sudah mencapai batas), menyarankan paket lebih tinggi. Perilaku saat kuota penuh (Tambah nonaktif atau diarahkan ke Ubah Paket) **[Usulan]**.
 - Ubah Paket: tombol bayar nonaktif sampai paket baru dipilih.
 - Riwayat tagihan dipaginasi 7 baris; kartu paket dan pemakaian tidak.
 - Super Admin tidak bisa mengganti atau memperpanjang paket tenant; ganti paket hanya oleh Owner di sini karena selalu disertai pembayaran.
