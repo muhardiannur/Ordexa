@@ -43,16 +43,28 @@ class LayoutTest extends TestCase
             ->assertDontSee('Pengaturan POS Kasir');
     }
 
-    public function test_banner_tampil_setelah_header_sebelum_konten_dan_maksimal_dua(): void
+    public function test_banner_setup_di_atas_header_sisanya_di_bawah_dan_maksimal_dua(): void
     {
         $this->halaman('layouts.dashboard', ['banners' => [
             ['jenis' => 'warning', 'message' => 'Pesan peringatan <b>'],
             ['jenis' => 'info', 'message' => 'Pesan info'],
+            ['jenis' => 'info', 'message' => 'Pesan ketiga'],
             ['jenis' => 'setup', 'step' => 2, 'stepName' => 'Hubungkan POS Kasir'],
         ]])
-            ->assertSeeInOrder(['Subjudul uji', 'Langkah 2 dari 5', 'Pesan peringatan', 'Isi halaman'])
+            ->assertSeeInOrder(['Langkah 2 dari 5', 'Subjudul uji', 'Pesan peringatan', 'Isi halaman'])
             ->assertSee('Pesan peringatan &lt;b&gt;', false)
-            ->assertDontSee('Pesan info');
+            ->assertSee('Pesan info')
+            ->assertDontSee('Pesan ketiga');
+    }
+
+    public function test_toast_pindah_ke_bawah_selama_banner_setup_tampil(): void
+    {
+        $this->halaman('layouts.dashboard', ['banners' => [['jenis' => 'setup', 'step' => 1, 'stepName' => 'Lengkapi profil usaha']]])
+            ->assertSee('bottom-4 sm:bottom-8', false)
+            ->assertDontSee('top-20 ', false);
+        $this->halaman('layouts.dashboard', ['banners' => [['jenis' => 'warning', 'message' => 'Awas']]])
+            ->assertSee('top-20', false)
+            ->assertDontSee('sm:bottom-8', false);
     }
 
     public function test_setiap_layout_merender_toast_dari_session_satu_kali(): void

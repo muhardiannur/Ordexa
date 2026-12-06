@@ -42,6 +42,7 @@
                 :variant="$toastVariant"
                 :message="$toast['message'] ?? null"
                 :platform="$toastPlatform ?? 'dashboard'"
+                :bottom="$toastBawah ?? false"
             />
         @endunless
     </body>
