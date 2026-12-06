@@ -149,9 +149,9 @@ class SubscriptionPageTest extends BillingTestCase
         $this->assertSame(PaymentStatus::Dibayar, $this->pembayaran($pertama->referensi_gateway)->status_pembayaran);
     }
 
-    public function test_riwayat_dipaginasi_lima_dan_hanya_yang_lunas(): void
+    public function test_riwayat_dipaginasi_tujuh_dan_hanya_yang_lunas(): void
     {
-        foreach (range(1, 5) as $i) {
+        foreach (range(1, 7) as $i) {
             $this->post('/dashboard/langganan/bayar/qris', ['aksi' => 'perpanjang']);
             $this->notifikasi($this->terakhir());
         }
@@ -161,10 +161,10 @@ class SubscriptionPageTest extends BillingTestCase
         $this->get('/dashboard/langganan');
 
         $this->get('/dashboard/langganan?lunas='.$menunggu->id_pembayaran)
-            ->assertSee('Menampilkan 1-5 dari 6 tagihan')
+            ->assertSee('Menampilkan 1-7 dari 8 tagihan')
             ->assertDontSee('lunas=', false)
             ->assertDontSee('Langganan diperpanjang');
-        $this->get('/dashboard/langganan?page=2')->assertSee('Menampilkan 6-6 dari 6 tagihan');
+        $this->get('/dashboard/langganan?page=2')->assertSee('Menampilkan 8-8 dari 8 tagihan');
     }
 
     public function test_unduh_bukti_berupa_pdf_milik_sendiri_saja(): void

@@ -140,13 +140,13 @@ class SubscriptionController extends Controller
             ->where('status_pembayaran', PaymentStatus::Dibayar);
     }
 
-    // Riwayat tagihan, 5 baris per halaman.
+    // Riwayat tagihan, 7 baris per halaman.
     private function tagihan(Request $request)
     {
         // TBD: KT-94 riwayat hanya memuat pembayaran yang lunas.
         return $this->lunas()
             ->orderByDesc('waktu_bayar')->orderByDesc('id_pembayaran')
-            ->paginate(5)
+            ->paginate(7)
             // "lunas" tidak ikut, supaya dialog berhasil tidak muncul lagi saat pindah halaman.
             ->appends($request->except(['page', 'lunas']))
             ->through(fn (Payment $bayar): array => [

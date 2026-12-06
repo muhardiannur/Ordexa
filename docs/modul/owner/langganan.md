@@ -63,7 +63,7 @@ Aturan:
 - Pembayaran hanya QRIS, tanpa langkah pilih metode atau bank. Sukses dari webhook Midtrans, tanpa tombol simulasi. Modal sama dengan P-03.
 - Pemakaian paket: "12 dari 50 menu", "12 dari 15 meja". Peringatan saat kuota hampir penuh, menyarankan paket lebih tinggi. Perilaku saat kuota penuh (Tambah nonaktif atau diarahkan ke Ubah Paket) **[Usulan]**.
 - Ubah Paket: tombol bayar nonaktif sampai paket baru dipilih.
-- Riwayat tagihan dipaginasi 5 baris; kartu paket dan pemakaian tidak.
+- Riwayat tagihan dipaginasi 7 baris; kartu paket dan pemakaian tidak.
 - Super Admin tidak bisa mengganti atau memperpanjang paket tenant; ganti paket hanya oleh Owner di sini karena selalu disertai pembayaran.
 
 ---
