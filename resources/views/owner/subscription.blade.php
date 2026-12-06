@@ -3,7 +3,7 @@
     Data:
     - businessName
     - subscription: ['status', 'nama_paket', 'harga', 'tanggal_berakhir', 'sisa_hari', 'akhir_tenggang']
-    - usage: [['label', 'used', 'max' (null = tanpa batas), 'unit']], usageNote
+    - usage: [['label', 'used', 'max' (null = tanpa batas), 'unit']], usageNote, usageNoteTone (default, warning, danger)
     - invoices: paginator (paginate(7)->withQueryString()) berisi ['tanggal_bayar', 'periode_mulai',
       'periode_selesai', 'nama_paket', 'nominal', 'metode', 'status_label', 'status_color', 'unduh_url' (opsional)]
     - plans: pilihan Ubah Paket [['id_paket', 'nama_paket', 'harga', 'ringkasan', 'saat_ini' => bool,
@@ -73,7 +73,7 @@
             change-modal="ubah-paket"
         />
 
-        <x-owner.plan-usage-card :items="$usage" :note="$usageNote ?? null" />
+        <x-owner.plan-usage-card :items="$usage" :note="$usageNote ?? null" :tone="$usageNoteTone ?? 'default'" />
     </div>
 
     {{-- Riwayat tagihan beserta unduh bukti. --}}

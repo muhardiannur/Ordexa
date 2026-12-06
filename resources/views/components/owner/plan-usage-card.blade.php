@@ -1,11 +1,12 @@
 {{--
     DS/12 Kartu Pemakaian Paket (T-01 dan T-13). max null = tanpa batas.
     items: [['label' => 'Menu aktif', 'used' => 12, 'max' => 50, 'unit' => 'menu']].
-    note: peringatan kuota dari backend.
+    note: peringatan kuota dari backend. tone: default (abu-abu), warning (kuota hampir penuh), danger (kuota penuh).
 --}}
 @props([
     'items',
     'note' => null,
+    'tone' => 'default',
 ])
 
 <section {{ $attributes->class('flex flex-col gap-3 rounded-lg border border-border-default bg-bg-surface p-card-padding') }}>
@@ -29,8 +30,13 @@
 
     {{-- Peringatan kuota. --}}
     @if ($note)
-        <p class="flex items-start gap-2 border-t border-border-default pt-3 text-caption text-text-secondary">
-            <x-icon name="info" :size="16" class="text-icon-secondary" />
+        @php
+            // Warna teks dan ikon catatan mengikuti nada.
+            $warnaTeks = ['warning' => 'text-warning-strong', 'danger' => 'text-error-strong'][$tone] ?? 'text-text-secondary';
+            $warnaIkon = ['warning' => 'text-icon-warning', 'danger' => 'text-icon-error'][$tone] ?? 'text-icon-secondary';
+        @endphp
+        <p class="flex items-start gap-2 border-t border-border-default pt-3 text-caption {{ $warnaTeks }}">
+            <x-icon name="info" :size="16" :class="$warnaIkon" />
             <span>{{ $note }}</span>
         </p>
     @endif
