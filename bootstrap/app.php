@@ -37,4 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions): void {
         // Kredensial Pawoon tidak boleh ikut disimpan ke sesi sebagai isian lama saat validasi gagal.
         $exceptions->dontFlash(['application_id', 'secret_key']);
+
+        // Isian kata sandi T-16 juga tidak boleh tersimpan di sesi.
+        $exceptions->dontFlash(['sandi_saat_ini', 'sandi_lama', 'sandi_baru', 'sandi_baru_confirmation']);
     })->create();

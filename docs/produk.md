@@ -64,7 +64,7 @@ Alur detail "di balik layar" (pesanan, pembayaran, POS, email) ada di [modul/sis
 | Peran | Siapa | Bisa | Tidak bisa |
 | --- | --- | --- | --- |
 | **Super Admin** | Pengelola platform | Login (form yang sama dengan Owner, AKN-2) dan alur lupa sandi yang identik (AKN-5). Melihat ringkasan penggunaan; melihat daftar dan detail tenant; menangguhkan, menonaktifkan, dan mengaktifkan kembali tenant; membuat dan mengubah paket langganan | Melihat status integrasi POS tenant. Melihat Application ID atau Secret Key POS. Mengubah menu, pesanan, atau pengaturan POS tenant. Mengganti atau memperpanjang paket milik tenant. Punya panel notifikasi |
-| **Owner / Admin Tenant** | Pemilik atau pengelola usaha | Mengelola profil usaha, menu, meja dan QR, koneksi dan pemetaan POS; memantau pesanan; melihat laporan; mengelola langganan (bayar QRIS, perpanjang sebelum atau selama masa tenggang); mengirim ulang pesanan yang gagal terkirim ke POS | Mengubah status pesanan. Membatalkan pesanan. Menandai pesanan dibayar. Mengonfirmasi pembayaran tunai. Mengakses data tenant lain |
+| **Owner / Admin Tenant** | Pemilik atau pengelola usaha | Mengubah nama, email masuk, dan kata sandi akunnya sendiri (T-16); mengelola profil usaha, menu, meja dan QR, koneksi dan pemetaan POS; memantau pesanan; melihat laporan; mengelola langganan (bayar QRIS, perpanjang sebelum atau selama masa tenggang); mengirim ulang pesanan yang gagal terkirim ke POS | Mengubah status pesanan. Membatalkan pesanan. Menandai pesanan dibayar. Mengonfirmasi pembayaran tunai. Mengakses data tenant lain |
 | **Customer** | Pelanggan di meja | Memindai QR, memesan, mengisi email untuk struk, membayar (QRIS atau tunai di kasir), memantau status, melihat struk dan riwayat transaksi, tanpa akun | Membuat akun atau login. Membayar dengan metode selain QRIS dan tunai di kasir. Membatalkan pesanan yang sudah dibayar |
 | **Kasir** (di luar platform) | Staf yang memakai POS Pawoon | Menerima pembayaran tunai, menghapus pesanan yang belum dibayar, mencetak struk untuk dapur (semua di POS Pawoon) | Tidak punya akun atau layar di Ordexa |
 
@@ -192,6 +192,9 @@ Ditunda ke fase lanjutan (lihat bagian 10): aplikasi native, loyalitas dan promo
 | Tautan akses riwayat (sementara) | Kirim di C-12 | Customer | C-11 lewat signed URL | RIW-4 | [pemesanan](modul/customer/pemesanan.md) |
 | Kirim ulang struk | Tombol di C-09 | Customer | C-09 | RIW-5 | [pemesanan](modul/customer/pemesanan.md) |
 | Pengingat langganan / masuk masa tenggang | Beberapa hari sebelum jatuh tempo, dan saat masuk tenggang | Owner | T-13 | AKN-6, PSN-4 | [langganan](modul/owner/langganan.md) |
+| Konfirmasi email baru | Kirim Tautan atau Kirim Ulang di T-16 | Owner, ke **email baru** | T-16 lewat signed URL 60 menit (wajib masuk sebagai pemilik akun) | AKN-7 | [onboarding-profil](modul/owner/onboarding-profil.md) |
+| Email masuk diganti | Tautan konfirmasi email baru dibuka | Owner, ke **email lama** | Tanpa tombol | AKN-7 | [onboarding-profil](modul/owner/onboarding-profil.md) |
+| Kata sandi diganti | Simpan kata sandi baru di T-16 | Owner | P-05 (bila bukan pemiliknya yang mengganti) | AKN-7 | [onboarding-profil](modul/owner/onboarding-profil.md) |
 
 ---
 
@@ -201,11 +204,11 @@ Ditunda ke fase lanjutan (lihat bagian 10): aplikasi native, loyalitas dan promo
 | --- | --- | --- | --- |
 | Bersama: Login & Akun (Owner dan Super Admin) | P-04, P-05, P-07 | 3 | Desktop |
 | Super Admin | S-01 s.d. S-04 | 4 | Desktop |
-| Owner / Admin Tenant | P-01, P-02, P-03, P-06, T-01 s.d. T-15 (tanpa T-11) | 18 | Desktop / Tablet |
+| Owner / Admin Tenant | P-01, P-02, P-03, P-06, T-01 s.d. T-16 (tanpa T-11) | 19 | Desktop / Tablet |
 | Customer (tanpa akun) | C-01 s.d. C-13 | 13 | Mobile (C-13 = C-01 dibuka di desktop) |
-| **Total layar unik** | | **39** | |
+| **Total layar unik** | | **40** | |
 
-Dengan halaman bersama: Super Admin 7, Owner 22, Customer 13. Daftar lengkap halaman, rute, controller, dan view ada di [struktur-kode.md](struktur-kode.md) bagian 2.
+Dengan halaman bersama: Super Admin 7, Owner 23, Customer 13. Daftar lengkap halaman, rute, controller, dan view ada di [struktur-kode.md](struktur-kode.md) bagian 2.
 
 ---
 
@@ -227,6 +230,7 @@ Teks lengkap tiap ID ada di file modul. Label **sistem** berarti dikerjakan di b
 | | AKN-4 | Wajib | P-03, T-13 | [landing-registrasi](modul/publik/landing-registrasi.md), [langganan](modul/owner/langganan.md) |
 | | AKN-5 | Penting | P-05, P-07 | [login-sandi](modul/publik/login-sandi.md) |
 | | AKN-6 | Penting | T-13, T-01, T-15 | [langganan](modul/owner/langganan.md) |
+| | AKN-7 | Penting | T-16 | [onboarding-profil](modul/owner/onboarding-profil.md) 5. Owner dapat mengubah nama, email masuk (berlaku setelah dikonfirmasi lewat tautan di email baru), dan kata sandi akunnya (tambahan 7 Des 2026) |
 | MNU Menu | MNU-1 s.d. MNU-7 | Wajib (MNU-4, 5, 7 Penting) | T-05, T-06, T-14, C-01, C-02, P-06 | [menu](modul/owner/menu.md) |
 | MJA Meja | MJA-1 s.d. MJA-3 | Wajib | T-07, T-08 | [meja-qr](modul/owner/meja-qr.md) |
 | ORD Pemesanan | ORD-1 s.d. ORD-9 | Wajib (ORD-9 Penting) | C-01 s.d. C-04, C-07, C-10, C-13 | [pemesanan](modul/customer/pemesanan.md) |
@@ -249,6 +253,7 @@ Sengaja tidak punya halaman di MVP.
 - **Notifikasi WhatsApp:** status pesanan lewat WhatsApp (melengkapi ORD-8).
 - **Take-away dan delivery:** perluasan alur pemesanan dan data alamat.
 - **Stok bahan baku:** stok berkurang otomatis, menu otomatis habis (memperluas MNU-3).
+- **Ketersediaan menu otomatis dari stok Pawoon (KT-117):** Ordexa membaca stok dari Pawoon secara berkala. Menu yang stoknya habis tidak tampil ke Customer dan saklar "Tersedia untuk dipesan" terkunci sampai stok ditambah di Pawoon. Ordexa tidak menghitung stok sendiri. Dikerjakan setelah Sprint 4 bila waktu longgar (memperluas MNU-3).
 - **POS lain selain Pawoon:** memperluas POS-1, POS-2 (tambah folder `app/Services/<Penyedia>/`).
 - **Sinkronisasi ketersediaan, nama, dan harga menu dari POS:** memperluas MNU-3, MNU-7, POS-5.
 - **Multi-cabang:** satu Owner banyak cabang, laporan terkonsolidasi.

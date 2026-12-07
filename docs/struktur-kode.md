@@ -2,7 +2,7 @@
 
 Letak controller, service, job, middleware, route, dan view untuk implementasi Ordexa di Laravel 12. Struktur mengikuti konvensi Laravel standar, ditambah **pengelompokan per aktor** (Auth, SuperAdmin, Owner, Customer) supaya kode tiga POV tidak tercampur.
 
-Status saat ini (27 Nov 2026): skeleton Laravel 12 ditambah hasil checklist frontend 1.1 s.d. 1.7 (`resources/css/`, `resources/svg/icons/`, 80 file di `resources/views/components/` termasuk `icon.blade.php`, `resources/views/{layouts,errors,auth,owner}/`, `app/Support/{Format,Banners}.php`, `app/Enums/SubscriptionStatus.php`, `resources/views/{emails,vendor/mail}/`, `lang/id/{auth,passwords}.php`, `public/images/logo-*.png`). View P-01 s.d. P-05, P-07, dan T-13 sudah tersambung. Dari backend 1.1 sudah ada: migrasi, model, enum, isolasi tenant, seeder, `config/{midtrans,pawoon,ordexa}.php`, `lang/id/`, penyaring log, `app/Services/Pawoon/{PawoonClient,PawoonException}.php` (dasar; OAuth2, pagination, klasifikasi galat, dan respons tiruan menyusul di 2.2). Dari backend 1.2 s.d. 1.5: middleware `IdentifyTenant`, `EnsureRole`, `EnsureTenantIsActive`; `Auth\{Login,PasswordReset}Controller` beserta FormRequest; `Owner\RegistrationController@landing`; `Mail\PasswordResetMail`; `Support\LoginAccess`; `View\Composers\DashboardComposer`; `routes/{auth,owner,super_admin,customer}.php`; `resources/views/placeholder.blade.php` (sementara untuk `/dashboard` dan `/admin`). Dari backend 1.6 dan 1.7: `Owner\{Registration,Subscription}Controller`, `WebhookController`, `PaymentStatusController`, `Requests\Owner\RegisterRequest`, `Mail\ActivationMail`, `app/Services/{Billing,Midtrans,QrCode/QrisQrRenderer,Report/InvoicePdf}`, command `ordexa:midtrans`, `tests/Fixtures/midtrans/`. Dari backend 2.1 dan 2.2 (5 Des 2026): `Owner\{BusinessProfile,PosConnection}Controller`, `Requests\Owner\{UpdateBusinessProfile,StorePosCredentials,StorePosSettings}Request`, `app/Services/Pawoon/{PawoonAuth,PawoonOutlet,PawoonSalesType,PawoonPaymentMethod,PawoonProduct}Service.php` dan `PawoonFake.php`, `Support\JamOperasional`, command `ordexa:perpanjang-token-pos` (`RefreshPosTokens`), `tests/Fixtures/pawoon/`, serta view `owner/profile` dan `owner/pos/connection`. Dari backend 2.3 s.d. 2.7 (5 Des 2026): `Owner\{Menu,MenuImport,PosMapping,Table,Onboarding}Controller`, middleware `EnsurePosConnected`, `Requests\Owner\{SaveMenu,ImportMenu,SaveMapping,StoreTables,UpdateTable,PrintTables}Request`, `app/Services/Menu/`, `Services/QrCode/TableQrGenerator`, `Support\{KuotaPaket,SetupAwal}`, serta view Sprint 2. Perbaikan animasi (5 Des 2026): `Support\GerakHalaman`. Dari frontend 2.1 s.d. 2.7 (5 Des 2026): view `owner/{onboarding,profile}`, `owner/pos/{connection,mapping}`, `owner/menu/{index,form,import-modal}`, `owner/tables/{index,print-qr}` sudah diiris dari Figma beserta 11 komponen `owner/` baru (setup-progress-card, setup-step-card, pos-connection-header, credentials-card, order-recording-card, mapping-row, table-qr-card, table-add-preview, import-product-row, menu-header-actions, menu-empty-state; plan-usage-card dan active-plan-card sudah ada sejak T-13). File lain di bawah **belum dibuat**.
+Status saat ini (27 Nov 2026): skeleton Laravel 12 ditambah hasil checklist frontend 1.1 s.d. 1.7 (`resources/css/`, `resources/svg/icons/`, 80 file di `resources/views/components/` termasuk `icon.blade.php`, `resources/views/{layouts,errors,auth,owner}/`, `app/Support/{Format,Banners}.php`, `app/Enums/SubscriptionStatus.php`, `resources/views/{emails,vendor/mail}/`, `lang/id/{auth,passwords}.php`, `public/images/logo-*.png`). View P-01 s.d. P-05, P-07, dan T-13 sudah tersambung. Dari backend 1.1 sudah ada: migrasi, model, enum, isolasi tenant, seeder, `config/{midtrans,pawoon,ordexa}.php`, `lang/id/`, penyaring log, `app/Services/Pawoon/{PawoonClient,PawoonException}.php` (dasar; OAuth2, pagination, klasifikasi galat, dan respons tiruan menyusul di 2.2). Dari backend 1.2 s.d. 1.5: middleware `IdentifyTenant`, `EnsureRole`, `EnsureTenantIsActive`; `Auth\{Login,PasswordReset}Controller` beserta FormRequest; `Owner\RegistrationController@landing`; `Mail\PasswordResetMail`; `Support\LoginAccess`; `View\Composers\DashboardComposer`; `routes/{auth,owner,super_admin,customer}.php`; `resources/views/placeholder.blade.php` (sementara untuk `/dashboard` dan `/admin`). Dari backend 1.6 dan 1.7: `Owner\{Registration,Subscription}Controller`, `WebhookController`, `PaymentStatusController`, `Requests\Owner\RegisterRequest`, `Mail\ActivationMail`, `app/Services/{Billing,Midtrans,QrCode/QrisQrRenderer,Report/InvoicePdf}`, command `ordexa:midtrans`, `tests/Fixtures/midtrans/`. Dari backend 2.1 dan 2.2 (5 Des 2026): `Owner\{BusinessProfile,PosConnection}Controller`, `Requests\Owner\{UpdateBusinessProfile,StorePosCredentials,StorePosSettings}Request`, `app/Services/Pawoon/{PawoonAuth,PawoonOutlet,PawoonSalesType,PawoonPaymentMethod,PawoonProduct}Service.php` dan `PawoonFake.php`, `Support\JamOperasional`, command `ordexa:perpanjang-token-pos` (`RefreshPosTokens`), `tests/Fixtures/pawoon/`, serta view `owner/profile` dan `owner/pos/connection`. Dari backend 2.3 s.d. 2.7 (5 Des 2026): `Owner\{Menu,MenuImport,PosMapping,Table,Onboarding}Controller`, middleware `EnsurePosConnected`, `Requests\Owner\{SaveMenu,ImportMenu,SaveMapping,StoreTables,UpdateTable,PrintTables}Request`, `app/Services/Menu/`, `Services/QrCode/TableQrGenerator`, `Support\{KuotaPaket,SetupAwal}`, serta view Sprint 2. Perbaikan animasi (5 Des 2026): `Support\GerakHalaman`. T-16 Akun Saya (7 Des 2026): `Owner\AccountController`, `Requests\Owner\{UpdateAccount,UpdatePassword}Request`, `Requests\Concerns\ChecksCurrentPassword` (cek kata sandi saat ini dengan batas percobaan), `Mail\{AccountEmailChanged,PasswordChanged}Mail`, view `owner/account` dan `emails/{account-email-changed,password-changed}`. Dari frontend 2.1 s.d. 2.7 (5 Des 2026): view `owner/{onboarding,profile}`, `owner/pos/{connection,mapping}`, `owner/menu/{index,form,import-modal}`, `owner/tables/{index,print-qr}` sudah diiris dari Figma beserta 11 komponen `owner/` baru (setup-progress-card, setup-step-card, pos-connection-header, credentials-card, order-recording-card, mapping-row, table-qr-card, table-add-preview, import-product-row, menu-header-actions, menu-empty-state; plan-usage-card dan active-plan-card sudah ada sejak T-13). File lain di bawah **belum dibuat**.
 
 ---
 
@@ -68,6 +68,7 @@ Rute adalah **usulan**. Format identitas tenant di URL (path atau subdomain) mas
 | T-13 | Langganan & Tagihan | Halaman + modal QRIS | `/dashboard/langganan` | `Owner\SubscriptionController` | `owner/subscription` | [langganan](modul/owner/langganan.md) |
 | T-14 | Pengaturan POS: Pemetaan Menu | Tab 2/2 | `/dashboard/pos/pemetaan` | `Owner\PosMappingController` | `owner/pos/mapping` | [pengaturan-pos](modul/owner/pengaturan-pos.md) |
 | T-15 | Panel Notifikasi | Overlay dari lonceng | tanpa rute sendiri | `Owner\NotificationController` | `components/overlay/notification-panel` | [pesanan](modul/owner/pesanan.md) |
+| T-16 | Akun Saya | Halaman penuh + dialog | `/dashboard/akun` (GET, PUT), `/dashboard/akun/sandi` (PUT), `/dashboard/akun/email` (DELETE batal), `/dashboard/akun/email/kirim-ulang` (POST), `/dashboard/akun/email/{pengguna}/{hash}` (GET, signed URL konfirmasi) | `Owner\AccountController` | `owner/account` | [onboarding-profil](modul/owner/onboarding-profil.md) |
 | S-01 | Dashboard Platform | Halaman penuh | `/admin` | `SuperAdmin\DashboardController` | `super-admin/dashboard` | [tenant](modul/super-admin/tenant.md) |
 | S-02 | Daftar Tenant | Halaman + dialog | `/admin/tenant` | `SuperAdmin\TenantController@index` | `super-admin/tenants/index` | [tenant](modul/super-admin/tenant.md) |
 | S-03 | Detail Tenant | Halaman penuh | `/admin/tenant/{id}` | `SuperAdmin\TenantController@show` | `super-admin/tenants/show` | [tenant](modul/super-admin/tenant.md) |
@@ -123,7 +124,7 @@ Sidebar: Ringkasan (T-01 atau P-06) · Pesanan (T-02 → panel T-03; Riwayat T-1
          · Laporan (T-09) · Pengaturan POS Kasir (tab T-04 | T-14)
          · Profil Usaha (T-12) · Langganan (T-13, modal QRIS)
 Top bar: lonceng → T-15 (ke T-02, T-13, T-14); info akun (nama & avatar, tanpa dropdown)
-Sidebar bawah: tombol Keluar
+Sidebar bawah: Akun Saya (T-16) · garis · tombol Keluar
 ```
 
 ### 3.4 Customer
@@ -167,7 +168,8 @@ app/Http/Controllers/
 │   ├── PosMappingController.php         # T-14
 │   ├── BusinessProfileController.php    # T-12
 │   ├── SubscriptionController.php       # T-13
-│   └── NotificationController.php       # T-15
+│   ├── NotificationController.php       # T-15
+│   └── AccountController.php            # T-16 (nama, email masuk, kata sandi Owner)
 └── Customer/                            # tanpa akun
     ├── MenuController.php               # C-01, C-02, C-10 (hanya menu terpetakan, MNU-6)
     ├── CartController.php               # C-03
@@ -304,7 +306,7 @@ app/Console/Commands/
 - **Command terjadwal** untuk evaluasi berkala yang bukan retry.
 - Interval `PollPosTransactions` dari `config('pawoon.poll_interval')`, **[Usulan]** adaptif 10 detik (ada pesanan tunai menunggu bayar) / 60 detik (tidak ada), KT-44.
 - Job dan Command yang terikat tenant memasang konteks tenant sendiri karena tidak ada sesi; aturannya di [data-dan-status.md](data-dan-status.md) 1.1.
-- Mailable (`app/Mail/`) untuk email aktivasi, reset kata sandi, struk digital (juga kirim ulang), tautan akses riwayat, dan pengingat langganan; templatenya di `resources/views/emails/` memakai Markdown Mail dengan tema tunggal (10.2 aturan 12).
+- Mailable (`app/Mail/`) untuk email aktivasi, reset kata sandi, konfirmasi email baru serta pemberitahuan ganti email dan ganti kata sandi (T-16), struk digital (juga kirim ulang), tautan akses riwayat, dan pengingat langganan; templatenya di `resources/views/emails/` memakai Markdown Mail dengan tema tunggal (10.2 aturan 12).
 
 ---
 
@@ -316,7 +318,7 @@ routes/
 ├── auth.php         # P-04, P-05, P-07
 ├── console.php      # Schedule::command(CheckSubscriptionStatus::class)->dailyAt('01:00');
 ├── super_admin.php  # S-01..S-04, prefix /admin, middleware ['auth','role:super-admin']
-├── owner.php        # P-06, T-01..T-15, prefix /dashboard, middleware ['auth','role:owner']
+├── owner.php        # P-06, T-01..T-16, prefix /dashboard, middleware ['auth','role:owner']
 └── customer.php     # C-01..C-13, prefix /{tenant}, middleware ['tenant']; GET /{tenant} tanpa meja → C-10 QR tidak dikenali (KT-100)
 ```
 
@@ -374,7 +376,7 @@ resources/views/
 │   ├── dashboard.blade.php    # shell Owner dan Super Admin (sidebar + top bar sesuai peran), termasuk P-06
 │   └── customer.blade.php     # shell mobile Customer (frame 480px)
 ├── components/                # 116 komponen dalam subfolder per section Figma, rincian di 10.1
-├── emails/                    # template email (Markdown Mail + tema tunggal, 10.2 aturan 12): activation, password-reset, receipt, history-access, subscription-reminder
+├── emails/                    # template email (Markdown Mail + tema tunggal, 10.2 aturan 12): activation, password-reset, new-email-verification, account-email-changed, password-changed (T-16), receipt, history-access, subscription-reminder
 ├── errors/                    # 404, 403, 419, 429, 500 + page.blade.php (kerangka): layout auth centered + empty-state
 ├── auth/
 │   ├── login.blade.php            # P-04
@@ -395,7 +397,8 @@ resources/views/
 │   ├── reports/index.blade.php    # T-09
 │   ├── pos/{connection,mapping}.blade.php       # T-04, T-14
 │   ├── profile.blade.php          # T-12
-│   └── subscription.blade.php     # T-13
+│   ├── subscription.blade.php     # T-13
+│   └── account.blade.php          # T-16
 └── customer/
     ├── menu.blade.php             # C-01 (+ C-02 bottom sheet)
     ├── cart.blade.php             # C-03
@@ -512,7 +515,7 @@ Angka = jumlah file di folder itu. Isi tiap folder ada di tabel "Daftar komponen
 | `navigation/dropdown/index.blade.php` | `<x-navigation.dropdown>` | Dropdown Menu | Menu titik tiga, ekspor |
 | `navigation/dropdown/item.blade.php` | `<x-navigation.dropdown.item>` | Dropdown Item | `variant` danger |
 | `navigation/notification-button.blade.php` | `<x-navigation.notification-button>` | Tombol Notifikasi | Dot bila ada baru |
-| `navigation/sidebar.blade.php` | `<x-navigation.sidebar>` | Sidebar | `role` owner / super-admin |
+| `navigation/sidebar.blade.php` | `<x-navigation.sidebar>` | Sidebar | `role` owner / super-admin; bagian bawah Owner: Akun Saya (T-16), garis, lalu Keluar |
 | `navigation/top-bar.blade.php` | `<x-navigation.top-bar>` | Top Bar | `role` owner / super-admin |
 | `navigation/public-navbar.blade.php` | `<x-navigation.public-navbar>` | Navbar Publik | |
 | **`data/` (DS/09)** | | | |
@@ -725,6 +728,9 @@ Unduh bukti (T-13): `invoices[].unduh_url` membalas berkas dengan `Content-Dispo
 |---|---|---|---|
 | Aktivasi akun (AKN-1) | `emails.activation` | `ownerName`, `businessName`, `email`, `url` (dasbor) | "Akun Ordexa kamu sudah aktif" |
 | Reset kata sandi (AKN-5) | `emails.password-reset` | `url` (P-07 + token), `expiresInMinutes` | "Atur ulang kata sandi Ordexa" |
+| Konfirmasi email baru (AKN-7), ke email baru | `emails.new-email-verification` | `ownerName`, `newEmail`, `url` (signed URL T-16), `expiresInMinutes` | "Konfirmasi email masuk Ordexa" |
+| Email masuk diganti (AKN-7), ke email lama | `emails.account-email-changed` | `ownerName`, `oldEmail`, `newEmail`, `changedAt` | "Email masuk Ordexa kamu diganti" |
+| Kata sandi diganti (AKN-7) | `emails.password-changed` | `ownerName`, `changedAt`, `resetUrl` (P-05) | "Kata sandi Ordexa kamu diganti" |
 
 - Dipakai lewat `->markdown('emails.…', [...])`; versi teks dibuat otomatis.
 - Komponen yang diubah: `vendor/mail/html/{layout,header,message}` dan `vendor/mail/text/message`; sisanya bawaan Laravel dengan tema `ordexa`.

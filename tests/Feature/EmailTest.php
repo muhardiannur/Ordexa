@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Mail\AccountEmailChangedMail;
 use App\Mail\ActivationMail;
+use App\Mail\NewEmailVerificationMail;
+use App\Mail\PasswordChangedMail;
 use App\Mail\PasswordResetMail;
 use Illuminate\Mail\Markdown;
 use Illuminate\Support\Facades\Mail;
@@ -68,6 +71,9 @@ class EmailTest extends TestCase
         $surat = [
             new ActivationMail(...$this->aktivasi()),
             new PasswordResetMail(self::RESET_URL, 60),
+            new AccountEmailChangedMail('Dimas', 'lama@contoh.test', 'baru@contoh.test', '7 Des 2026, 10.42'),
+            new PasswordChangedMail('Dimas', '7 Des 2026, 10.42', 'https://ordexa.test/lupa-sandi'),
+            new NewEmailVerificationMail('Dimas', 'baru@contoh.test', 'https://ordexa.test/dashboard/akun/email/1/abc', 60),
         ];
 
         foreach ($surat as $mail) {
@@ -82,6 +88,41 @@ class EmailTest extends TestCase
             $this->assertStringNotContainsString('images/logo-lockup.png', $email->getHtmlBody());
             $this->assertStringContainsString('Content-ID: <'.$logo->getContentId().'>', $email->toString());
         }
+    }
+
+    // T-16: pemberitahuan ganti email dan ganti kata sandi.
+    public function test_email_pemberitahuan_akun_menyebut_perubahan_dan_jalan_pemulihan(): void
+    {
+        $html = $this->html('emails.account-email-changed', ['ownerName' => 'Dimas', 'oldEmail' => 'lama@contoh.test', 'newEmail' => 'baru@contoh.test', 'changedAt' => '7 Des 2026, 10.42']);
+
+        $this->assertStringContainsString('Email masuk diganti', $html);
+        $this->assertStringContainsString('lama@contoh.test', $html);
+        $this->assertStringContainsString('baru@contoh.test', $html);
+        $this->assertStringContainsString('7 Des 2026, 10.42', $html);
+        $this->assertStringNotContainsString('&lt;table', $html, 'komponen terbaca sebagai blok kode');
+
+        $data = ['ownerName' => 'Dimas', 'changedAt' => '7 Des 2026, 10.42', 'resetUrl' => 'https://ordexa.test/lupa-sandi'];
+        $html = $this->html('emails.password-changed', $data);
+
+        $this->assertStringContainsString('Kata sandi diganti', $html);
+        $this->assertSame(1, substr_count($html, 'href="https://ordexa.test/lupa-sandi"'), 'hanya tombol');
+        $this->assertStringNotContainsString('&lt;table', $html, 'komponen terbaca sebagai blok kode');
+        $this->assertStringContainsString('Atur Ulang Kata Sandi: https://ordexa.test/lupa-sandi', (string) app(Markdown::class)->renderText('emails.password-changed', $data));
+    }
+
+    // T-16: konfirmasi email baru; tautan bertanda tangan harus utuh di tombol dan versi teks.
+    public function test_email_konfirmasi_email_baru_berisi_tombol_dan_masa_berlaku(): void
+    {
+        $url = 'https://ordexa.test/dashboard/akun/email/1/'.sha1('baru@contoh.test').'?expires=1&signature=abc';
+        $data = ['ownerName' => 'Dimas', 'newEmail' => 'baru@contoh.test', 'url' => $url, 'expiresInMinutes' => 60];
+        $html = $this->html('emails.new-email-verification', $data);
+
+        $this->assertStringContainsString('Konfirmasi email baru', $html);
+        $this->assertStringContainsString('baru@contoh.test', $html);
+        $this->assertStringContainsString('Tautan ini berlaku 60 menit.', $html);
+        $this->assertSame(1, substr_count($html, 'href="'.e($url).'"'), 'hanya tombol');
+        $this->assertStringNotContainsString('&lt;table', $html, 'komponen terbaca sebagai blok kode');
+        $this->assertStringContainsString('Konfirmasi Email: '.$url, (string) app(Markdown::class)->renderText('emails.new-email-verification', $data));
     }
 
     public function test_tema_hanya_memakai_warna_token(): void
