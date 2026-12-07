@@ -127,7 +127,7 @@ Aturan:
 - Pesanan: webhook sukses → `status_pesanan` Pesanan Diterima → kirim struk → dispatch `SendOrderToPos`.
 - Langganan: webhook sukses → aktifkan tenant/langganan, perpanjang tanggal, email aktivasi (registrasi).
 - Rute webhook tanpa CSRF dan tanpa auth; nama rute **[TBD]**. Saat pengembangan butuh URL publik (misalnya ngrok) yang diisi di **Payment Notification URL** dasbor Midtrans sandbox.
-- **Sandbox:** `MIDTRANS_IS_PRODUCTION=false` dan key sandbox. QRIS sandbox dibayar lewat **Midtrans QRIS Simulator** (alat uji milik Midtrans, di luar produk; bukan tombol Simulasi). Test otomatis memakai respons tiruan `tests/Fixtures/midtrans/` (`MIDTRANS_FAKE=true`).
+- **Sandbox:** `MIDTRANS_IS_PRODUCTION=false` dan key sandbox. QRIS sandbox dibayar lewat **Midtrans QRIS Simulator** (alat uji milik Midtrans, di luar produk; bukan tombol Simulasi). Simulator meminta alamat gambar QR: selama sandbox, **klik gambar QR** di modal QRIS menyalin alamat itu (tanpa tombol dan tanpa pemberitahuan). Dengan `MIDTRANS_IS_PRODUCTION=true` alamat tidak dikirim ke browser dan klik tidak berbuat apa-apa. Klik ini tidak mengubah status; status tetap dari webhook, jadi di localhost tanpa URL publik jalankan `php artisan ordexa:midtrans --kirim` setelah membayar. Test otomatis memakai respons tiruan `tests/Fixtures/midtrans/` (`MIDTRANS_FAKE=true`).
 - Tidak ada tombol Simulasi; di prototipe transisi sukses ditampilkan sebagai after-delay.
 
 ---
