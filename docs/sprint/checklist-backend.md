@@ -168,9 +168,20 @@ Dikerjakan terakhir karena membaca status semua langkah di atas.
 - [x] **W** `/dashboard` menampilkan onboarding sampai setup selesai, lalu T-01; setup yang sudah tuntas tidak kembali ke P-06 walau kemudian ada menu manual belum terhubung (isi `tenants.setup_selesai_pada` sekali saat lima langkah pertama kali selesai, KT-101)
 - [x] **W** Data banner untuk halaman tujuan: langkah dari parameter URL kartu P-06, B-01 bila belum selesai, B-02 dengan langkah berikutnya yang belum selesai, varian "Langkah 3 dan 4 selesai" dan "Semua langkah setup selesai"
 
+### 2.8 Akun Saya · T-16 · [onboarding-profil](../modul/owner/onboarding-profil.md) 5
+
+Tambahan 7 Des 2026 (AKN-7). Satu migrasi: kolom `users.email_tertunda` untuk verifikasi email baru (KT-118).
+
+- [x] **P** Rute `/dashboard/akun` (GET, PUT) dan `/dashboard/akun/sandi` (PUT), `Owner\AccountController`, batas `throttle:akun`
+- [x] **P** Ubah nama dan email (huruf kecil, unik); ganti email wajib kata sandi saat ini, beda huruf besar saja bukan ganti email
+- [x] **P** Verifikasi email baru: migrasi `email_tertunda`; email baru disimpan tertunda dan `NewEmailVerificationMail` (signed URL 60 menit, APP_URL) dikirim ke email baru; rute konfirmasi hanya untuk pemilik akun yang sedang masuk; kirim ulang (sekali per menit) dan batalkan; saat dikonfirmasi email diganti, tautan reset email lama dihapus, `AccountEmailChangedMail` ke email lama
+- [x] **P** Ganti kata sandi (minimal 8, beda dari yang lama, ulangi sama); `remember_token` diganti, sesi lain di tabel `sessions` dihapus, sesi ini tetap masuk; tautan reset dihapus; `PasswordChangedMail`
+- [x] **P** Salah kata sandi saat ini dibatasi 5 kali per menit per akun (bersama untuk kedua form), pesan tampil di isian; isian kata sandi tidak ikut tersimpan di sesi (`dontFlash`)
+- [x] **P** Test `AccountTest` dan `EmailTest` (isi email pemberitahuan)
+
 ### Selesai Sprint 2
 
-- [ ] Uji alur: Owner baru → profil → hubungkan akun Pawoon khusus uji (production, KT-61) → impor menu → pemetaan → tambah meja → unduh QR
+- [x] Uji alur: Owner baru → profil → hubungkan akun Pawoon khusus uji (production, KT-61) → impor menu → pemetaan → tambah meja → unduh QR (diuji manual pemilik proyek, 6 Des 2026, hasil aman)
 - [x] Test isolasi tenant untuk semua model Sprint 2, dan kredensial serta token Pawoon tidak muncul di view, respons JSON, maupun log
 
 ---

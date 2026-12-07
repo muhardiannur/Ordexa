@@ -57,6 +57,12 @@ Kolom tambahan Sprint 2 (diputuskan 2 Des 2026, migrasi baru karena tabel sudah 
 | tenants | `setup_selesai_pada` (nullable) | Diisi sekali saat lima langkah onboarding pertama kali selesai; sejak terisi `/dashboard` selalu T-01 (KT-101) |
 | pos_products | `hilang_sejak` (nullable) | Diisi saat Pawoon tidak mengirim produk itu lagi, dikosongkan bila muncul lagi. Barisnya dan pemetaannya tidak dihapus; menu terkait dianggap belum terpetakan **[Usulan]** (KT-22) |
 
+Kolom tambahan T-16 Akun Saya (diputuskan 7 Des 2026):
+
+| Tabel | Kolom | Alasan |
+| --- | --- | --- |
+| users | `email_tertunda` (nullable) | Email masuk baru yang menunggu konfirmasi lewat tautan. `email` baru diganti setelah tautan dibuka oleh pemilik akun yang sedang masuk; dikosongkan saat dikonfirmasi atau dibatalkan (KT-118) |
+
 Bentuk JSON `tenants.jam_operasional` (selalu tujuh hari, dibaca lewat `App\Support\JamOperasional`): `{"senin": {"buka": true, "mulai": "08:00", "selesai": "22:00"}, ... "minggu": {...}}`. `buka: false` berarti libur. `selesai` lebih awal dari `mulai` berarti tutup keesokan harinya (KT-108).
 
 `subscription_plans.batas_fitur` (JSON): `maks_menu`, `maks_meja` (`null` = tanpa batas), `integrasi_pos` (selalu `true`, tidak bisa diubah di S-04, KT-10), `laporan_penjualan`, `ekspor`. `durasi` dalam bulan (KT-89).
