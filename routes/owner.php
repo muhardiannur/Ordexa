@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Owner\AccountController;
 use App\Http\Controllers\Owner\BusinessProfileController;
 use App\Http\Controllers\Owner\MenuCategoryController;
 use App\Http\Controllers\Owner\MenuController;
@@ -74,6 +75,20 @@ Route::prefix('dashboard')
         Route::prefix('profil')->group(function (): void {
             Route::get('/', [BusinessProfileController::class, 'edit'])->name('profile.edit');
             Route::put('/', [BusinessProfileController::class, 'update'])->name('profile.update');
+        });
+
+        // T-16 Akun Saya: nama, email masuk, dan kata sandi Owner.
+        Route::prefix('akun')->group(function (): void {
+            Route::get('/', [AccountController::class, 'edit'])->name('account.edit');
+            Route::put('/', [AccountController::class, 'update'])->middleware('throttle:akun')->name('account.update');
+            Route::put('/sandi', [AccountController::class, 'updatePassword'])->middleware('throttle:akun')->name('account.password');
+
+            // Konfirmasi email baru: tautan dari email hanya berlaku untuk pemilik akun yang sedang masuk.
+            Route::post('/email/kirim-ulang', [AccountController::class, 'resendEmailVerification'])->middleware('throttle:akun')->name('account.email.resend');
+            Route::delete('/email', [AccountController::class, 'cancelEmailChange'])->middleware('throttle:akun')->name('account.email.cancel');
+            Route::get('/email/{pengguna}/{hash}', [AccountController::class, 'verifyEmail'])
+                ->whereNumber('pengguna')->where('hash', '[a-f0-9]{40}')
+                ->middleware('throttle:akun')->name('account.email.verify');
         });
 
         // T-04 Koneksi POS. Rute yang memanggil Pawoon dari isian dibatasi per akun.

@@ -37,6 +37,9 @@ class AppServiceProvider extends ServiceProvider
         // Verifikasi kredensial dan pilihan outlet memanggil Pawoon: batasi per akun.
         RateLimiter::for('pos', fn (Request $request) => Limit::perMinute(10)->by($request->user()?->getKey() ?? $request->ip()));
 
+        // T-16 Akun Saya: batas kasar per akun; salah kata sandi punya batas sendiri yang tampil di form.
+        RateLimiter::for('akun', fn (Request $request) => Limit::perMinute(20)->by($request->user()?->getKey() ?? $request->ip()));
+
         // migrate:fresh, refresh, reset, rollback, dan db:wipe ditolak di production.
         DB::prohibitDestructiveCommands($this->app->isProduction());
 
