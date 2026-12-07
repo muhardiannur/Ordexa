@@ -1,5 +1,6 @@
 {{--
     DS/08 Sidebar. role: owner atau super-admin. Menu: docs/struktur-kode.md 3.
+    Bagian bawah Owner: Akun Saya (T-16), garis, lalu Keluar; Super Admin hanya garis dan Keluar.
     logout-action: URL tujuan form Keluar (POST).
 --}}
 @props([
@@ -61,9 +62,15 @@
         @endforeach
     </nav>
 
-    {{-- Tombol keluar. --}}
-    <form method="POST" action="{{ $logoutAction }}" class="flex flex-col gap-3 border-t border-border-default pt-3">
-        @csrf
-        <x-navigation.nav-item icon="log-out" type="submit">Keluar</x-navigation.nav-item>
-    </form>
+    {{-- Bagian bawah: Akun Saya (T-16, khusus Owner), garis, lalu tombol Keluar terpisah. --}}
+    <div class="flex flex-col gap-3">
+        @unless ($isSuperAdmin)
+            <x-navigation.nav-item icon="user" :href="url('/dashboard/akun')" :active="request()->is('dashboard/akun', 'dashboard/akun/*')">Akun Saya</x-navigation.nav-item>
+        @endunless
+
+        <form method="POST" action="{{ $logoutAction }}" class="border-t border-border-default pt-3">
+            @csrf
+            <x-navigation.nav-item icon="log-out" type="submit">Keluar</x-navigation.nav-item>
+        </form>
+    </div>
 </aside>

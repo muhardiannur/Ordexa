@@ -53,6 +53,7 @@ Kolom **Modul** menunjuk file yang berisi aturan lengkap fitur tersebut. Sebelum
 | Impor menu dari Pawoon | • Ambil daftar produk dan kategori dari Pawoon (wajib outlet tenant, hanya produk `sellable`, semua halaman; dipakai bersama dengan pemetaan menu)<br>• Buat menu dari produk terpilih: nama, kategori, harga; status tersedia; langsung terpetakan ke produk asal<br>• Kategori baru dibuat otomatis bila belum ada<br>• Tolak produk yang sudah jadi menu dan produk berharga Rp0<br>• Batasi jumlah sesuai sisa kuota menu, simpan sekaligus | • Tombol Impor dari Pawoon di header halaman menu<br>• Modal impor: memuat produk, daftar dengan pilihan, pencarian, filter kategori, produk yang sudah jadi menu nonaktif, info kuota dan jumlah terpilih<br>• Tombol impor nonaktif dan tautan Hubungkan POS bila POS belum terhubung<br>• Toast hasil impor | Penting | [menu](../modul/owner/menu.md) |
 | Pengaturan POS: pemetaan menu | • Impor produk dari Pawoon<br>• Cocokkan otomatis (kemiripan nama) dan manual<br>• Perbarui produk tanpa menghapus pemetaan lama<br>• Ringkasan jumlah terhubung, peringatan menu tanpa produk POS, penanda produk baru | • Tab pemetaan menu dengan tujuh state (belum ada produk, mengimpor, baru diimpor, hasil cocok otomatis, semua terhubung, ada yang belum terhubung, setelah diperbarui)<br>• Banner pemetaan tiga varian<br>• Pilihan yang belum disimpan bertahan antarhalaman | Wajib | [pengaturan-pos](../modul/owner/pengaturan-pos.md) |
 | Meja dan QR | • Tambah meja berdasarkan jumlah, nomor lanjut dari nomor tertinggi<br>• Batas kuota paket, simpan sekaligus<br>• Ubah nama (unik) dan hapus meja<br>• Kode QR unik per meja, file QR untuk diunduh dan dicetak | • Grid 12 kartu per halaman, pencarian, empty state<br>• Modal tambah jumlah dengan pratinjau nomor dan info kuota<br>• Ubah, hapus dengan konfirmasi, unduh satu QR<br>• Modal cetak QR (pilihan layout masih KT-58) | Wajib | [meja-qr](../modul/owner/meja-qr.md) |
+| Akun Saya (tambahan 7 Des 2026) | • Ubah nama dan email masuk; ganti email wajib kata sandi saat ini, email lama diberi tahu, tautan reset lama dihapus<br>• Ganti kata sandi; sesi di perangkat lain diakhiri, email pemberitahuan<br>• Batas salah kata sandi 5 kali per menit per akun | • Menu Akun Saya di sidebar bawah, di atas Keluar<br>• Kartu Data diri dan Kata sandi, isian kata sandi muncul saat email diganti, dialog konfirmasi email baru, galat inline, dua toast | Penting | [onboarding-profil](../modul/owner/onboarding-profil.md) 5 |
 
 | Catatan | Isi |
 | --- | --- |
@@ -110,3 +111,11 @@ Kolom **Modul** menunjuk file yang berisi aturan lengkap fitur tersebut. Sebelum
 | Urutan kerja backend | Dahulukan pengiriman ke POS dan polling, karena alur bayar di kasir baru tuntas setelah itu |
 | Bila waktu mepet | Dashboard platform, menu terlaris, ekspor laporan, suara notifikasi, dan masa tenggang digeser ke awal tahap uji akhir |
 | Perhatian | Notifikasi "Menu belum punya produk POS" (T-15) dipakai karena digambar di Figma panel notifikasi. Pesanan tunai Gagal terkirim tampil sebagai pengecualian di tab Gagal Terkirim (KT-105); jendela polling mulai dari pesanan tertua yang masih menunggu (KT-106). Jeda dan batas retry ke POS masih TBD (KT-42, usulan 1, 5, 15 menit, batas 1 jam). Interval polling (KT-44), cara tahu kasir mengonfirmasi atau menghapus pesanan (KT-43), dan nilai `order_accepted_type` (KT-49) diverifikasi dengan akun Pawoon khusus uji |
+
+---
+
+## Setelah Sprint 4 (opsional, bila waktu longgar)
+
+| Pekerjaan | Rujukan | Catatan |
+| --- | --- | --- |
+| Ketersediaan menu otomatis dari stok Pawoon | [KT-117](../keputusan-terbuka.md), [produk](../produk.md) fase lanjutan | Dahului satu panggilan uji ke akun Pawoon untuk memastikan data stok terisi. Tidak boleh menggeser uji akhir. Perkiraan sekitar 8 pekerjaan |

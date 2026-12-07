@@ -189,6 +189,18 @@ Email tidak bisa memakai class Tailwind. Semua email memakai Laravel Markdown Ma
 - [x] **W** T-08 modal cetak QR: pilih layout dan pratinjau (`// TBD:` KT-58), Unduh PDF atau Cetak (Cetak membuka PDF dari server di tab baru), toast "QR n meja diunduh sebagai PDF"; varian satu meja
 - [x] **W** Versi setup (meja pertama): modal tambah satu meja, T-08 versi satu meja, toast "Meja pertama ditambahkan" dan "QR 1 meja diunduh (PDF)", banner "Langkah 5 selesai · Semua langkah setup selesai" (`// TBD:` KT-71), tombol Buka Ringkasan
 
+### 2.8 Akun Saya · T-16 · [onboarding-profil](../modul/owner/onboarding-profil.md) 5 · Figma OW
+
+Tambahan 7 Des 2026. Frame di seksi "Akun Saya" page Owner.
+
+- [x] **P** Sidebar Owner: Akun Saya (ikon user) di atas garis, Keluar di bawah garis, disorot saat dibuka; Super Admin tetap hanya Keluar (komponen DS/08 Sidebar dan 76 wireframe sidebar sudah disamakan)
+- [x] **P** Kartu Data diri: nama lengkap, email, Simpan Perubahan mati sampai ada perubahan; isian "Kata sandi saat ini" muncul hanya saat email diganti
+- [x] **P** Dialog "Ganti email masuk?" menampilkan email baru sebelum tautan dikirim (tombol Kirim Tautan); Batal tidak mengirim
+- [x] **P** Kotak info "Email baru menunggu konfirmasi" dengan tombol kecil Kirim Ulang dan Batalkan; toast tautan dikirim, dikirim ulang, email diganti, dan dibatalkan; email `emails/new-email-verification`
+- [x] **P** Kartu Kata sandi: tiga isian, keterangan perangkat lain keluar, Ganti Kata Sandi mati sampai ketiganya terisi
+- [x] **P** Galat inline (sandi salah, ulangi tidak sama, email sudah dipakai, terlalu banyak percobaan) dan toast "Data akun berhasil disimpan", "Kata sandi berhasil diganti"
+- [x] **P** Email pemberitahuan ganti email dan ganti kata sandi (`emails/account-email-changed`, `emails/password-changed`)
+
 ### Selesai Sprint 2
 
 - [x] Banner onboarding muncul di halaman tujuan yang benar setelah tiap langkah selesai

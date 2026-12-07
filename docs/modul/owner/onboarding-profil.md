@@ -1,4 +1,4 @@
-# Modul Owner: Onboarding dan Profil Usaha (P-06, T-12)
+# Modul Owner: Onboarding, Profil Usaha, dan Akun Saya (P-06, T-12, T-16)
 
 Setelah registrasi, Owner menyelesaikan lima langkah setup sampai usaha siap menerima pesanan. Langkah pertama adalah melengkapi profil usaha (T-12).
 
@@ -121,14 +121,46 @@ Aturan:
 
 ---
 
-## 5. Komponen UI
+## 5. T-16 Akun Saya (tambahan 7 Des 2026)
 
-`setup-checklist`, `setup-banner`, `profile-page`, toast. Lihat [design.md](../../design.md) 8.8.
+Data masuk milik Owner: nama, email, dan kata sandi. Berbeda dari Profil Usaha (T-12) yang tampil ke pelanggan dan menjadi langkah setup, halaman ini tidak tampil ke pelanggan dan bukan langkah setup (tanpa header setup).
+
+| Kode | Halaman | Tipe | Device | Aktor | Rute |
+| --- | --- | --- | --- | --- | --- |
+| T-16 | Akun Saya | Halaman penuh + dialog | Desktop | Owner | `/dashboard/akun` |
+
+Kode: `Owner\AccountController`, `Requests\Owner\{UpdateAccount,UpdatePassword}Request`, `Mail\{NewEmailVerification,AccountEmailChanged,PasswordChanged}Mail`, view `owner/account`, kolom `users.email_tertunda`. Kebutuhan: AKN-7.
+
+| State | Frame Figma | Kapan tampil | Yang tampil | Aksi dan tujuan |
+| --- | --- | --- | --- | --- |
+| Normal | `T-16 · Akun Saya` | Dibuka dari Akun Saya di sidebar bawah | Judul "Akun Saya" tanpa deskripsi. Kartu **Data diri** (Nama lengkap, Email, Simpan Perubahan mati) dan kartu **Kata sandi** (Kata sandi saat ini, Kata sandi baru dengan helper "Minimal 8 karakter." yang hanya tampil saat isian difokus dan tidak memakan tempat saat tersembunyi; jarak antarisian 24px, Ulangi kata sandi baru, keterangan "Setelah diganti, perangkat lain yang memakai akun ini otomatis keluar.", Ganti Kata Sandi mati) | |
+| Ganti email | `T-16 · Akun Saya (ganti email)` | Email diubah | Isian "Kata sandi saat ini" muncul di kartu Data diri dengan helper "Wajib diisi untuk mengganti email." | Simpan Perubahan: dialog konfirmasi |
+| Konfirmasi email | `T-16 · Akun Saya (konfirmasi email)` | Simpan dengan email baru | Dialog "Ganti email masuk?", "Kami kirim tautan konfirmasi ke email di bawah ini. Email masuk baru berlaku setelah tautan itu dibuka.", email baru, Batal / Kirim Tautan | Kirim Tautan: email baru disimpan sebagai tertunda dan tautan dikirim ke email baru |
+| Menunggu konfirmasi email | `T-16 · Akun Saya (menunggu konfirmasi email)` | Ada email baru yang belum dikonfirmasi | Kotak info di atas isian Data diri: "Email baru menunggu konfirmasi", "Buka tautan yang kami kirim ke {email baru} (berlaku 60 menit). Sampai itu, masuk tetap memakai {email lama}.", tombol kecil Kirim Ulang dan Batalkan. Isian Email tetap berisi email lama | Kirim Ulang: tautan baru (paling sering sekali per menit). Batalkan: permintaan dihapus |
+| Kata sandi salah | `T-16 · Akun Saya (kata sandi salah)` | Kata sandi saat ini salah | Galat "Kata sandi saat ini salah." di isian | Isi ulang |
+| Toast | `Toast · Data akun disimpan`, `Toast · Kata sandi diganti`, `Toast · Tautan konfirmasi dikirim`, `Toast · Tautan dikirim ulang`, `Toast · Email masuk diganti`, `Toast · Penggantian email dibatalkan` | Setelah aksi | "Data akun berhasil disimpan", "Kata sandi berhasil diganti", "Tautan konfirmasi dikirim ke email baru", "Tautan konfirmasi dikirim ulang", "Email masuk berhasil diganti", "Penggantian email dibatalkan" | |
+
+Aturan:
+- **Ganti nama** tidak meminta kata sandi. Nama baru langsung tampil di top bar.
+- **Ganti email** wajib kata sandi saat ini dan konfirmasi di dialog. Email disimpan huruf kecil dan harus unik di semua akun; beda huruf besar saja tidak dianggap ganti email.
+- **Verifikasi email baru** (KT-118): email baru disimpan di `email_tertunda`, belum dipakai untuk masuk. Tautan bertanda tangan dikirim ke **email baru** (subjek "Konfirmasi email masuk Ordexa", berlaku 60 menit, alamat memakai APP_URL). Tautan hanya berlaku bila dibuka oleh **pemilik akun yang sedang masuk**; tamu diminta masuk dulu dengan email lama lalu dikembalikan ke tautan. Syarat ini mencegah orang yang menerima tautan karena salah ketik mengambil alih akun. Permintaan baru menggantikan yang lama (tautan lama tidak berlaku), Batalkan juga mematikan tautan.
+- **Saat tautan dibuka:** email masuk diganti, `email_tertunda` dikosongkan, tautan Lupa Sandi untuk email lama dihapus, email pemberitahuan dikirim ke **email lama** (email lama, email baru, dan waktunya), dan sesi tetap masuk. Bila email itu sudah dipakai akun lain sejak tautan dikirim, permintaan dihapus dan muncul galat. Tautan rusak, kedaluwarsa, milik akun lain, atau sudah dipakai memberi toast galat "Tautan konfirmasi tidak berlaku" (ditambah ajakan kirim ulang bila masih ada email yang menunggu).
+- **Ganti kata sandi**: minimal 8 karakter (sama dengan P-02 dan P-07), berbeda dari kata sandi saat ini, dan isian ulangi harus sama. Sesudah disimpan: sesi di perangkat lain diakhiri, token "ingat saya" diganti, tautan Lupa Sandi yang belum dipakai dihapus, sesi ini tetap masuk, dan email pemberitahuan dikirim berisi tombol ke P-05 bila bukan pemiliknya yang mengganti.
+- **Batas percobaan:** salah kata sandi saat ini 5 kali per menit per akun, dihitung bersama untuk kedua form; pesan "Terlalu banyak percobaan. Coba lagi dalam n detik." tampil di isian.
+- Isian kata sandi tidak pernah diisi ulang ke halaman dan tidak disimpan di sesi saat galat.
+- Teks galat (termasuk toast "Tunggu n detik sebelum mengirim ulang" dan tautan tidak berlaku) dan isi email tidak digambar di Figma (teks sendiri).
 
 ---
 
-## 6. TBD modul ini
+## 6. Komponen UI
+
+`setup-checklist`, `setup-banner`, `profile-page`, toast. Lihat [design.md](../../design.md) 8.8. T-16 memakai `data.card`, `form.input`, `action.button` (termasuk Tombol Kecil 28), `feedback.alert`, `overlay.confirm-dialog`, dan item Akun Saya di `navigation.sidebar`.
+
+---
+
+## 7. TBD modul ini
 
 - Kriteria selesai tiap langkah onboarding (semua masih **[Usulan]**).
 - Format slug/identitas tenant di URL.
 - Field "kontak" di profil usaha.
+- Halaman akun untuk Super Admin (KT-118).
