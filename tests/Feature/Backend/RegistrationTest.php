@@ -143,6 +143,22 @@ class RegistrationTest extends BillingTestCase
         $this->get('/daftar/paket')->assertDontSee('Bayar Langganan');
     }
 
+    public function test_klik_qr_menyalin_alamat_hanya_di_sandbox(): void
+    {
+        $alamat = 'https://api.sandbox.midtrans.com/v2/qris/00000000-0000-4000-8000-000000000001/qr-code';
+        $this->daftar();
+        $basic = ['id_paket' => $this->paket('Basic')->id_paket];
+
+        // Sandbox: QR bisa diklik dan alamatnya ada di halaman, tanpa tombol tambahan.
+        $this->post('/daftar/paket', $basic);
+        $this->get('/daftar/paket')->assertSee('Bayar Langganan')->assertSee('data-salin-qr', false)->assertSee($alamat, false);
+
+        // Midtrans asli: alamat tidak pernah dikirim ke browser walau masih tersimpan di cache.
+        config(['midtrans.is_production' => true]);
+        $this->post('/daftar/paket', $basic);
+        $this->get('/daftar/paket')->assertSee('Bayar Langganan')->assertDontSee('data-salin-qr', false)->assertDontSee('qr-code', false);
+    }
+
     public function test_qris_yang_masih_berlaku_dipakai_ulang_dan_yang_kedaluwarsa_mendapat_order_baru(): void
     {
         $this->daftar();
