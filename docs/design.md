@@ -222,7 +222,7 @@ Base grid **4px**. Nilai: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96 (2px hany
 
 - **Page header:** judul h2 kiri, subjudul body-sm `text-secondary`, aksi utama (button-primary 40px) atau pemilih periode di kanan. Urutan: banner setup (hanya saat onboarding) → header → banner lain → tabs → toolbar → konten.
 - **Toolbar:** search 320x40, select 160–200x40 (gap 12), ringkasan rata kanan ("12 menu · 1 habis").
-- **Sidebar:** logo Ordexa (Lockup ikon + nama, tinggi 32; sama di navbar publik, footer, dan panel auth); kartu info 216x56 (Owner: nama usaha + "Paket Basic · aktif"; Super Admin: "Super Admin / Pengelola platform"); nav item 40px (gap 4); garis + tombol **Keluar** di dasar.
+- **Sidebar:** logo Ordexa (Lockup ikon + nama, tinggi 32; sama di navbar publik, footer, dan panel auth); kartu info 216x56 (Owner: nama usaha + "Paket Basic · aktif"; Super Admin: "Super Admin / Pengelola platform"); nav item 40px (gap 4); di dasar: (Owner) nav item **Akun Saya**, garis, lalu tombol **Keluar** (jarak 12 di atas dan bawah garis).
 - **Topbar Owner:** tanpa pill status POS; kanan: tombol notifikasi 40px (dot bila ada baru), pemisah, avatar inisial 32px + nama + peran "Pemilik". **Topbar Super Admin:** teks "Panel Super Admin" kiri; avatar + "Admin Ordexa / Super Admin" kanan; tanpa lonceng. Top bar keduanya tanpa dropdown.
 
 **Customer:** satu kolom, tanpa breakpoint, padding 20. Urutan: app bar / customer-header → konten → bar bawah sticky. Frame `max-w-customer-max-width mx-auto min-h-dvh bg-bg-surface`, border-x hanya saat viewport lebih lebar; di luar frame `bg-bg-background`. Elemen fixed (bar bawah, toast, sheet) dibatasi selebar frame (`fixed left-1/2 -translate-x-1/2 w-full max-w-customer-max-width`).
@@ -579,7 +579,7 @@ nav:
   owner: "Ringkasan, Pesanan, Menu, Meja & QR, Laporan, Pengaturan POS Kasir, Profil Usaha, Langganan"
   super-admin: "Ringkasan, Tenant, Paket Langganan"
   customer: "tanpa sidebar; Riwayat lewat ikon jam di customer-header"
-  footer: "Keluar (ikon + label) di dasar sidebar"
+  footer: "Akun Saya (khusus Owner, ikon user), garis, lalu Keluar (ikon + label) di dasar sidebar; jarak 12 di atas dan bawah garis"
   public-navbar: "72: logo | Cara Kerja, Fitur, Integrasi POS, Harga, FAQ | 'Masuk' (ghost) + 'Daftar Sekarang' (primary)"
 ```
 
@@ -948,3 +948,5 @@ Urutan penerapan ke layar: shell dulu (Sidebar, Top Bar, Customer Header/App Bar
 | 1.17.70 | 6 Des 2026 | T-06 menunggu seluruh data produk Pawoon: spinner, isian termasuk Ketersediaan diredupkan dan terkunci, Simpan nonaktif, lalu semua tampil sekaligus. Frame Figma `T-06 · Tambah Menu (memuat data Pawoon)` ditambahkan |
 | 1.17.71 | 6 Des 2026 | Pagination tabel dasbor menjadi 7 data per halaman (grid meja tetap 12, ringkasan tetap 5 dan 4). Figma disamakan |
 | 1.17.72 | 6 Des 2026 | Komponen baru DS/12 Baris Kategori (4 varian: Hapus aktif, Hapus tertahan, Mengubah nama, Nama sudah ada) untuk modal Kelola Kategori T-05, dibangun dari Tombol Ikon, Input, dan Tombol. Blok `Blok/Baris Kategori` ditambahkan di Pola Owner. Figma dan kode disamakan. KT-116 |
+| 1.17.73 | 7 Des 2026 | Sidebar Owner: nav item "Akun Saya" (ikon user) di atas garis, tombol Keluar di bawah garis, menuju T-16 Akun Saya. T-16 tanpa deskripsi halaman, Email tanpa helper, helper "Minimal 8 karakter." tampil hanya saat fokus dan melayang di jarak antarisian (jarak antarisian kedua kartu seragam 24px, tanpa ruang kosong saat helper tersembunyi). Komponen DS/08 Sidebar varian Owner, 76 wireframe sidebar Owner, dan section `Akun Saya` (4 frame T-16 dan 2 toast) di Figma disamakan. KT-118 |
+| 1.17.74 | 7 Des 2026 | T-16 verifikasi email baru: Alert info "Email baru menunggu konfirmasi" dengan Tombol Kecil 28 (Kirim Ulang secondary, Batalkan ghost) di atas isian Data diri; tombol dialog ganti email menjadi "Kirim Tautan". Frame `T-16 · Akun Saya (menunggu konfirmasi email)` dan 4 toast ditambahkan di Figma. KT-118 |

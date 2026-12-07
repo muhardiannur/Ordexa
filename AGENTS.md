@@ -115,7 +115,7 @@ Setiap file modul berisi: kode halaman, kebutuhan fungsional (ID PRD), alur, tab
 | --- | --- | --- |
 | Publik | [modul/publik/landing-registrasi.md](docs/modul/publik/landing-registrasi.md) | P-01 Landing, P-02 dan P-03 Registrasi |
 | | [modul/publik/login-sandi.md](docs/modul/publik/login-sandi.md) | P-04 Login, P-05 Lupa Sandi, P-07 Sandi Baru |
-| Owner | [modul/owner/onboarding-profil.md](docs/modul/owner/onboarding-profil.md) | P-06 Setup Awal, T-12 Profil Usaha |
+| Owner | [modul/owner/onboarding-profil.md](docs/modul/owner/onboarding-profil.md) | P-06 Setup Awal, T-12 Profil Usaha, T-16 Akun Saya |
 | | [modul/owner/meja-qr.md](docs/modul/owner/meja-qr.md) | T-07 Meja & QR, T-08 Cetak QR |
 | | [modul/owner/menu.md](docs/modul/owner/menu.md) | T-05 Menu, T-06 Form Menu, modal Impor dari Pawoon |
 | | [modul/owner/pengaturan-pos.md](docs/modul/owner/pengaturan-pos.md) | T-04 Koneksi POS, T-14 Pemetaan Menu |
