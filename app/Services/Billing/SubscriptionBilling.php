@@ -84,7 +84,7 @@ class SubscriptionBilling
         return Cache::get($this->kunciQr($payment))['qr_string'] ?? null;
     }
 
-    /** URL gambar QR milik Midtrans, hanya untuk alat uji pengembang (Midtrans QRIS Simulator). */
+    /** URL gambar QR milik Midtrans, hanya untuk alat uji sandbox (Midtrans QRIS Simulator). */
     public function qrUrl(Payment $payment): ?string
     {
         return Cache::get($this->kunciQr($payment))['qr_url'] ?? null;
@@ -111,6 +111,8 @@ class SubscriptionBilling
                 'status' => $payment->statusTampil()->value,
                 'status_url' => route('payment.status', ['payment' => $payment->getKey()], absolute: false),
                 'qr_svg' => $qr === null ? null : $this->qr->svg($qr),
+                // Alat uji sandbox: alamat gambar QR untuk Midtrans QRIS Simulator. Tidak pernah dikirim di Midtrans asli.
+                'qr_url' => config('midtrans.is_production') ? null : $this->qrUrl($payment),
             ];
         });
     }
