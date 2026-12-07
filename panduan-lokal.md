@@ -23,18 +23,16 @@ Biarkan kedua terminal terbuka. Untuk mematikan, tekan **Ctrl+C**.
 
 ## 2. Membayar QRIS (sandbox)
 
-1. Tampilkan QR di aplikasi dan biarkan halamannya terbuka. QR berlaku 10 menit.
-   - Akun baru: **Daftar**, isi data, pilih paket, **Bayar & Aktifkan Akun**.
-   - Akun lama: **Langganan**, lalu **Perpanjang** atau **Ubah Paket**.
-2. Terminal 3:
+1. Tampilkan QR (**Daftar** akun baru, atau menu **Langganan**).
+2. Klik gambar QR untuk menyalin alamatnya (tanpa pemberitahuan).
+3. Tempel di https://simulator.sandbox.midtrans.com/v2/qris/index, bayar sampai **PAID**.
+4. Terminal 3:
 
    ```powershell
-   php artisan ordexa:midtrans --tunggu
+   php artisan ordexa:midtrans --kirim
    ```
 
-3. Salin alamat di baris **Tempel alamat**.
-4. Tempel di https://simulator.sandbox.midtrans.com/v2/qris/index, lalu bayar sampai muncul **PAID**.
-5. Halaman Ordexa otomatis berubah jadi berhasil.
+**Di hosting:** langkah 4 tidak perlu, asalkan **Payment Notification URL** di Midtrans diisi `https://domain-kamu/webhook/midtrans`.
 
 ## 3. Email
 

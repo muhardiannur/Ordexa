@@ -5,6 +5,7 @@
     Dibayar: pindah ke success-url (server yang merender state berhasil).
     Coba Lagi: POST ke retry-action (server membuat order ID baru); slot "retryFields".
     seconds-left: sisa detik menurut server, supaya jam perangkat tidak berpengaruh.
+    copy-url: hanya sandbox, diteruskan ke panel (klik QR menyalin alamatnya).
 --}}
 @props([
     'name',
@@ -19,6 +20,7 @@
     'retryAction' => null,
     'show' => false,
     'interval' => 5000,
+    'copyUrl' => null,
 ])
 
 @php
@@ -113,6 +115,7 @@
                 time-binding="waktu"
                 :svg="$svg"
                 recipient="a.n. Ordexa"
+                :copy-url="$copyUrl"
                 :rows="[
                     ['label' => 'Total', 'value' => \App\Support\Format::rupiah($total)],
                     ['label' => 'Kode referensi', 'value' => $reference, 'mono' => true],

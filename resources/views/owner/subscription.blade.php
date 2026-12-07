@@ -223,6 +223,7 @@
             :subtitle="$payment['judul'].' · 1 bulan · '.$businessName"
             :seconds-left="$payment['sisa_detik']"
             :svg="$payment['qr_svg'] ?? null"
+            :copy-url="$payment['qr_url'] ?? null"
             :total="$payment['total']"
             :reference="$payment['referensi']"
             :status="$payment['status'] ?? 'menunggu'"

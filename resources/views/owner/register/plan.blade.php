@@ -122,6 +122,7 @@
             :subtitle="'Paket '.$payment['nama_paket'].' · 1 bulan · '.$payment['nama_usaha']"
             :seconds-left="$payment['sisa_detik']"
             :svg="$payment['qr_svg'] ?? null"
+            :copy-url="$payment['qr_url'] ?? null"
             :total="$payment['total']"
             :reference="$payment['referensi']"
             :status="$payment['status'] ?? 'menunggu'"

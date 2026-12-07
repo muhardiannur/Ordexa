@@ -717,6 +717,7 @@ Teks galat login dan sandi ada di `lang/id/auth.php` dan `lang/id/passwords.php`
 3. Saat `dibayar`, halaman memuat `success-url`: P-03 memakai URL sendiri (server memasukkan Owner bila sesi itu yang membayar, maksimal 30 menit sesudah lunas), T-13 memakai `?lunas={id_pembayaran}` (`payment.success_url`).
 4. Coba Lagi mengirim form yang sama; server membuat order ID baru.
 5. `qr_svg` hanya dari `QrisQrRenderer` (dirender mentah); `sisa_detik` dihitung server.
+6. `payment.qr_url` (diteruskan ke `copy-url`) hanya terisi di Midtrans sandbox: klik gambar QR menyalinnya untuk Midtrans QRIS Simulator.
 
 Unduh bukti (T-13): `invoices[].unduh_url` membalas berkas dengan `Content-Disposition`; balasan HTML atau status galat ditampilkan sebagai toast gagal.
 
