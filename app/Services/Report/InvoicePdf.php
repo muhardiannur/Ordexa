@@ -10,11 +10,11 @@ namespace App\Services\Report;
 class InvoicePdf
 {
     // Ukuran kertas A5 dan jarak tepi dalam satuan titik PDF.
-    private const LEBAR = 420;
+    protected const LEBAR = 420;
 
-    private const TINGGI = 595;
+    protected const TINGGI = 595;
 
-    private const TEPI = 40;
+    protected const TEPI = 40;
 
     /** Perkiraan jumlah karakter nilai per baris pada ukuran 11. */
     private const BUNGKUS = 36;
@@ -52,7 +52,7 @@ class InvoicePdf
     }
 
     // Perintah PDF untuk menulis satu teks di posisi tertentu.
-    private function tulis(string $teks, int $y, int $ukuran, bool $tebal, int $x = self::TEPI): string
+    protected function tulis(string $teks, int $y, int $ukuran, bool $tebal, int $x = self::TEPI): string
     {
         $huruf = $tebal ? 'F2' : 'F1';
         $teks = (string) iconv('UTF-8', 'Windows-1252//TRANSLIT//IGNORE', preg_replace('/[\x00-\x1F]+/', ' ', $teks));
@@ -62,12 +62,12 @@ class InvoicePdf
     }
 
     // Rakit isi menjadi berkas PDF lengkap dengan daftar posisi objeknya.
-    private function dokumen(string $isi): string
+    protected function dokumen(string $isi, int $tinggi = self::TINGGI): string
     {
         $objek = [
             '<< /Type /Catalog /Pages 2 0 R >>',
             '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-            '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '.self::LEBAR.' '.self::TINGGI.'] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>',
+            '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '.self::LEBAR.' '.$tinggi.'] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>',
             '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
             '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
             '<< /Length '.strlen($isi)." >>\nstream\n{$isi}endstream",
