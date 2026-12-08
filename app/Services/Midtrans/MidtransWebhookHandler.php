@@ -4,10 +4,12 @@ namespace App\Services\Midtrans;
 
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentType;
+use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Scopes\TenantScope;
 use App\Models\Subscription;
 use App\Services\Billing\SubscriptionBilling;
+use App\Services\Order\PembayaranPesanan;
 use App\Support\TenantContext;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -24,10 +26,11 @@ class MidtransWebhookHandler
     // Awalan order ID menunjukkan jenis pembayarannya.
     private const AWALAN = ['LGN' => PaymentType::Langganan, 'PSN' => PaymentType::Pesanan];
 
-    // Klien Midtrans, penagihan, dan pengatur tenant aktif.
+    // Klien Midtrans, penagihan langganan, pembayaran pesanan, dan pengatur tenant aktif.
     public function __construct(
         private readonly MidtransClient $midtrans,
         private readonly SubscriptionBilling $billing,
+        private readonly PembayaranPesanan $pesanan,
         private readonly TenantContext $konteks,
     ) {}
 
@@ -66,13 +69,6 @@ class MidtransWebhookHandler
             return 200;
         }
 
-        // Sprint 3: pembayaran pesanan (PSN) diproses di sini juga.
-        if ($jenis !== PaymentType::Langganan) {
-            Log::warning('midtrans.jenis_belum_ditangani', ['order_id' => $orderId]);
-
-            return 200;
-        }
-
         // Tanya ulang status ke Midtrans dan pastikan order serta jumlahnya cocok.
         try {
             $status = $this->midtrans->status($orderId);
@@ -101,7 +97,8 @@ class MidtransWebhookHandler
             return 200;
         }
 
-        $idTenant = Subscription::query()->withoutGlobalScope(TenantScope::class)
+        $rujukan = $jenis === PaymentType::Pesanan ? Order::class : Subscription::class;
+        $idTenant = $rujukan::query()->withoutGlobalScope(TenantScope::class)
             ->whereKey($payment->id_pesanan_atau_langganan)->value('id_tenant');
 
         if ($idTenant === null) {
@@ -111,9 +108,11 @@ class MidtransWebhookHandler
         }
 
         // Terapkan hasilnya atas nama tenant pemilik.
-        $this->konteks->run((int) $idTenant, function () use ($payment, $baru, $status): void {
+        $this->konteks->run((int) $idTenant, function () use ($jenis, $payment, $baru, $status): void {
             if ($baru === PaymentStatus::Dibayar) {
-                $this->billing->activate($payment, $this->waktuBayar($status));
+                $jenis === PaymentType::Pesanan
+                    ? $this->pesanan->lunas($payment, $this->waktuBayar($status))
+                    : $this->billing->activate($payment, $this->waktuBayar($status));
 
                 return;
             }
