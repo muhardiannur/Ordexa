@@ -102,7 +102,7 @@ Batas waktu bayar (wireframe ±10 menit) **[TBD]**.
 
 | State | Kapan tampil | Yang tampil | Aksi dan tujuan |
 | --- | --- | --- | --- |
-| Gagal | QRIS ditolak | Penjelasan gagal, kode pesanan | Coba Lagi (QRIS baru), Bayar di Kasir: C-06, Batalkan Pesanan |
+| Gagal | QRIS ditolak | Penjelasan gagal, kode pesanan | Coba Bayar Lagi (QRIS baru), Bayar di Kasir: C-06, Batalkan Pesanan |
 | Kedaluwarsa | Hitung mundur habis | Penjelasan waktu habis | Sama |
 | Konfirmasi batal | Batalkan Pesanan | Bottom sheet konfirmasi | Ya: status Dibatalkan, kembali ke C-01 |
 

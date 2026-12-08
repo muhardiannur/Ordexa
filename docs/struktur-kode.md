@@ -13,22 +13,23 @@ ordexa/
 ├── AGENTS.md
 ├── app/
 │   ├── Console/Commands/
+│   ├── Events/              # PesananLunas (dikirim sekali saat pesanan lunas lewat webhook)
 │   ├── Http/
 │   │   ├── Controllers/{Auth,SuperAdmin,Owner,Customer}/
 │   │   ├── Middleware/
 │   │   ├── Requests/
 │   │   └── Resources/
 │   ├── Jobs/
-│   ├── Listeners/           # SisipkanLogoEmail (logo email sebagai gambar sisipan)
+│   ├── Listeners/           # SisipkanLogoEmail (logo email sebagai gambar sisipan), KirimStrukPesanan (antrekan struk saat PesananLunas)
 │   ├── Mail/
 │   ├── Models/
 │   ├── Notifications/
 │   ├── Policies/
 │   ├── Providers/
-│   ├── Services/{Pawoon,Midtrans,Menu,QrCode,Report}/
+│   ├── Services/{Pawoon,Midtrans,Billing,Menu,Order,QrCode,Report}/
 │   ├── Enums/               # enum status (nilai database, label(), color()), lihat data-dan-status 2
 │   ├── Logging/             # SaringRahasia: menyamarkan kredensial dan token di semua channel log
-│   └── Support/             # Format.php (Rupiah, jam, tanggal; dipakai semua view), Banners.php (urutan dan batas banner dasbor), PemberitahuanHarga.php (nama menu yang harganya berubah, untuk banner T-05 dan T-14), GerakHalaman.php (kapan isi halaman dianimasikan)
+│   └── Support/             # Format.php (Rupiah, jam, tanggal; dipakai semua view), Banners.php (urutan dan batas banner dasbor), PemberitahuanHarga.php (nama menu yang harganya berubah, untuk banner T-05 dan T-14), GerakHalaman.php (kapan isi halaman dianimasikan), StatusToko.php (boleh memesan atau C-10), SesiPelanggan.php (meja, keranjang, dan pesanan di sesi per tenant), AksesPesanan.php (hak buka pesanan, KT-102), PelacakPesanan.php (pelacak 3 langkah C-07 dan label B-09), StrukPesanan.php (isi struk untuk C-09, email, dan PDF)
 ├── config/                 # + pawoon.php, midtrans.php
 ├── database/{factories,migrations,seeders}/
 ├── docs/
@@ -171,6 +172,7 @@ app/Http/Controllers/
 │   ├── NotificationController.php       # T-15
 │   └── AccountController.php            # T-16 (nama, email masuk, kata sandi Owner)
 └── Customer/                            # tanpa akun
+    ├── CustomerController.php           # dasar: tenant, sesi, dan alamat menu meja
     ├── MenuController.php               # C-01, C-02, C-10 (hanya menu terpetakan, MNU-6)
     ├── CartController.php               # C-03
     ├── CheckoutController.php           # C-04
@@ -185,6 +187,16 @@ app/Http/Controllers/
 - `Owner\SubscriptionController` dan `Customer\PaymentController` **sengaja terpisah** walau sama-sama memanggil `app/Services/Midtrans/`: yang pertama untuk QRIS langganan (AKN-4), yang kedua untuk QRIS dan tunai pesanan (PAY-1, PAY-2). `RegistrationController` (P-03) memakai jalur pembayaran langganan yang sama.
 - `app/Http/Controllers/WebhookController.php` tipis, hanya meneruskan ke `MidtransWebhookHandler` (`POST /webhook/midtrans`, nama rute `webhook.midtrans`, tanpa auth dan CSRF) **[Usulan]**.
 - `app/Http/Controllers/PaymentStatusController.php`: status pembayaran langganan untuk modal QRIS (`GET /pembayaran/{payment}/status`), dipakai P-03 dan T-13, hanya untuk pemiliknya.
+- Data yang dikirim controller Customer ke view (kontrak untuk frontend; tenant selalu `$tenant`):
+  - `customer/menu`: `meja`, `kategori` (nama kategori → daftar `id_menu, nama_menu, deskripsi, harga, foto_url, tersedia, grup[id_grup, nama_grup, wajib, min, maks, opsi[id_opsi, nama_opsi, tambahan_harga]]`), `keranjang` (`jumlah_item, total`), `pesananAktif` (`kode, label, url` atau null), `urlRiwayat`, `logoUrl`, `bukaHingga`; tiap menu juga `di_keranjang` dan `kunci_baris` (terisi bila menu itu hanya satu baris di keranjang).
+  - `customer/cart`: `items` (`kunci, nama_menu, foto, jumlah, catatan, opsi, harga_satuan, subtotal, galat`), `ringkasan`, `urlMenu`, `namaMeja`. `customer/checkout`: `items`, `ringkasan`, `email`, `namaMeja`. Ubah dan hapus dengan `dari=menu` kembali ke C-01.
+  - `customer/payment/qris`: `order`, `payment` (`total, referensi, sisa_detik, qr_svg, qr_url, status_url, unduh_url`). `status_url` membalas `{status, tujuan}`; bila `tujuan` terisi, pindah ke sana. `cash`: `order`. `failed`: `order`, `jenis` (`gagal` atau `kedaluwarsa`). Ketiganya juga menerima `urlMenu`.
+  - `customer/error`: `jenis` (`qr`, `tutup`, `nonaktif`), untuk `tutup` juga `namaUsaha` dan `bukaLagi`.
+  - Isian: tambah ke keranjang `id_menu, opsi[], jumlah, catatan`; ubah baris `jumlah, catatan`; checkout `email, metode (qris|tunai), catatan`. Galat: `keranjang`, `baris.{kunci}`, `bayar`.
+  - `customer/order-status`: `order`, `pelacak` (`judul, langkah_aktif 0-3 atau null, langkah[label, waktu], metode, status_bayar, tercatat_di_pos, lunas, selesai`), `jumlahItem`, `statusUrl`, `urlBayar`, `urlStruk`, `urlMenu`, `urlRiwayat`. `statusUrl` membalas data yang sama ditambah `jam` per langkah; berhenti memeriksa bila `selesai`. Jeda tampil 5 detik sebelum langkah 3 dikerjakan di controller (waktu pertama tampil disimpan di sesi); halaman hanya memuat ulang saat langkah berubah. `customer/receipt` dengan `?dari=email` tanpa akses diarahkan ke C-12. Email struk menerima `struk` dan `url`.
+  - `customer/receipt`: `order`, `struk` (`nama_usaha, alamat, kode_pesanan, meja, waktu, metode, lunas, status_bayar, items[jumlah, nama_menu, opsi, catatan, subtotal], total, catatan`), `statusStruk`, `urlRiwayat`.
+  - `customer/history/index`: `transaksi` (`kode_pesanan, waktu, total, metode, status lunas|dibatalkan, url`), `email` (null bila belum lewat tautan), `filter` (`status, periode hari_ini|7|30, dari, sampai`), `urlMenu`, `urlAkses`. `history/access`: `state` (`awal|terkirim|kedaluwarsa`), `email`, `jeda` (detik), `urlMenu`.
+- Data pesanan Owner (`Owner\OrderController`): baris = `id_pesanan, kode_pesanan, waktu, meja, jumlah_item, ringkasan_item, total, metode, lunas, status, sinkron, gagal`, di T-02 ditambah `baru`; T-02 juga `tab, tabs, filter (q, meja, pos), daftarMeja`; T-10 `filter (q, dari, sampai), adaRiwayat`. Penanda baru memakai patokan saat T-02 dibuka tanpa query, jadi tautan ke T-02 dari menu jangan membawa query.
 
 ---
 
@@ -227,7 +239,13 @@ app/Services/
 │   ├── MidtransFake.php               # respons tiruan dari tests/Fixtures/midtrans/ (MIDTRANS_FAKE=true dan test)
 │   ├── MidtransSignature.php          # signature_key notifikasi
 │   ├── MidtransClient.php             # Laravel Http client (tanpa SDK); charge QRIS (custom_expiry) dan cek status; Customer dan langganan
+│   ├── QrisTagihan.php                # satu tagihan QRIS: order ID LGN/PSN, kedaluwarsa, simpan QR di cache
 │   └── MidtransWebhookHandler.php     # satu handler; signature, cek ulang status, cocokkan gross_amount, idempoten; bedakan lewat awalan order ID
+├── Order/                             # pesanan Customer
+│   ├── DaftarMenu.php                 # menu yang dilihat Customer dan aturan pilihannya, harga dari database
+│   ├── Keranjang.php                  # C-02, C-03: keranjang di sesi
+│   ├── PembuatPesanan.php             # C-04: periksa ulang lalu buat pesanan
+│   └── PembayaranPesanan.php          # C-05, C-06, C-08: QRIS, tunai, batal, lunas, batal otomatis
 ├── Menu/
 │   ├── MenuImporter.php               # MNU-7: buat menu dari produk Pawoon terpilih, langsung petakan, cek kuota, satu transaksi DB
 │   ├── PelengkapMenu.php              # isi deskripsi, foto, dan grup opsi Pawoon ke menu yang masih kosong (impor dan Perbarui Produk)
@@ -284,7 +302,7 @@ Field dan status: [data-dan-status.md](data-dan-status.md).
 app/Jobs/
 ├── Middleware/UseTenant.php    # memasang tenant aktif selama job (Job menyimpan id_tenant)
 ├── SendOrderToPos.php          # POS-6, POS-7; retry berjeda bertahap sampai batas waktu (POS-9); idempoten (POS-10)
-├── ResendDigitalReceipt.php    # PAY-7
+├── ResendDigitalReceipt.php    # PAY-6, PAY-7: kirim struk pertama, ulangan otomatis, dan permintaan dari C-09
 └── SyncOrderStatusFromPos.php  # POS-12: per tenant, di-dispatch PollPosTransactions; GET /transactions (konfirmasi tunai, dihapus kasir, selesai)
 
 app/Notifications/
@@ -296,6 +314,7 @@ app/Notifications/
 app/Console/Commands/
 ├── UjiEmail.php                 # ordexa:uji-email, memeriksa pengaturan MAIL_*
 ├── UjiMidtrans.php              # ordexa:midtrans, alat uji sandbox (status, alamat QR, pengganti notifikasi; --tunggu menunggu dibayar di simulator lalu memprosesnya); ditolak di production
+├── CancelExpiredOrders.php      # ordexa:batalkan-pesanan, tiap menit; pesanan QRIS yang lewat batas menjadi Dibatalkan
 ├── CheckSubscriptionStatus.php  # harian; transisi aktif → masa_tenggang → berakhir, memicu SubscriptionReminderNotification
 ├── PollPosTransactions.php      # terjadwal (config pawoon.poll_interval); dispatch SyncOrderStatusFromPos per tenant terhubung
 └── RefreshPosTokens.php         # harian; perpanjang token Pawoon yang mendekati kedaluwarsa; gagal → status koneksi Gagal
@@ -321,6 +340,8 @@ routes/
 ├── owner.php        # P-06, T-01..T-16, prefix /dashboard, middleware ['auth','role:owner']
 └── customer.php     # C-01..C-13, prefix /{tenant}, middleware ['tenant']; GET /{tenant} tanpa meja → C-10 QR tidak dikenali (KT-100)
 ```
+
+`/{tenant}` tanpa meja sengaja **tidak** didaftarkan sebagai rute, karena akan menelan alamat lain. C-10-nya ditampilkan dari penanganan 404 di `bootstrap/app.php`, hanya bila slug itu milik tenant.
 
 Dokumen asal menaruh P-02 dan P-03 di `owner.php` dengan middleware `auth`, padahal calon tenant belum login. Lihat [keputusan-terbuka.md](keputusan-terbuka.md).
 
@@ -485,7 +506,7 @@ Angka = jumlah file di folder itu. Isi tiap folder ada di tabel "Daftar komponen
 | `form/search-input.blade.php` | `<x-form.search-input>` | Input Pencarian | 320x40 |
 | `form/secret-input.blade.php` | `<x-form.secret-input>` | Input Rahasia | Tersamar setelah disimpan, tanpa tombol intip |
 | `form/select.blade.php` | `<x-form.select>` | Select | `variant` `labeled` (44) / `plain` (40) |
-| `form/textarea.blade.php` | `<x-form.textarea>` | Textarea | Counter `n/100` |
+| `form/textarea.blade.php` | `<x-form.textarea>` | Textarea | Counter `n/100`; `keep-old` false bila satu halaman punya banyak isian bernama sama |
 | `form/checkbox.blade.php` | `<x-form.checkbox>` | Checkbox | Termasuk indeterminate |
 | `form/radio.blade.php` | `<x-form.radio>` | Radio | |
 | `form/toggle.blade.php` | `<x-form.toggle>` | Toggle | Selalu dengan label |
@@ -538,7 +559,7 @@ Angka = jumlah file di folder itu. Isi tiap folder ada di tabel "Daftar komponen
 | `overlay/modal.blade.php` | `<x-overlay.modal>` | Modal | `size` 440 / 600 / 720 |
 | `overlay/confirm-dialog.blade.php` | `<x-overlay.confirm-dialog>` | Dialog Konfirmasi | `variant` neutral (440) / danger (480); slot alasan |
 | `overlay/side-panel.blade.php` | `<x-overlay.side-panel>` | Panel Samping | `variant` form (640, ada footer; menggantikan `x-drawer`) / detail (560, tanpa footer) |
-| `overlay/bottom-sheet.blade.php` | `<x-overlay.bottom-sheet>` | Bottom Sheet | ±272 / ±488 / ±760 |
+| `overlay/bottom-sheet.blade.php` | `<x-overlay.bottom-sheet>` | Bottom Sheet | ±272 / ±488 / ±760; atribut slot `footer` diteruskan |
 | `overlay/notification-panel.blade.php` | `<x-overlay.notification-panel>` | Panel Notifikasi | T-15 |
 | **`shared/` (dipakai lebih dari satu aktor)** | | | |
 | `shared/qris-panel.blade.php` | `<x-shared.qris-panel>` | Panel QRIS (DS/11) | C-05 dan modal QRIS langganan |

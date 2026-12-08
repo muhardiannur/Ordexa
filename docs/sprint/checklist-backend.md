@@ -190,61 +190,66 @@ Tambahan 7 Des 2026 (AKN-7). Satu migrasi: kolom `users.email_tertunda` untuk ve
 
 ### 3.1 Menu dari QR · C-01, C-10 · [pemesanan](../modul/customer/pemesanan.md)
 
-- [ ] **W** Validasi kode meja dan tenant; simpan konteks meja di sesi sampai pesanan dibuat
-- [ ] **W** Cek tenant aktif, jam operasional, status langganan → C-10 bila gagal; `GET /{tenant}` tanpa meja → C-10 QR tidak dikenali (KT-100)
-- [ ] **W** Hanya menu yang **sudah dipetakan** (yang habis tetap dikirim dengan penanda), dikelompokkan per kategori lalu nama (tanpa paginate)
-- [ ] **W** POS tenant Nonaktif atau Belum terhubung → C-10 tenant nonaktif; Gagal → menu tetap tampil (KT-48)
-- [ ] **W** Data banner B-09: pesanan terbaru dari sesi ini di tenant ini yang belum Selesai atau Dibatalkan, dengan label langkah pelacak
+Tahap 1 (3.1 s.d. 3.3) selesai 8 Des 2026. Tampilan Customer masih kerangka sementara, slicing sesuai Figma ada di checklist frontend. Dua sambungan webhook menyusul lewat event `PesananLunas`: email struk (3.5) dan `SendOrderToPos` (4.1).
+
+- [x] **W** Validasi kode meja dan tenant; simpan konteks meja di sesi sampai pesanan dibuat
+- [x] **W** Cek tenant aktif, jam operasional, status langganan → C-10 bila gagal; `GET /{tenant}` tanpa meja → C-10 QR tidak dikenali (KT-100)
+- [x] **W** Hanya menu yang **sudah dipetakan** (yang habis tetap dikirim dengan penanda), dikelompokkan per kategori lalu nama (tanpa paginate)
+- [x] **W** POS tenant Nonaktif atau Belum terhubung → C-10 tenant nonaktif; Gagal → menu tetap tampil (KT-48)
+- [x] **W** Data banner B-09: pesanan terbaru dari sesi ini di tenant ini yang belum Selesai atau Dibatalkan, dengan label langkah pelacak
 
 ### 3.2 Keranjang dan checkout · C-02, C-03, C-04 · [pemesanan](../modul/customer/pemesanan.md)
 
-- [ ] **W** Keranjang di sesi server (`// TBD:` KT-40), harga dihitung ulang di server
-- [ ] **W** Simpan opsi terpilih per item pesanan (skema diputuskan di 1.1)
-- [ ] **W** Validasi email wajib, buat pesanan dan kode `ODX-xxxx` (`Tenant::kodePesananBerikutnya()`), salin `nama_menu`, `opsi_terpilih`, `nomor_meja`
-- [ ] **W** Validasi ulang saat Bayar: tenant buka dan aktif, item tersedia dan terpetakan, opsi wajib terisi; bila berubah, pesanan tidak dibuat dan kembali ke C-03 dengan galat
-- [ ] **W** Simpan email dan pesanan di sesi perangkat (dipakai B-09, C-11, dan hak akses KT-102)
-- [ ] **W** Pilihan metode: QRIS atau bayar di kasir; tunai membuat baris `payments` metode `tunai` berstatus Menunggu (diubah Dibayar oleh polling POS di Sprint 4)
-- [ ] **W** Hak akses C-05 s.d. C-09 dan endpoint status: hanya sesi pembuat pesanan atau sesi riwayat dengan email yang sama, selain itu 404 (KT-102)
+- [x] **W** Keranjang di sesi server (`// TBD:` KT-40), harga dihitung ulang di server
+- [x] **W** Simpan opsi terpilih per item pesanan (skema diputuskan di 1.1)
+- [x] **W** Validasi email wajib, buat pesanan dan kode `ODX-xxxx` (`Tenant::kodePesananBerikutnya()`), salin `nama_menu`, `opsi_terpilih`, `nomor_meja`
+- [x] **W** Validasi ulang saat Bayar: tenant buka dan aktif, item tersedia dan terpetakan, opsi wajib terisi; bila berubah, pesanan tidak dibuat dan kembali ke C-03 dengan galat
+- [x] **W** Simpan email dan pesanan di sesi perangkat (dipakai B-09, C-11, dan hak akses KT-102)
+- [x] **W** Pilihan metode: QRIS atau bayar di kasir; tunai membuat baris `payments` metode `tunai` berstatus Menunggu (diubah Dibayar oleh polling POS di Sprint 4)
+- [x] **W** Hak akses C-05 s.d. C-09 dan endpoint status: hanya sesi pembuat pesanan atau sesi riwayat dengan email yang sama, selain itu 404 (KT-102)
 
 ### 3.3 Pembayaran · C-05, C-06, C-08 · [pembayaran](../modul/customer/pembayaran.md)
 
-- [ ] **W** Transaksi QRIS Midtrans untuk pesanan (pakai ulang `MidtransClient`, order ID `PSN-…`, QR lewat `QrisQrRenderer`)
-- [ ] **W** Webhook memperbarui status bayar pesanan (awalan `PSN`, pakai ulang `MidtransWebhookHandler`): Dibayar → `status_pesanan` Pesanan Diterima → kirim struk → dispatch `SendOrderToPos` (job dibuat di Sprint 4); idempoten per pesanan; pembayaran kedua untuk pesanan yang sama hanya dicatat di log untuk refund manual (KT-103)
-- [ ] **W** Endpoint cek status bayar untuk C-05 (pakai ulang pola `PaymentStatusController`), mengarahkan ke C-07 atau C-08
-- [ ] **W** Batas waktu bayar dikirim ke Midtrans (`custom_expiry`), hitung mundur C-05 membaca waktu kedaluwarsa dari transaksi, bukan timer sendiri (`// TBD:` KT-31, usulan 10 menit)
-- [ ] **W** Status "Menunggu Pembayaran Tunai" dan pindah dari QRIS ke bayar di kasir (dari C-05 atau C-08; QRIS yang masih berlaku dibiarkan kedaluwarsa)
-- [ ] **P** Gagal / kedaluwarsa: Coba Lagi membuat baris `payments` dan order ID baru (`PSN-{id}-{percobaan}`); Batalkan → Dibatalkan; pesanan tanpa tindakan sampai batas waktu → Dibatalkan otomatis (`// TBD:` KT-31); QRIS dibayar setelah pesanan Dibatalkan `// TBD:` KT-32
+- [x] **W** Transaksi QRIS Midtrans untuk pesanan (pakai ulang `MidtransClient`, order ID `PSN-…`, QR lewat `QrisQrRenderer`)
+- [x] **W** Webhook memperbarui status bayar pesanan (awalan `PSN`, pakai ulang `MidtransWebhookHandler`): Dibayar → `status_pesanan` Pesanan Diterima → kirim struk → dispatch `SendOrderToPos` (job dibuat di Sprint 4); idempoten per pesanan; pembayaran kedua untuk pesanan yang sama hanya dicatat di log untuk refund manual (KT-103)
+- [x] **W** Endpoint cek status bayar untuk C-05 (pakai ulang pola `PaymentStatusController`), mengarahkan ke C-07 atau C-08
+- [x] **W** Batas waktu bayar dikirim ke Midtrans (`custom_expiry`), hitung mundur C-05 membaca waktu kedaluwarsa dari transaksi, bukan timer sendiri (`// TBD:` KT-31, usulan 10 menit)
+- [x] **W** Status "Menunggu Pembayaran Tunai" dan pindah dari QRIS ke bayar di kasir (dari C-05 atau C-08; QRIS yang masih berlaku dibiarkan kedaluwarsa)
+- [x] **P** Gagal / kedaluwarsa: Coba Lagi membuat baris `payments` dan order ID baru (`PSN-{id}-{percobaan}`); Batalkan → Dibatalkan; pesanan tanpa tindakan sampai batas waktu → Dibatalkan otomatis (`// TBD:` KT-31); QRIS dibayar setelah pesanan Dibatalkan `// TBD:` KT-32
 
 ### 3.4 Status pesanan · C-07 · [pemesanan](../modul/customer/pemesanan.md)
 
-- [ ] **W** Endpoint status pesanan (untuk polling C-07 tiap 3-5 detik): kirim status bayar, `status_sinkron_pos`, waktu tiap langkah, dan langkah pelacak turunan (data-dan-status 2.6) termasuk kondisi "Meneruskan Pesanan" (tunai, sinkron belum Berhasil); jeda 5 detik sebelum Pesanan Diterima dihitung di tampilan dari waktu langkah Pembayaran Berhasil
-- [ ] **P** Pesanan susulan di meja yang sama
+Tahap 2 (3.4 s.d. 3.7) selesai 8 Des 2026 dengan tampilan kerangka sementara. Endpoint status mengirim penanda `tercatat_di_pos`, bukan nilai mentah `status_sinkron_pos` (mengikuti data-dan-status 2.6, supaya Customer tidak melihat Gagal).
+
+- [x] **W** Endpoint status pesanan (untuk polling C-07 tiap 3-5 detik): kirim status bayar, `status_sinkron_pos`, waktu tiap langkah, dan langkah pelacak turunan (data-dan-status 2.6) termasuk kondisi "Meneruskan Pesanan" (tunai, sinkron belum Berhasil); jeda 5 detik sebelum Pesanan Diterima dihitung di tampilan dari waktu langkah Pembayaran Berhasil
+- [x] **P** Pesanan susulan di meja yang sama
 
 ### 3.5 Struk digital · C-09 · [pembayaran](../modul/customer/pembayaran.md)
 
-- [ ] **W** Job kirim email struk setelah bayar sukses, dengan lampiran PDF struk dari `Services/Report/ReceiptPdf` (pakai ulang cara `InvoicePdf`, KT-96)
-- [ ] **W** Status kirim struk (`status_struk` Menunggu, Terkirim, Gagal) + kirim ulang otomatis lewat `ResendDigitalReceipt` bila gagal (batas percobaan `// TBD:` KT-39)
-- [ ] **P** Kirim ulang struk atas permintaan Customer, hanya ke email pesanan, dengan batas permintaan (throttle)
+- [x] **W** Job kirim email struk setelah bayar sukses, dengan lampiran PDF struk dari `Services/Report/ReceiptPdf` (pakai ulang cara `InvoicePdf`, KT-96)
+  - Listener `KirimStrukPesanan` pada event `App\Events\PesananLunas`. Butuh `php artisan queue:work`. Sprint 4: konfirmasi tunai dari polling harus mengirim event yang sama supaya struk tunai ikut terkirim
+- [x] **W** Status kirim struk (`status_struk` Menunggu, Terkirim, Gagal) + kirim ulang otomatis lewat `ResendDigitalReceipt` bila gagal (batas percobaan `// TBD:` KT-39)
+- [x] **P** Kirim ulang struk atas permintaan Customer, hanya ke email pesanan, dengan batas permintaan (throttle)
 
 ### 3.6 Riwayat Customer · C-11, C-12 · [pemesanan](../modul/customer/pemesanan.md)
 
-- [ ] **W** Riwayat per email pada tenant yang dibuka, terbaru di atas, termasuk Dibatalkan; badge Lunas (Pesanan Diterima dan Selesai) atau Dibatalkan
-- [ ] **W** Tautan akses sementara (signed route 15 menit) lewat email; tampilan sama untuk email yang punya transaksi maupun tidak, dengan batas permintaan (jeda 45 detik sesuai hitung mundur C-12); tautan valid menyimpan email di sesi riwayat
-- [ ] **P** Filter tanggal dan status
+- [x] **W** Riwayat per email pada tenant yang dibuka, terbaru di atas, termasuk Dibatalkan; badge Lunas (Pesanan Diterima dan Selesai) atau Dibatalkan
+- [x] **W** Tautan akses sementara (signed route 15 menit) lewat email; tampilan sama untuk email yang punya transaksi maupun tidak, dengan batas permintaan (jeda 45 detik sesuai hitung mundur C-12); tautan valid menyimpan email di sesi riwayat
+- [x] **P** Filter tanggal dan status
 
 ### 3.7 Data pesanan untuk Owner · T-02, T-03, T-10 · [pesanan](../modul/owner/pesanan.md)
 
 Frontend-nya baru di Sprint 4; backend disiapkan sekarang.
 
-- [ ] **W** Daftar pesanan lunas (Pesanan Diterima dan Selesai; tunai baru masuk setelah dikonfirmasi kasir), tab Semua, Aktif, Gagal Terkirim, Selesai dengan jumlah total, `paginate(7)`; penanda pesanan baru dari `users.terakhir_buka_pesanan`
-- [ ] **W** Pencarian kode, filter meja dan status kirim ke POS (sebelum paginate)
-- [ ] **W** Detail pesanan (hanya baca)
-- [ ] **W** Riwayat pesanan T-10 dengan filter rentang tanggal dan pencarian (ekspor CSV di Sprint 4)
+- [x] **W** Daftar pesanan lunas (Pesanan Diterima dan Selesai; tunai baru masuk setelah dikonfirmasi kasir), tab Semua, Aktif, Gagal Terkirim, Selesai dengan jumlah total, `paginate(7)`; penanda pesanan baru dari `users.terakhir_buka_pesanan`
+- [x] **W** Pencarian kode, filter meja dan status kirim ke POS (sebelum paginate)
+- [x] **W** Detail pesanan (hanya baca)
+- [x] **W** Riwayat pesanan T-10 dengan filter rentang tanggal dan pencarian (ekspor CSV di Sprint 4)
 
 ### Selesai Sprint 3
 
 - [ ] Uji alur: scan QR → pesan → bayar QRIS sandbox lewat **Midtrans QRIS Simulator** → webhook → status → struk email → riwayat; ulangi kirim notifikasi yang sama dari dasbor Midtrans → tidak ada struk atau kirim POS ganda
-- [ ] Test: harga dari klien diabaikan, isolasi tenant pada pesanan, kode pesanan orang lain tidak bisa dibuka (KT-102), menu belum terpetakan tidak bisa dipesan
+- [x] Test: harga dari klien diabaikan, isolasi tenant pada pesanan, kode pesanan orang lain tidak bisa dibuka (KT-102), menu belum terpetakan tidak bisa dipesan
 
 ---
 
@@ -255,6 +260,7 @@ Urutan wajib: **kirim ke POS dan polling dulu**, karena alur bayar di kasir baru
 ### 4.1 Kirim pesanan ke POS · [sinkron-pos](../modul/sistem/sinkron-pos.md)
 
 - [ ] **W** Job `SendOrderToPos` lewat `PawoonOrderService`: kirim pesanan lunas / tunai ke Pawoon (meja, item, jumlah, catatan) dengan `receipt_code` = `kode_pesanan`; simpan `data.id` ke `id_pesanan_pos`; `order_accepted_type` QRIS `auto` + `payment`, tunai `manual` (`// TBD:` KT-49)
+  - Kait QRIS: listener event `App\Events\PesananLunas`; tunai di-dispatch saat pesanan dibuat atau pindah ke kasir. Pesanan tunai yang ternyata dibayar QRIS (sudah ada di POS) perlu ditangani di sini
 - [ ] **W** Kirim data pembayaran digital ke POS (blok `payment` `others` + `company_payment_method_id` dari `integrasi_pos`); opsi menu dikirim sebagai `notes` item (`// TBD:` sinkron-pos 8)
 - [ ] **W** Perbarui `integrasi_pos.terakhir_sinkron` setiap kirim atau baca berhasil (untuk blok Status sistem T-01)
 - [ ] **W** Log setiap aksi di `log_sinkronisasi` dengan `jenis_aksi` (`kirim_pesanan`, `kirim_pembayaran`, `baca_status`)
