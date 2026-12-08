@@ -6,6 +6,7 @@ use App\Http\Controllers\Owner\MenuCategoryController;
 use App\Http\Controllers\Owner\MenuController;
 use App\Http\Controllers\Owner\MenuImportController;
 use App\Http\Controllers\Owner\OnboardingController;
+use App\Http\Controllers\Owner\OrderController;
 use App\Http\Controllers\Owner\PosConnectionController;
 use App\Http\Controllers\Owner\PosMappingController;
 use App\Http\Controllers\Owner\SubscriptionController;
@@ -105,5 +106,15 @@ Route::prefix('dashboard')
             Route::post('/pemetaan/produk', [PosMappingController::class, 'refresh'])->middleware(['pos.connected', 'throttle:pos'])->name('pos.mapping.refresh');
         });
 
-        // Sprint 4: /pesanan (T-02, T-03; /pesanan/riwayat T-10 didaftarkan sebelum /pesanan/{id}), /laporan (T-09).
+        // T-02 Pesanan, T-10 Riwayat, T-03 Detail. Hanya membaca; riwayat didaftarkan sebelum {pesanan} (I-24).
+        Route::prefix('pesanan')->group(function (): void {
+            Route::get('/', [OrderController::class, 'index'])->name('orders.index');
+            Route::get('/riwayat', [OrderController::class, 'history'])->name('orders.history');
+            Route::get('/{pesanan}', [OrderController::class, 'show'])->whereNumber('pesanan')->name('orders.show');
+        });
+
+        // Sementara sampai T-09 Laporan dibuat (Sprint 4), supaya menu sidebar tidak berujung 404.
+        Route::view('/laporan', 'placeholder', ['title' => 'Laporan', 'icon' => 'chart-column', 'isi' => 'Laporan penjualan'])->name('reports.index');
+
+        // Sprint 4: kirim ulang ke POS, ekspor riwayat.
     });
