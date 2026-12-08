@@ -215,55 +215,55 @@ Alur utama dulu (menu → item → keranjang → checkout → QRIS → status), 
 
 ### 3.1 Layout Customer · C-13 · [pemesanan](../modul/customer/pemesanan.md) · Figma CU
 
-- [ ] **W** `layouts/customer`: frame ponsel `max-w-customer-max-width` (token 480px) di tengah saat dibuka di desktop; elemen fixed (bar bawah, toast, sheet) selebar frame
-- [ ] **W** Header / app bar Customer
+- [x] **W** `layouts/customer`: frame ponsel `max-w-customer-max-width` (token 480px) di tengah saat dibuka di desktop; elemen fixed (bar bawah, toast, sheet) selebar frame
+- [x] **W** Header / app bar Customer
 
 ### 3.2 Alur pesan · C-01 s.d. C-04 · [pemesanan](../modul/customer/pemesanan.md)
 
-- [ ] **W** C-01 menu per kategori (urut nama) + chip kategori + ikon riwayat (ke C-11 bila sesi riwayat ada, ke C-12 bila tidak); item habis (diredupkan, tanda Habis, tidak bisa ditambah); keranjang mengambang saat ada isi
-- [ ] **W** C-01 banner B-09 "Pesanan aktif · kode · status" (status = label pelacak C-07, termasuk "Meneruskan Pesanan"; tautan ke C-07), dan varian pesanan susulan
-- [ ] **W** C-02 bottom sheet detail item: foto, deskripsi, grup opsi (wajib/tidak, tambahan harga), catatan, jumlah; tombol tambah nonaktif bila opsi wajib kosong
-- [ ] **W** C-03 keranjang: ubah jumlah, hapus, catatan, Tambah menu lain, subtotal, info meja; state keranjang kosong (ajakan kembali ke menu)
-- [ ] **W** C-04 checkout: ringkasan, input email (galat format di bawah kolom), pilihan metode bayar (QRIS, Bayar di Kasir), tombol Bayar aktif hanya bila email valid dan metode dipilih
-- [ ] **W** Galat saat Bayar bila item berubah (habis, belum terpetakan, tenant tutup): kembali ke C-03 dengan galat di item terkait (tidak digambar, teks sendiri)
+- [x] **W** C-01 menu per kategori (urut nama) + chip kategori + ikon riwayat (ke C-11 bila sesi riwayat ada, ke C-12 bila tidak); item habis (diredupkan, tanda Habis, tidak bisa ditambah); keranjang mengambang saat ada isi
+- [x] **W** C-01 banner B-09 "Pesanan aktif · kode · status" (status = label pelacak C-07, termasuk "Meneruskan Pesanan"; tautan ke C-07), dan varian pesanan susulan
+- [x] **W** C-02 bottom sheet detail item: foto, deskripsi, grup opsi (wajib/tidak, tambahan harga), catatan, jumlah; tombol tambah nonaktif bila opsi wajib kosong
+- [x] **W** C-03 keranjang: ubah jumlah, hapus, catatan, Tambah menu lain, subtotal, info meja; state keranjang kosong (ajakan kembali ke menu)
+- [x] **W** C-04 checkout: ringkasan, input email (galat format di bawah kolom), pilihan metode bayar (QRIS, Bayar di Kasir), tombol Bayar aktif hanya bila email valid dan metode dipilih
+- [x] **W** Galat saat Bayar bila item berubah (habis, belum terpetakan, tenant tutup): kembali ke C-03 dengan galat di item terkait (tidak digambar, teks sendiri)
 
 ### 3.3 Pembayaran · C-05, C-06, C-08 · [pembayaran](../modul/customer/pembayaran.md)
 
-- [ ] **W** C-05 QRIS: QR, nominal, kode pesanan, hitung mundur dari waktu kedaluwarsa transaksi, langkah 1-3, cek status otomatis (pindah ke C-07 Pembayaran Berhasil saat webhook mencatat Dibayar; ke C-08 saat gagal atau hitung mundur habis), Unduh QR, Bayar di Kasir
-- [ ] **W** C-06 instruksi bayar di kasir: `x-customer.cash-instruction` (kartu kode pesanan, border putus-putus, nomor meja, tanpa badge); judul, deskripsi, dan baris "Total dibayar tunai" sebagai elemen halaman (KT-99); tanpa catatan status; tombol Lihat Status Pesanan
-- [ ] **P** C-08 gagal / kedaluwarsa: dua varian dengan kode pesanan, tombol Coba Lagi (QR baru di C-05), Bayar di Kasir (ke C-06), Batalkan Pesanan
-- [ ] **P** C-08 bottom sheet Konfirmasi Batal (Ya: Dibatalkan, kembali ke C-01)
+- [x] **W** C-05 QRIS: QR, nominal, kode pesanan, hitung mundur dari waktu kedaluwarsa transaksi, langkah 1-3, cek status otomatis (pindah ke C-07 Pembayaran Berhasil saat webhook mencatat Dibayar; ke C-08 saat gagal atau hitung mundur habis), Unduh QR, Bayar di Kasir
+- [x] **W** C-06 instruksi bayar di kasir: `x-customer.cash-instruction` (kartu kode pesanan, border putus-putus, nomor meja, tanpa badge); judul, deskripsi, dan baris "Total dibayar tunai" sebagai elemen halaman (KT-99); tanpa catatan status; tombol Lihat Status Pesanan
+- [x] **P** C-08 gagal / kedaluwarsa: dua varian dengan kode pesanan, tombol Coba Bayar Lagi (QR baru di C-05), Bayar di Kasir (ke C-06), Batalkan Pesanan
+- [x] **P** C-08 bottom sheet Konfirmasi Batal (Ya: Dibatalkan, kembali ke C-01)
 
 ### 3.4 Status dan struk · C-07, C-09 · [pemesanan](../modul/customer/pemesanan.md)
 
-- [ ] **W** C-07 komponen: `order-status-hero` 4 varian (Menunggu Pembayaran = clock warning, Meneruskan Pesanan = hanya ikon loader-circle berputar tanpa lingkaran, `animate-spin` + `motion-reduce:animate-none`, Pembayaran Berhasil = circle-check success, Pesanan Diterima = receipt info), `order-tracker` 3 langkah turunan (Langkah aktif 0-3, jam hanya pada langkah tercapai, tanpa Selesai; data-dan-status 2.6), `status-summary-row`
-- [ ] **W** C-07 state (8 frame Figma): QRIS Menunggu Pembayaran, Pembayaran Berhasil (belum tercatat di kasir), Pesanan Diterima; tunai Meneruskan Pesanan (belum tercatat, tanpa langkah aktif), Menunggu Pembayaran, Pembayaran Berhasil, Pesanan Diterima; Dibatalkan (alert error). Judul kartu = label langkah aktif, kecuali "Meneruskan Pesanan"; QRIS dan tunai hanya beda deskripsi
-- [ ] **W** C-07 aturan tampil: kartu ringkasan ("n item · total | Lihat Struk") dan baris "Struk dikirim ke {email}" hanya pada Pembayaran Berhasil dan Pesanan Diterima; langkah Pesanan Diterima tampil setelah sinkron POS Berhasil dan paling cepat 5 detik setelah Pembayaran Berhasil tampil; aksi per state: Kembali ke Pembayaran (QRIS menunggu, ke C-05), Lihat Struk dan Tambah Pesanan (setelah bayar), Kembali ke Menu (Dibatalkan); teks tanpa klaim dapur (KT-50)
-- [ ] **W** C-07 pembaruan otomatis: polling endpoint status Ordexa tiap 3-5 detik dengan `fetch` (bukan memanggil Pawoon; `// TBD:` KT-44), berhenti di Pesanan Diterima atau Dibatalkan
-- [ ] **W** C-09 struk digital: rincian transaksi, pembayaran, total, status kirim email; tanpa aksi Unduh (struk diunduh dari lampiran PDF di email, KT-96)
-- [ ] **W** C-09 detail transaksi (belum lunas atau dibatalkan, tanpa struk)
-- [ ] **W** Peringatan email struk gagal terkirim (alert error) + tombol Kirim Ulang Struk ke Email, toast kirim ulang
+- [x] **W** C-07 komponen: `order-status-hero` 4 varian (Menunggu Pembayaran = clock warning, Meneruskan Pesanan = hanya ikon loader-circle berputar tanpa lingkaran, `animate-spinner` + `motion-reduce:animate-none`, Pembayaran Berhasil = circle-check success, Pesanan Diterima = receipt info), `order-tracker` 3 langkah turunan (Langkah aktif 0-3, jam hanya pada langkah tercapai, tanpa Selesai; data-dan-status 2.6), `status-summary-row`
+- [x] **W** C-07 state (8 frame Figma): QRIS Menunggu Pembayaran, Pembayaran Berhasil (belum tercatat di kasir), Pesanan Diterima; tunai Meneruskan Pesanan (belum tercatat, tanpa langkah aktif), Menunggu Pembayaran, Pembayaran Berhasil, Pesanan Diterima; Dibatalkan (alert error). Judul kartu = label langkah aktif, kecuali "Meneruskan Pesanan"; QRIS dan tunai hanya beda deskripsi
+- [x] **W** C-07 aturan tampil: kartu ringkasan ("n item · total | Lihat Struk") dan baris "Struk dikirim ke {email}" hanya pada Pembayaran Berhasil dan Pesanan Diterima; langkah Pesanan Diterima tampil setelah sinkron POS Berhasil dan paling cepat 5 detik setelah Pembayaran Berhasil tampil; aksi per state: Kembali ke Pembayaran (QRIS menunggu, ke C-05), Lihat Struk dan Tambah Pesanan (setelah bayar), Kembali ke Menu (Dibatalkan); teks tanpa klaim dapur (KT-50)
+- [x] **W** C-07 pembaruan otomatis: polling endpoint status Ordexa tiap 3-5 detik dengan `fetch` (bukan memanggil Pawoon; `// TBD:` KT-44), berhenti di Pesanan Diterima atau Dibatalkan
+- [x] **W** C-09 struk digital: rincian transaksi, pembayaran, total, status kirim email; tanpa aksi Unduh (struk diunduh dari lampiran PDF di email, KT-96)
+- [x] **W** C-09 detail transaksi (belum lunas atau dibatalkan, tanpa struk)
+- [x] **W** Peringatan email struk gagal terkirim (alert error) + tombol Kirim Ulang Struk ke Email, toast kirim ulang
 
 ### 3.5 Riwayat · C-11, C-12 · [pemesanan](../modul/customer/pemesanan.md)
 
-- [ ] **W** C-11 daftar riwayat (kode, tanggal, total, metode, badge Lunas atau Dibatalkan; terbaru di atas; filter status Semua, Lunas, Dibatalkan) dan state kosong
-- [ ] **P** Filter tanggal dan status (bottom sheet)
-- [ ] **W** C-12 akses riwayat lewat email (3 state: awal, terkirim "berlaku 15 menit", tautan kedaluwarsa dengan tombol kirim tautan baru); teks terkirim mengikuti frame Figma ("Tautan akses sudah dikirim ke {email}. Buka tautan itu untuk melihat riwayat di {nama tenant}.", Buka Aplikasi Email, hitung mundur "Kirim ulang dalam 00:45"; KT-104)
+- [x] **W** C-11 daftar riwayat (kode, tanggal, total, metode, badge Lunas atau Dibatalkan; terbaru di atas; filter status Semua, Lunas, Dibatalkan) dan state kosong
+- [x] **P** Filter tanggal dan status (bottom sheet)
+- [x] **W** C-12 akses riwayat lewat email (3 state: awal, terkirim "berlaku 15 menit", tautan kedaluwarsa dengan tombol kirim tautan baru); teks terkirim mengikuti frame Figma ("Tautan akses sudah dikirim ke {email}. Buka tautan itu untuk melihat riwayat di {nama tenant}.", Buka Aplikasi Email, hitung mundur "Kirim ulang dalam 00:45"; KT-104)
 
 ### 3.6 Error · C-10 · [pemesanan](../modul/customer/pemesanan.md)
 
-- [ ] **W** Layar Error tiga jenis: QR tidak dikenali (juga alamat tenant tanpa meja, KT-100), tenant tutup (jam buka kembali), tenant nonaktif (langganan berakhir / ditangguhkan / nonaktif; tanpa frame layar, pakai komponen DS Layar Error Jenis = Tenant nonaktif); tidak membocorkan alasan internal
+- [x] **W** Layar Error tiga jenis: QR tidak dikenali (juga alamat tenant tanpa meja, KT-100), tenant tutup (jam buka kembali), tenant nonaktif (langganan berakhir / ditangguhkan / nonaktif; tanpa frame layar, pakai komponen DS Layar Error Jenis = Tenant nonaktif); tidak membocorkan alasan internal
 
 ### 3.7 Email · [produk](../produk.md) 8.1
 
-- [ ] **W** Template email struk digital: ringkasan di isi email (nama tenant, kode pesanan, meja, item + catatan, total, metode, status, waktu; tautan ke C-09) + lampiran PDF struk berisi data yang sama (KT-96); dipakai juga untuk kirim ulang struk
-- [ ] **W** Template email tautan akses riwayat (berlaku 15 menit; acuan teks: frame `Simulasi · Email Tautan Akses`)
+- [x] **W** Template email struk digital: ringkasan di isi email (nama tenant, kode pesanan, meja, item + catatan, total, metode, status, waktu; tautan ke C-09) + lampiran PDF struk berisi data yang sama (KT-96); dipakai juga untuk kirim ulang struk
+- [x] **W** Template email tautan akses riwayat (berlaku 15 menit; acuan teks: frame `Simulasi · Email Tautan Akses`)
 
 ### Selesai Sprint 3
 
 - [ ] Uji di ponsel asli dan di desktop (frame ponsel)
-- [ ] Semua state C-01 s.d. C-13 dicek terhadap frame Figma (termasuk bottom sheet dan alert)
-- [ ] Teks di layar cocok dengan Figma; teks buatan sendiri berpenanda, ringkas, dan memakai "kamu"
+- [x] Semua state C-01 s.d. C-13 dicek terhadap frame Figma (termasuk bottom sheet dan alert)
+- [x] Teks di layar cocok dengan Figma; teks buatan sendiri berpenanda, ringkas, dan memakai "kamu"
 
 ---
 

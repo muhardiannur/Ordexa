@@ -330,26 +330,29 @@ secret-input: "setelah disimpan tersamar penuh (boleh 4 karakter akhir, read-onl
 
 ### 8.3 Pemesanan Customer
 
+**Jarak halaman Customer** (8 Des 2026): tepi samping 20; isi halaman atas bawah 24 sampai 32; antar bagian 24 sampai 32; antar baris dalam kartu 12; kartu berpadding 16 sampai 20. Item keranjang padding 20. Pemisah antar bagian di checkout tebal 8 berwarna `background`. C-01 mengikuti wireframe: baris menu 104 (padding 12), garis pemisah mulai sejajar teks dan tidak ada di baris terakhir kategori, header tanpa garis sampai digulir. Antar kategori diberi tambahan 16 (8 Des 2026).
+
 ```yaml
 customer-header:      # C-01, sticky
-  layout: "foto tenant 48 (lg) + nama (h3) + 'Meja 07 · Buka hingga 22.00' (caption) + button-icon Riwayat (ikon jam)"
-  below: "category-chips scroll horizontal"
+  layout: "foto tenant 48 (lg) + nama (h4) + 'Meja 07 · Buka hingga 22.00' (caption) + button-icon Riwayat (ikon history)"
+  below: "category-chips scroll horizontal tanpa batang gulir (di desktop digeser dengan roda mouse); chip pertama 'Semua' terpilih di awal, chip lain menyaring daftar ke satu kategori; tiap chip memuat jumlah menu, mis. 'Kopi (4)'"
 category-chips:
   height: 36
   default: "surface + border-strong"
   selected: "primary-subtle + border primary + teks primary-strong, 600"
 menu-row:             # daftar, bukan grid
-  height: 104
+  height: "minimal 104; nama panjang turun ke baris kedua"
   layout: "foto 80x80 (lg) | nama 14/600 + deskripsi 2 baris (12 muted) + harga 14/600 | tombol '+' 32"
   separator: "border-bottom"
-  in-cart: "'+' berganti stepper kecil"
-  sold-out: "baris diredupkan, foto grayscale, badge 'Habis'"
+  add: "'+' pada menu tanpa opsi langsung memasukkan ke keranjang; menu beropsi membuka C-02"
+  in-cart: "'+' berganti stepper kecil; bila menu yang sama ada di beberapa baris keranjang, tombol minus membuka C-03"
+  sold-out: "baris diredupkan, foto grayscale, badge 'Habis' merah (error) di kanan bawah"
 cart-bar-floating:    # halaman menu
   bg: primary
   text: text-on-primary
   radius: lg
   height: 56
-  inset: 16
+  inset: "bar putih menempel di bawah, border atas, padding 20 kiri kanan, 16 atas, 24 bawah"
   content: "'2 item · Rp48.000' kiri | 'Lihat Keranjang' + chevron kanan"
 bottom-bar:           # keranjang, checkout, status, struk
   height: 96
@@ -364,7 +367,8 @@ option-sheet:         # C-02
   footer: "stepper 120x48 + button-primary 'Tambah · Rp60.000'"
 cart-item:
   layout: "foto 64 (lg) | nama 14/500 | opsi + 'Catatan: …' atau '+ Tambah catatan' | harga | stepper 104x32"
-  height: 88
+  height: "minimal 88"
+  broken: "item habis atau berubah: harga disembunyikan, pesan galat + 'Hapus', tombol Lanjut nonaktif"
 table-info-card: "surface-hover, lg, 48: 'Meja 07' kiri, nama tenant kanan"
 add-more: "kotak garis putus-putus border-strong, lg, 48, '+ Tambah menu lain'"
 active-order-banner: "B-09 di C-01 (lihat 9.4)"
@@ -388,10 +392,10 @@ qris-panel:             # C-05
   bottom-bar: "button-primary 'Unduh QR' + button-secondary 'Bayar di Kasir' berdampingan"
 payment-result:
   success: "ikon status 80: lingkaran success-subtle berisi lingkaran 56 success-main + check putih 28 (stroke 2,5) + 'Pembayaran Berhasil' + kode (mono) + 'Lihat Status Pesanan'; otomatis begitu webhook sukses"
-  failed: "C-08: alert error ('Pembayaran Gagal' / 'Batas Waktu Habis') + 'Coba Lagi' + 'Bayar di Kasir'; sheet 'Konfirmasi Batal'"
+  failed: "C-08: alert error ('Pembayaran Gagal' / 'Batas Waktu Habis') + ringkasan (Kode pesanan, Total, Status bayar) + 'Coba Bayar Lagi' + 'Bayar di Kasir' + 'Batalkan Pesanan'; sheet 'Konfirmasi Batal'"
 cash-instruction:       # C-06, kartu kode pesanan (sesuai wireframe)
   card: "border putus-putus 1px (dash 4-4) warna border-strong, radius lg, padding 20, isi rata tengah: label 'Kode pesanan' (caption, muted) + kode (mono h1) + 'Meja 07 · Kedai Rimbun' (caption, muted); properti Label kode, Kode, Meja"
-  page: "judul 'Tunjukkan kode ini ke kasir' (h3) + deskripsi, dan baris Total dibayar tunai adalah elemen halaman C-06, bukan bagian komponen; tanpa badge dan tanpa catatan status"
+  page: "judul 'Tunjukkan kode ini ke kasir' (h3) + deskripsi, dan baris Total dibayar tunai adalah elemen halaman C-06, bukan bagian komponen; di atas judul lingkaran 96 `primary-subtle` berisi ikon banknote 40 `primary-strong`; tanpa badge dan tanpa catatan status"
 error-states: "C-10, Figma: Layar Error tiga jenis, ikon dalam lingkaran + judul + deskripsi: QR tidak dikenali; Tenant tutup ('Sedang tutup' · 'Kedai Rimbun buka kembali pukul 08.00.', hanya di luar jam operasional); Tenant nonaktif ('Pemesanan belum tersedia' · 'Pemesanan online di tempat ini sedang tidak aktif. Silakan pesan langsung ke kasir.', langganan Berakhir atau tenant Ditangguhkan/Nonaktif); tidak membocorkan alasan internal"
 ```
 
@@ -403,7 +407,7 @@ order-status-hero:      # C-07
   radius: lg
   padding: 16
   content: "ikon status 48 | pill kode (mono) kanan-atas | judul (h3 'Pesanan Diterima') | deskripsi"
-  status-icon: "lingkaran 48 latar {status}-subtle + ikon 24 outline (Lucide, tanpa solid) warna icon-{status}, stroke 2: Menunggu Pembayaran (QRIS dan tunai, judul sama) = clock (warning), Meneruskan Pesanan (tunai belum tercatat di kasir) = tanpa lingkaran latar, hanya ikon loader-circle 32 netral (icon/secondary) berputar (class `animate-spin`, `motion-reduce:animate-none`), Pembayaran Berhasil = circle-check (success), Pesanan Diterima = receipt (info); tanpa Selesai"
+  status-icon: "lingkaran 48 latar {status}-subtle + ikon 24 outline (Lucide, tanpa solid) warna icon-{status}, stroke 2: Menunggu Pembayaran (QRIS dan tunai, judul sama) = clock (warning), Meneruskan Pesanan (tunai belum tercatat di kasir) = tanpa lingkaran latar, hanya ikon loader-circle 32 netral (icon/secondary) berputar (class `animate-spinner`, `motion-reduce:animate-none`), Pembayaran Berhasil = circle-check (success), Pesanan Diterima = receipt (info); tanpa Selesai"
   figma: "Status Pesanan Hero punya 4 varian (Menunggu Pembayaran, Meneruskan Pesanan, Pembayaran Berhasil, Pesanan Diterima), properti Kode dan Status; variant disusun 2x2 agar blok 1280 px. Tunai memakai varian Menunggu Pembayaran dengan deskripsi diganti. Dibatalkan memakai instance Alert Warna=Error (order-tracker)"
 order-tracker:          # 3 langkah vertikal
   steps: "QRIS dan tunai sama: Menunggu Pembayaran, Pembayaran Berhasil, Pesanan Diterima (tanpa kata Tunai; beda hanya deskripsi kartu). Penanda langkah hanya titik, tanpa ikon centang"   # tanpa Selesai, tanpa Diproses / Siap Disajikan; turunan data (data-dan-status 2.6)
@@ -427,8 +431,8 @@ receipt-card:           # C-09
   email-status: "di luar card: check + 'Struk terkirim ke …'; gagal → alert error + kirim ulang"
   bottom-bar: "button-secondary 'Kirim Ulang Struk ke Email'"
 history:                # C-11, C-12
-  item: "kode (mono) + tanggal + total + badge Lunas (success) atau Dibatalkan (error), terbaru di atas; Filter → bottom sheet dengan chip status Semua, Lunas, Dibatalkan. Tidak ada badge Pesanan Diterima, Selesai, atau Menunggu Pembayaran"
-  access: "email-field + button-primary 'Kirim Tautan Akses Riwayat'; sukses: alert 'Tautan akses sudah dikirim ke {email}. Buka tautan itu untuk melihat riwayat di {nama tenant}.' + Buka Aplikasi Email + 'Kirim ulang dalam 00:45' (KT-104)"
+  item: "kode (mono) + tanggal, jam, dan metode + total + badge Lunas (success) atau Dibatalkan (error), terbaru di atas; Filter → bottom sheet dengan chip status Semua, Lunas, Dibatalkan. Tidak ada badge Pesanan Diterima, Selesai, atau Menunggu Pembayaran"
+  access: "email-field + button-primary 'Kirim Tautan Akses' (kedaluwarsa: 'Kirim Tautan Baru'); sukses: alert 'Tautan akses sudah dikirim ke {email}. Buka tautan itu untuk melihat riwayat di {nama tenant}.' + Buka Gmail + 'Kirim ulang dalam 00:45' (KT-104)"
 ```
 
 ### 8.6 Pemantauan pesanan Owner
@@ -529,7 +533,7 @@ setup-checklist:   # P-06
   next: "langkah pertama yang belum selesai: border primary, nomor primary, tombol primary"
   todo: "nomor dalam lingkaran border-strong, judul text-secondary, tombol secondary"
   progress: "kartu 1128x72: 'n dari 5 langkah selesai' + persen + bar progres 8 (track surface-hover, isi primary)"
-qr-card: "T-07: gambar Kode QR (Jenis Meja) 96 dalam kotak ber-border di kiri; nama meja (h4) dan badge 'Baru' (primary) di kanan; tombol ikon ubah, unduh, hapus (danger-outline) di kanan bawah; tanpa teks kode QR dan tanggal (mengikuti komponen DS). Grid 4 kolom mulai lebar 1440 (breakpoint wide), 3 kolom di xl, 2 di md; 'Cetak QR' dan 'Tambah Meja' di header halaman"
+qr-card: "T-07: gambar Kode QR (Jenis Meja) 96 dalam kotak ber-border di kiri; nama meja (h4) dan badge 'Baru' (primary) di kanan; tombol ikon salin (ghost tanpa garis, ikon copy, text-muted 75%, penuh saat hover, tanpa teks) sejajar nama di pojok kanan atas, menyalin tautan menu meja (toast 'Tautan meja disalin'); tombol ikon ubah, unduh, hapus (danger-outline) di kanan bawah; tanpa teks kode QR dan tanggal (mengikuti komponen DS). Grid 4 kolom mulai lebar 1440 (breakpoint wide), 3 kolom di xl, 2 di md; 'Cetak QR' dan 'Tambah Meja' di header halaman"
 table-add-modal:   # T-07 'Tambah Meja', modal 440
   field: "label 'Jumlah meja'; input angka 44px dengan satuan 'meja' (muted) di kanan; placeholder 'Contoh: 3'"
   preview: "kotak surface-hover, lg, padding 12: caption 'Meja baru' + daftar nama (14/600), mis. 'Meja 13, Meja 14, Meja 15'; lebih dari 5 meja jadi rentang 'Meja 13 - Meja 40 (28 meja)'; kosong '-'"
@@ -647,6 +651,7 @@ plan-card-select:          # P-03, T-13 Ubah Paket
 - Di Figma toast adalah frame overlay terpisah berawalan `Toast ·`. Nama toast per halaman ada di file modul.
 - Letak di dasbor: kanan atas. Selama banner setup (B-01, B-02) tampil, toast pindah ke kanan bawah supaya tidak menutupi banner dan tombolnya.
 - Toast bukan banner: pesan sesaat selalu toast.
+- Di Customer, toast tampil dengan latar gelap (token scrim) di seluruh layar; mengetuk latar menutupnya, dan latar hilang bersama toast. Dasbor tanpa latar.
 
 ### 9.3 Pagination (dasbor Owner dan Super Admin)
 
@@ -708,7 +713,7 @@ Varian B-05 (T-14):
 Aturan banner:
 1. **Banner error dan peringatan tidak bisa ditutup**; hilang sendiri saat kondisinya selesai. Banner info dan sukses hilang saat pindah halaman. Tidak ada tombol tutup.
 2. **Isi dihitung dari data** (angka n, nama menu atau outlet).
-3. **Lebih dari satu banner:** urutan dari atas setup (B-01/B-02), error, peringatan, info. Maksimal dua sekaligus di luar header setup; kondisi lainnya cukup di blok Perlu tindakan T-01.
+3. **Lebih dari satu banner:** urutan dari atas setup (B-01/B-02), error, peringatan, info. Maksimal dua sekaligus di luar header setup; kondisi lainnya cukup di blok Perlu tindakan T-01. Antar banner berjarak 12, termasuk banner milik halaman (kuota penuh).
 4. Banner tidak menggantikan blok **Perlu tindakan** T-01; di T-01 kondisi yang sama tampil sebagai baris, bukan banner.
 5. Banner tidak untuk pesan sesaat (itu toast).
 
@@ -951,3 +956,23 @@ Urutan penerapan ke layar: shell dulu (Sidebar, Top Bar, Customer Header/App Bar
 | 1.17.73 | 7 Des 2026 | Sidebar Owner: nav item "Akun Saya" (ikon user) di atas garis, tombol Keluar di bawah garis, menuju T-16 Akun Saya. T-16 tanpa deskripsi halaman, Email tanpa helper, helper "Minimal 8 karakter." tampil hanya saat fokus dan melayang di jarak antarisian (jarak antarisian kedua kartu seragam 24px, tanpa ruang kosong saat helper tersembunyi). Komponen DS/08 Sidebar varian Owner, 76 wireframe sidebar Owner, dan section `Akun Saya` (4 frame T-16 dan 2 toast) di Figma disamakan. KT-118 |
 | 1.17.74 | 7 Des 2026 | T-16 verifikasi email baru: Alert info "Email baru menunggu konfirmasi" dengan Tombol Kecil 28 (Kirim Ulang secondary, Batalkan ghost) di atas isian Data diri; tombol dialog ganti email menjadi "Kirim Tautan". Frame `T-16 · Akun Saya (menunggu konfirmasi email)` dan 4 toast ditambahkan di Figma. KT-118 |
 | 1.17.75 | 7 Des 2026 | Panel QRIS: di Midtrans sandbox, klik gambar QR menyalin alamatnya (alat uji simulator), tanpa pemberitahuan. Tampilan tidak berubah, tidak digambar di Figma |
+| 1.17.76 | 8 Des 2026 | Slicing C-01 s.d. C-06 dan C-08: Menu Row minimal 104 dengan nama sampai dua baris; Cart Bar berada di bar putih menempel di bawah; Cart Item bermasalah tanpa harga dengan galat dan 'Hapus'; C-08 memakai Hasil Pembayaran + ringkasan. Komponen Figma tidak diubah |
+| 1.17.77 | 8 Des 2026 | Slicing C-07, C-09 s.d. C-12: Item Riwayat memuat jam dan metode di baris tanggal; App Bar punya slot aksi (ikon riwayat di C-07); ikon berputar memakai `animate-spinner`; C-10 memakai Layar Error apa adanya. Komponen Figma tidak diubah |
+| 1.17.78 | 8 Des 2026 | Toast Customer diberi latar gelap. Jarak halaman Customer dilonggarkan. Komponen Figma (header, baris menu, item keranjang, ringkasan pesanan, status, tracker, struk, item riwayat) dan frame toast C-09 disamakan |
+| 1.17.79 | 8 Des 2026 | Badge Habis di Menu Row (C-01) berwarna merah (error). Komponen Figma disamakan |
+| 1.17.80 | 8 Des 2026 | C-01 disamakan dengan frame: Menu Row 104 dengan pemisah menjorok, Habis di kanan bawah, Customer Header tanpa garis di posisi awal dan nama usaha memakai h4. Komponen Figma disamakan |
+| 1.17.81 | 8 Des 2026 | C-01: chip kategori menyaring daftar, ditambah chip Semua sebagai pilihan awal. Frame Figma disamakan |
+| 1.17.82 | 8 Des 2026 | C-01: jarak antar kategori ditambah 16. Frame menu Figma disamakan |
+| 1.17.83 | 8 Des 2026 | Kartu QR (T-07) mendapat tombol Salin tautan meja; grid 4 kolom hanya di area lebar. Komponen dan frame Figma disamakan |
+| 1.17.84 | 8 Des 2026 | Tombol Salin di Kartu QR jadi ghost. Figma disamakan |
+| 1.17.85 | 8 Des 2026 | C-01: batang gulir chip kategori disembunyikan; Figma sudah tanpa batang gulir |
+| 1.17.86 | 8 Des 2026 | Customer Header: jarak atas 12 menjadi 20. Komponen dan frame Figma disamakan |
+| 1.17.87 | 8 Des 2026 | C-04: pemisah antar bagian memakai warna background (lebih muda). Frame Figma disamakan |
+| 1.17.88 | 8 Des 2026 | Kartu QR: salin tautan cukup ikon tanpa teks, grid kembali 4 kolom di 1440. Figma disamakan |
+| 1.17.89 | 8 Des 2026 | C-06: ikon tunai diperkecil dan diberi warna; ukuran ikon tak dikenal di C-06 dan Hasil Pembayaran diperbaiki. Frame Figma disamakan |
+| 1.17.90 | 8 Des 2026 | Customer Header: jarak di atas chip kategori 20 menjadi 24. Komponen dan frame Figma disamakan |
+| 1.17.91 | 8 Des 2026 | Perbaikan: bottom sheet di desktop sejajar dengan frame ponsel (tidak lagi bergeser setengah lebar scrollbar). Figma tidak diubah |
+| 1.17.92 | 8 Des 2026 | Perbaikan Customer: bottom sheet tidak melebihi tinggi layar; 404 di bawah alamat usaha berupa halaman Customer; area ketuk Tambah catatan; tombol bawah boleh menyempit di lebar 320; nomor meja tidak turun baris |
+| 1.17.93 | 8 Des 2026 | C-01: chip kategori memuat jumlah menu dalam kurung. Frame menu dan Customer Header di Figma disamakan |
+| 1.17.94 | 8 Des 2026 | Banner halaman (kuota penuh di T-05 dan T-07) satu tumpukan dengan banner lain, jarak 12 |
+| 1.17.95 | 8 Des 2026 | P-01 untuk pengunjung yang sudah masuk: navbar, hero, dan CTA gelap menampilkan "Buka Dasbor"; kartu harga menuju halaman langganan. Navbar Publik di Figma ditambah keadaan sudah masuk |
