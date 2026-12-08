@@ -30,6 +30,13 @@
     <x-action.button icon="plus" :disabled="$penuh" x-data x-on:click="$dispatch('open-modal', 'tambah-meja')">Tambah Meja</x-action.button>
 @endsection
 
+@section('banner')
+    {{-- teks sendiri: tidak ada di Figma. TBD: KT-26 --}}
+    @if ($penuh)
+        <x-feedback.banner color="warning" action-label="Ubah Paket" :action-href="route('subscription.index')">Kuota meja paket {{ $namaPaket }} sudah penuh.</x-feedback.banner>
+    @endif
+@endsection
+
 @section('content')
     <div
         x-data="{
@@ -47,11 +54,6 @@
         x-effect="document.getElementById('ubah-meja-title').textContent = diubah.judul ? `Ubah ${diubah.judul}` : 'Ubah Meja'"
         class="flex flex-col gap-4"
     >
-        {{-- teks sendiri: tidak ada di Figma. TBD: KT-26 --}}
-        @if ($penuh)
-            <x-feedback.banner color="warning" action-label="Ubah Paket" :action-href="route('subscription.index')">Kuota meja paket {{ $namaPaket }} sudah penuh.</x-feedback.banner>
-        @endif
-
         @if ($totalMeja === 0)
             {{-- Belum ada meja. --}}
             <div class="flex min-h-75 items-center justify-center rounded-lg border border-dashed border-border-strong">
@@ -89,6 +91,7 @@
                         <x-owner.table-qr-card
                             :name="$m['nama']"
                             :qr="$m['qr']"
+                            :link="$m['alamat']"
                             :new="$m['baru']"
                             :download-href="route('tables.qr', $m['id_meja'])"
                             :edit-click="'ubah('.$m['id_meja'].', '.\Illuminate\Support\Js::from($m['nama']).')'"
