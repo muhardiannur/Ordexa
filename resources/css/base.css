@@ -45,6 +45,15 @@
         vector-effect: non-scaling-stroke;
     }
 
+    /* Deretan yang digeser ke samping tanpa batang gulir (chip kategori C-01). */
+    [data-tanpa-scrollbar] {
+        scrollbar-width: none;
+    }
+
+    [data-tanpa-scrollbar]::-webkit-scrollbar {
+        display: none;
+    }
+
     /* Disembunyikan sampai Alpine siap. */
     [x-cloak] {
         display: none !important;
@@ -70,6 +79,24 @@
 
     dialog[data-lapisan]:not([open]) {
         pointer-events: none;
+    }
+
+    /* Bottom sheet dipusatkan sejajar frame halaman: ruang scrollbar yang disembunyikan ikut disisakan. */
+    dialog[data-lapisan]:has(> [data-panel='bawah']) {
+        padding-right: var(--lebar-gulir, 0px);
+    }
+
+    /* Tinggi minimum bottom sheet (272, 488, 760), tidak pernah melebihi layar supaya bagian atas dan latar tetap terlihat. */
+    dialog[data-lapisan] > [data-panel='bawah'][data-tinggi='272'] {
+        min-height: min(calc(var(--spacing) * 68), 100%);
+    }
+
+    dialog[data-lapisan] > [data-panel='bawah'][data-tinggi='488'] {
+        min-height: min(calc(var(--spacing) * 122), 100%);
+    }
+
+    dialog[data-lapisan] > [data-panel='bawah'][data-tinggi='760'] {
+        min-height: min(calc(var(--spacing) * 190), 100%);
     }
 
     /* Latar gelap memudar masuk dan keluar. */

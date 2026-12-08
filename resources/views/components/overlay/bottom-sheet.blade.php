@@ -20,17 +20,12 @@
     data-lapisan
     @if ($show && $errors->any()) data-seketika x-effect="requestAnimationFrame(() => requestAnimationFrame(() => $el.removeAttribute('data-seketika')))" @endif
     @if ($title) aria-labelledby="{{ $name }}-title" @else aria-label="{{ $label }}" @endif
-    class="m-0 h-dvh max-h-none w-screen max-w-none items-end justify-center bg-transparent p-0 pt-10 backdrop:bg-transparent open:flex"
+    class="m-0 h-dvh max-h-none w-screen max-w-none items-end justify-center bg-transparent pt-10 pb-0 pl-0 backdrop:bg-transparent open:flex"
 >
     <x-overlay.scrim x-on:click="$el.closest('dialog').close()" />
 
     {{-- Fokus awal pada panel (bukan tombol tutup); focus-panel="false" bila isi punya autofocus. --}}
-    <div data-panel="bawah" tabindex="-1" @if ($focusPanel) autofocus @endif {{ $attributes->class([
-        'relative flex outline-hidden max-h-full w-full max-w-customer-max-width flex-col items-center gap-4 rounded-t-xl bg-bg-surface px-5 pt-2 pb-5 text-left shadow-xl',
-        'min-h-68' => (int) $size === 272,
-        'min-h-122' => (int) $size === 488,
-        'min-h-190' => (int) $size === 760,
-    ]) }}>
+    <div data-panel="bawah" data-tinggi="{{ (int) $size }}" tabindex="-1" @if ($focusPanel) autofocus @endif {{ $attributes->class('relative flex outline-hidden max-h-full w-full max-w-customer-max-width flex-col items-center gap-4 rounded-t-xl bg-bg-surface px-5 pt-2 pb-5 text-left shadow-xl') }}>
         {{-- Garis pegangan. --}}
         <span class="h-1 w-9 shrink-0 rounded-full bg-border-strong" aria-hidden="true"></span>
 
@@ -47,7 +42,7 @@
 
         {{-- Tombol bawah. --}}
         @isset($footer)
-            <div class="flex w-full shrink-0 items-center gap-3 *:flex-1">{{ $footer }}</div>
+            <div {{ $footer->attributes->class('flex w-full shrink-0 items-center gap-3 *:flex-1') }}>{{ $footer }}</div>
         @endisset
     </div>
 </dialog>
