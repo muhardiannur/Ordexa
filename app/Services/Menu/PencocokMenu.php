@@ -10,13 +10,12 @@ namespace App\Services\Menu;
  *
  * Aturan nilai, dari yang paling yakin:
  * 1. nama sama (huruf besar, tanda baca, dan spasi diabaikan);
- * 2. beda satu salah ketik pada satu kata yang cukup panjang;
- * 3. semua kata nama yang pendek ada di nama yang panjang, dan porsinya minimal AMBANG.
+ * 2. beda satu salah ketik pada satu kata: huruf kembar kurang atau lebih (late, latte),
+ *    atau satu huruf pada kata yang cukup panjang.
+ * Nama dengan kata tambahan (Americano dan Americano Latte) dianggap menu berbeda, tidak diusulkan.
  */
 class PencocokMenu
 {
-    private const AMBANG = 0.65;
-
     // Rapikan pasangan yang sedang tampil: nama sama persis dipasangkan ulang, lalu yang masih kosong diisi dari nama mirip.
     /**
      * @param  array<string|int, string>  $produk  id_produk_pos => nama, semua yang masih ada
@@ -134,25 +133,25 @@ class PencocokMenu
         $sisaA = array_values(array_diff($kataA, $kataB));
         $sisaB = array_values(array_diff($kataB, $kataA));
 
-        if (count($kataA) === count($kataB) && count($sisaA) === 1 && count($sisaB) === 1) {
-            return $this->salahKetik($sisaA[0], $sisaB[0]) ? 0.95 : 0;
-        }
-
-        // Kata berbeda di dua sisi ("Nasi Goreng Ayam" dan "Nasi Goreng Sapi Pedas") bukan pasangan.
-        if ($sisaA !== [] && $sisaB !== []) {
+        // Hanya jumlah kata yang sama dengan satu kata salah ketik; kata tambahan berarti menu lain.
+        if (count($kataA) !== count($kataB) || count($sisaA) !== 1 || count($sisaB) !== 1) {
             return 0;
         }
 
-        $sama = count(array_intersect($kataA, $kataB));
-        $porsi = 2 * $sama / (count($kataA) + count($kataB));
-
-        return $porsi >= self::AMBANG ? $porsi * 0.9 : 0;
+        return $this->salahKetik($sisaA[0], $sisaB[0]) ? 0.95 : 0;
     }
 
-    // Kata pendek atau berangka tidak boleh beda sama sekali (ukuran, varian, nomor paket).
+    // Huruf kembar yang kurang atau lebih dimaafkan di kata apa pun; beda lain hanya di kata panjang.
+    // Kata berangka tidak boleh beda sama sekali (ukuran, varian, nomor paket).
     private function salahKetik(string $a, string $b): bool
     {
-        return min(strlen($a), strlen($b)) >= 5 && ! preg_match('/\d/', $a.$b) && levenshtein($a, $b) <= 1;
+        if (preg_match('/\d/', $a.$b)) {
+            return false;
+        }
+
+        $rapat = fn (string $kata): string => (string) preg_replace('/(\p{L})\1+/u', '$1', $kata);
+
+        return $rapat($a) === $rapat($b) || (min(strlen($a), strlen($b)) >= 5 && levenshtein($a, $b) <= 1);
     }
 
     // Nama dipecah jadi kata huruf kecil tanpa tanda baca.

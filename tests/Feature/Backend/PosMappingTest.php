@@ -34,9 +34,15 @@ class PosMappingTest extends Sprint2TestCase
         $cocok = fn (string $produk, string $menu) => (new PencocokMenu)->cocokkan(['p' => $produk], [1 => $menu]) === ['p' => 1];
 
         $this->assertTrue($cocok('Es Kopi Susu Aren', 'es kopi susu aren'));
-        $this->assertTrue($cocok('Cafe Latte', 'Latte'));
-        $this->assertTrue($cocok('Kentang Goreng Truffle', 'Kentang Truffle'));
+        // Kata tambahan berarti menu lain, jadi dibiarkan untuk dipilih Owner.
+        $this->assertFalse($cocok('Americano Latte', 'Americano'));
+        $this->assertFalse($cocok('Nasi Goreng Seafood', 'Nasi Goreng'));
+        $this->assertFalse($cocok('Cafe Latte', 'Latte'));
         $this->assertTrue($cocok('Cappuccino', 'Cappucino'));
+        // Huruf kembar yang hilang dimaafkan walau katanya pendek; huruf lain yang beda tidak.
+        $this->assertTrue($cocok('Aren Latte', 'Aren Late'));
+        $this->assertFalse($cocok('Nasi Ayam', 'Nasi Asam'));
+        $this->assertFalse($cocok('Es Teh', 'Es Tea'));
         $this->assertFalse($cocok('Nasi Goreng Ayam', 'Nasi Goreng Sapi'));
         $this->assertFalse($cocok('Kopi Susu L', 'Kopi Susu M'));
         $this->assertFalse($cocok('Paket Hemat1', 'Paket Hemat2'));
@@ -45,7 +51,7 @@ class PosMappingTest extends Sprint2TestCase
         // Dua calon yang sama kuat dibiarkan kosong.
         $this->assertSame([], (new PencocokMenu)->cocokkan(['a' => 'Teh Manis', 'b' => 'Teh Manis'], [1 => 'Teh Manis']));
         // Yang nilainya paling tinggi didahulukan.
-        $this->assertSame(['b' => 1], (new PencocokMenu)->cocokkan(['a' => 'Cafe Latte', 'b' => 'Latte'], [1 => 'Latte']));
+        $this->assertSame(['b' => 1], (new PencocokMenu)->cocokkan(['a' => 'Late', 'b' => 'Latte'], [1 => 'Latte']));
     }
 
     public function test_keadaan_awal_lalu_ambil_produk(): void
@@ -73,8 +79,9 @@ class PosMappingTest extends Sprint2TestCase
     {
         $owner = $this->owner();
         $this->ambilProduk();
-        $latte = $this->menu($owner, 'Latte');
-        $kentang = $this->menu($owner, 'Kentang Truffle');
+        // Dua nama bersalah ketik dan satu sama persis.
+        $latte = $this->menu($owner, 'Cafe Late');
+        $kentang = $this->menu($owner, 'Kentang Goreng Trufle');
         $tubruk = $this->menu($owner, 'Kopi Tubruk');
 
         $this->assertSame(
@@ -157,7 +164,7 @@ class PosMappingTest extends Sprint2TestCase
         // Pasangan manual bernama beda bertahan bila tidak ada nama yang sama persis.
         $this->assertSame(['a' => 1], $pencocok->selaraskan(['a' => 'Kopi Tubruk Rimbun'], [1 => 'Kopi Hitam'], ['a' => 1]));
         // Produk yang menunya diambil boleh mendapat menu mirip yang masih kosong.
-        $this->assertSame(['a' => 1, 'b' => 2], $pencocok->selaraskan(['a' => 'Latte', 'b' => 'Cafe Latte Dingin'], [1 => 'Latte', 2 => 'Cafe Latte'], ['b' => 1]));
+        $this->assertSame(['a' => 1, 'b' => 2], $pencocok->selaraskan(['a' => 'Latte', 'b' => 'Cafe Late'], [1 => 'Latte', 2 => 'Cafe Latte'], ['b' => 1]));
     }
 
     public function test_simpan_pemetaan_satu_banding_satu_dan_semua_atau_tidak(): void
