@@ -1,6 +1,7 @@
 {{--
     DS/08 Navbar Publik (P-01), tinggi 72. Figma hanya menggambar desktop; di bawah lg
     tautan bagian disembunyikan, tombol Masuk dan Daftar tetap tampil.
+    Bila sudah masuk, kedua tombol diganti satu tombol Buka Dasbor.
 --}}
 @php
     // Tautan menuju bagian di landing page.
@@ -27,9 +28,14 @@
         @endforeach
     </nav>
 
-    {{-- Tombol Masuk dan Daftar. --}}
+    {{-- Tamu: Masuk dan Daftar. Sudah masuk: langsung ke dasbor sesuai peran. --}}
     <div class="flex items-center gap-1 sm:gap-3">
-        <x-action.button variant="ghost" :href="url('/masuk')">Masuk</x-action.button>
-        <x-action.button :href="url('/daftar')">Daftar Sekarang</x-action.button>
+        @auth
+            {{-- teks sendiri: tidak ada di Figma --}}
+            <x-action.button :href="\App\Support\LoginAccess::home(auth()->user())">Buka Dasbor</x-action.button>
+        @else
+            <x-action.button variant="ghost" :href="url('/masuk')">Masuk</x-action.button>
+            <x-action.button :href="url('/daftar')">Daftar Sekarang</x-action.button>
+        @endauth
     </div>
 </header>
