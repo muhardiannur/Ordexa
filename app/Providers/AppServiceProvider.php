@@ -40,6 +40,14 @@ class AppServiceProvider extends ServiceProvider
         // T-16 Akun Saya: batas kasar per akun; salah kata sandi punya batas sendiri yang tampil di form.
         RateLimiter::for('akun', fn (Request $request) => Limit::perMinute(20)->by($request->user()?->getKey() ?? $request->ip()));
 
+        // Area Customer: dibatasi per sesi; batas per IP longgar karena satu Wi-Fi kedai dipakai banyak orang.
+        foreach (['keranjang' => [60, 600], 'pesan' => [10, 120], 'status' => [60, 1200], 'tautan' => [5, 60]] as $nama => [$perSesi, $perIp]) {
+            RateLimiter::for($nama, fn (Request $request) => [
+                Limit::perMinute($perSesi)->by('sesi:'.$request->session()->getId()),
+                Limit::perMinute($perIp)->by('ip:'.$request->ip()),
+            ]);
+        }
+
         // migrate:fresh, refresh, reset, rollback, dan db:wipe ditolak di production.
         DB::prohibitDestructiveCommands($this->app->isProduction());
 

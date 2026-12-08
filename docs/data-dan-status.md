@@ -44,7 +44,7 @@ Field dalam [kurung siku] adalah fitur fase lanjutan.
 | subscription_plans | `deskripsi`, `populer` | Kartu harga P-01 dan S-04 |
 | users | `terakhir_buka_pesanan` | Penanda pesanan baru T-02 |
 | menu_option_groups | seluruh tabel (`nama_grup`, `wajib`, `min_pilih`, `maks_pilih`) | Grup opsi T-06 dan C-02; `menu_options` mendapat `id_grup`. `id_grup_pos` dan `id_opsi_pos` (boleh kosong) menyimpan nomor asal Opsi Tambahan Pawoon. `dari_varian` menandai grup Varian (`id_grup_pos` = produk induk), dan `menu_options.id_produk_pos` = produk varian yang diwakili pilihan |
-| order_items | `nama_menu`, `opsi_terpilih` (JSON `{nama_grup, nama_opsi, tambahan_harga}`) | Salinan saat dipesan; struk lama tetap benar. `harga_satuan` sudah termasuk tambahan opsi |
+| order_items | `nama_menu`, `opsi_terpilih` (JSON `{nama_grup, nama_opsi, tambahan_harga}`, ditambah `id_produk_pos` atau `id_opsi_pos` bila opsi berasal dari Pawoon) | Salinan saat dipesan; struk lama tetap benar. `harga_satuan` sudah termasuk tambahan opsi |
 | orders | `nomor_meja` | Salinan nama meja; `id_meja` boleh kosong bila meja dihapus |
 | menu_pos_mappings | `id_tenant` | Produk POS unik per tenant |
 | pos_products | `id` | Kunci utama; `id_produk_pos` unik per tenant |
@@ -105,8 +105,8 @@ Diputuskan 27 Nov 2026 sebelum migrasi: grup opsi menjadi tabel `menu_option_gro
 
 | Label UI | Arti | Terjadi saat | Tampil di |
 | --- | --- | --- | --- |
-| Menunggu Pembayaran | Pesanan QRIS dibuat, belum dibayar | Customer menekan Bayar di C-04 dengan QRIS | C-05, C-07, C-11 |
-| Menunggu Pembayaran Tunai | Pesanan tunai dibuat, menunggu kasir menerima uang | Customer memilih Bayar di Kasir | C-06, C-07, C-11 |
+| Menunggu Pembayaran | Pesanan QRIS dibuat, belum dibayar | Customer menekan Bayar di C-04 dengan QRIS | C-05, C-07 |
+| Menunggu Pembayaran Tunai | Pesanan tunai dibuat, menunggu kasir menerima uang | Customer memilih Bayar di Kasir | C-06, C-07 |
 | Pesanan Diterima | Pembayaran sudah tercatat | Webhook Midtrans sukses (QRIS), atau kasir mengonfirmasi bayar di POS (tunai) | C-07, C-09, C-11, T-02 dan T-10 (kolom Status), T-03 |
 | Selesai | Pesanan selesai | Kasir menutup transaksi di POS (dibaca lewat polling `GET /transactions`; field pemicu dikonfirmasi saat implementasi) | C-11 (badge Lunas), T-02 (kolom Status dan tab Selesai), T-10 |
 | Dibatalkan | Pesanan batal | QRIS: Customer membatalkan di C-08 atau batas waktu habis. Tunai: kasir menghapus pesanan di POS | C-07, C-11. **Tidak tampil di Owner** (tidak masuk T-02, T-10, T-09) |

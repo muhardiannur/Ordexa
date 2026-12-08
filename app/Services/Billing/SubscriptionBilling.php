@@ -2,7 +2,6 @@
 
 namespace App\Services\Billing;
 
-use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentType;
 use App\Enums\SubscriptionStatus;
@@ -13,8 +12,8 @@ use App\Models\Subscription;
 use App\Models\SubscriptionPlan;
 use App\Models\Tenant;
 use App\Models\User;
-use App\Services\Midtrans\MidtransClient;
 use App\Services\Midtrans\MidtransException;
+use App\Services\Midtrans\QrisTagihan;
 use App\Services\QrCode\QrisQrRenderer;
 use App\Support\TenantContext;
 use Illuminate\Support\Carbon;
@@ -30,15 +29,9 @@ use Illuminate\Support\Facades\Mail;
  */
 class SubscriptionBilling
 {
-    /** Pembayaran yang sisa waktunya kurang dari ini tidak dipakai ulang (detik). */
-    private const SISA_MINIMAL = 30;
-
-    /** Order ID bisa sudah dipakai di Midtrans (mis. database lokal direset). */
-    private const MAKS_COBA_ORDER_ID = 10;
-
-    // Klien Midtrans, pengatur tenant aktif, dan pembuat gambar QR.
+    // Pembuat tagihan QRIS, pengatur tenant aktif, dan pembuat gambar QR.
     public function __construct(
-        private readonly MidtransClient $midtrans,
+        private readonly QrisTagihan $tagihan,
         private readonly TenantContext $konteks,
         private readonly QrisQrRenderer $qr,
     ) {}
@@ -58,7 +51,7 @@ class SubscriptionBilling
                 ->where('jenis_pembayaran', PaymentType::Langganan)
                 ->where('status_pembayaran', PaymentStatus::Menunggu)
                 ->where('jumlah', $paket->harga)
-                ->where('waktu_kedaluwarsa', '>', now()->addSeconds(self::SISA_MINIMAL))
+                ->where('waktu_kedaluwarsa', '>', now()->addSeconds(QrisTagihan::SISA_MINIMAL))
                 ->whereIn('id_pesanan_atau_langganan', Subscription::query()
                     ->where('id_paket', $paket->id_paket)->where('status', SubscriptionStatus::Menunggu)->select('id_langganan'))
                 ->latest('id_pembayaran')
@@ -74,20 +67,20 @@ class SubscriptionBilling
                 ->latest('id_langganan')->first()
                 ?? Subscription::query()->create(['id_paket' => $paket->id_paket, 'status' => SubscriptionStatus::Menunggu]);
 
-            return $this->charge($langganan, $paket);
+            return $this->tagihan->buat(PaymentType::Langganan, $langganan->getKey(), $paket->harga);
         }));
     }
 
     /** qr_string pembayaran yang masih berlaku (disimpan di cache, tidak ada kolomnya). */
     public function qrString(Payment $payment): ?string
     {
-        return Cache::get($this->kunciQr($payment))['qr_string'] ?? null;
+        return $this->tagihan->qrString($payment);
     }
 
     /** URL gambar QR milik Midtrans, hanya untuk alat uji sandbox (Midtrans QRIS Simulator). */
     public function qrUrl(Payment $payment): ?string
     {
-        return Cache::get($this->kunciQr($payment))['qr_url'] ?? null;
+        return $this->tagihan->qrUrl($payment);
     }
 
     /**
@@ -186,56 +179,13 @@ class SubscriptionBilling
         }
 
         // Sesudah tersimpan: buang QR dan kirim email aktivasi untuk tenant baru.
-        Cache::forget($this->kunciQr($payment));
+        $this->tagihan->lupakan($payment);
 
         if (isset($aktivasi['tenant'])) {
             $this->kirimAktivasi($aktivasi['tenant']);
         }
 
         return true;
-    }
-
-    // Buat baris pembayaran lalu minta QR ke Midtrans.
-    private function charge(Subscription $langganan, SubscriptionPlan $paket): Payment
-    {
-        $menit = (int) config('midtrans.qris_expiry');
-        $percobaan = $langganan->pembayaran()->count();
-
-        for ($i = 1; ; $i++) {
-            $percobaan++;
-            $orderId = sprintf('LGN-%04d-%d', $langganan->getKey(), $percobaan);
-
-            if (Payment::query()->where('referensi_gateway', $orderId)->exists()) {
-                continue;
-            }
-
-            // Baris dibuat sebelum charge supaya notifikasi secepat apa pun menemukannya.
-            $payment = Payment::query()->create([
-                'id_pesanan_atau_langganan' => $langganan->getKey(),
-                'jenis_pembayaran' => PaymentType::Langganan,
-                'metode' => PaymentMethod::Qris,
-                'status_pembayaran' => PaymentStatus::Menunggu,
-                'jumlah' => $paket->harga,
-                'referensi_gateway' => $orderId,
-                'waktu_kedaluwarsa' => now()->addMinutes($menit),
-            ]);
-
-            try {
-                $qr = $this->midtrans->chargeQris($orderId, $paket->harga, $menit);
-            } catch (MidtransException $e) {
-                $payment->update(['status_pembayaran' => PaymentStatus::Gagal]);
-
-                if ($e->isDuplicateOrderId() && $i < self::MAKS_COBA_ORDER_ID) {
-                    continue;
-                }
-
-                throw $e;
-            }
-
-            Cache::put($this->kunciQr($payment), $qr, $payment->waktu_kedaluwarsa);
-
-            return $payment;
-        }
     }
 
     // Tanggal terakhir satu periode paket.
@@ -269,11 +219,5 @@ class SubscriptionBilling
             $owner->email,
             rtrim((string) config('app.url'), '/').route('dashboard', absolute: false),
         ));
-    }
-
-    // Nama kunci cache untuk menyimpan QR.
-    private function kunciQr(Payment $payment): string
-    {
-        return "bayar.qr.{$payment->referensi_gateway}";
     }
 }

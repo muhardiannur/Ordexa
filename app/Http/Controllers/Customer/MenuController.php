@@ -1,0 +1,115 @@
+<?php
+
+namespace App\Http\Controllers\Customer;
+
+use App\Enums\OrderStatus;
+use App\Models\Menu;
+use App\Models\Order;
+use App\Models\Table;
+use App\Services\Order\DaftarMenu;
+use App\Services\Order\Keranjang;
+use App\Services\Order\PembayaranPesanan;
+use App\Support\Format;
+use App\Support\JamOperasional;
+use App\Support\PelacakPesanan;
+use App\Support\StatusToko;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Collection;
+
+/** C-01 Menu, C-02 Detail Item, C-10 Halaman Error. */
+class MenuController extends CustomerController
+{
+    public function __construct(
+        private readonly DaftarMenu $menu,
+        private readonly Keranjang $keranjang,
+        private readonly PembayaranPesanan $pembayaran,
+    ) {}
+
+    // Tujuan QR meja.
+    public function show(Request $request, string $tenant, string $kodeMeja): Response
+    {
+        $toko = $this->tenant($request);
+        $meja = Table::query()->where('kode_qr', $kodeMeja)->first();
+
+        if ($meja === null) {
+            return response()->view('customer.error', ['jenis' => 'qr'], 404);
+        }
+
+        $kendala = StatusToko::kendala($toko);
+
+        if ($kendala !== null) {
+            return response()->view('customer.error', [
+                'jenis' => $kendala['jenis'],
+                'namaUsaha' => $toko->nama_usaha,
+                'bukaLagi' => $kendala['buka_lagi'],
+            ]);
+        }
+
+        // Meja diingat sampai pesanan dibuat.
+        $sesi = $this->sesi($request);
+        $sesi->pilihMeja($meja->getKey());
+
+        // Isi keranjang dikelompokkan per menu untuk stepper di baris menu.
+        $isi = $this->keranjang->isi($sesi);
+        $diKeranjang = collect($isi)->groupBy('id_menu');
+        $tutup = JamOperasional::tutupPada($toko->jam_operasional, now());
+
+        return response()->view('customer.menu', [
+            'tenant' => $toko,
+            'meja' => $meja,
+            'logoUrl' => $toko->logo === null ? null : asset('storage/'.$toko->logo),
+            'bukaHingga' => $tutup === null ? null : Format::jam($tutup),
+            'kategori' => $this->menu->semua()->map(fn (Menu $m): array => $this->kartu($m, $diKeranjang->get($m->getKey())))->groupBy('kategori'),
+            'keranjang' => $this->keranjang->ringkasan($sesi, $isi),
+            'pesananAktif' => $this->pesananAktif($request),
+            'urlRiwayat' => route('customer.history', $toko->slug),
+        ]);
+    }
+
+    // Data satu menu untuk baris C-01 dan bottom sheet C-02.
+    /** @return array<string, mixed> */
+    private function kartu(Menu $m, ?Collection $baris): array
+    {
+        return [
+            // Kunci baris hanya diberikan bila menu ini tepat satu baris, supaya stepper tahu baris mana yang diubah.
+            'di_keranjang' => (int) $baris?->sum('jumlah'),
+            'kunci_baris' => $baris?->count() === 1 ? $baris->first()['kunci'] : null,
+            'id_menu' => $m->getKey(),
+            'nama_menu' => $m->nama_menu,
+            'kategori' => $m->kategori,
+            'deskripsi' => $m->deskripsi,
+            'harga' => $m->harga,
+            'foto_url' => $m->foto === null ? null : asset('storage/'.$m->foto),
+            'tersedia' => $this->menu->bisaDipesan($m),
+            'grup' => $m->grupOpsi->map(fn ($g): array => [
+                'id_grup' => $g->getKey(),
+                'nama_grup' => $g->nama_grup,
+                'wajib' => $g->wajib,
+            ] + $this->menu->batas($g) + [
+                'opsi' => $this->menu->opsiDijual($g)->map(fn ($o): array => [
+                    'id_opsi' => $o->getKey(),
+                    'nama_opsi' => $o->nama_opsi,
+                    'tambahan_harga' => $o->tambahan_harga,
+                ])->all(),
+            ])->filter(fn (array $g): bool => $g['opsi'] !== [])->values()->all(),
+        ];
+    }
+
+    // B-09: pesanan terbaru dari perangkat ini yang belum Selesai atau Dibatalkan.
+    /** @return array{kode: string, label: string, url: string}|null */
+    private function pesananAktif(Request $request): ?array
+    {
+        $pesanan = Order::query()->whereKey($this->sesi($request)->pesanan())
+            ->whereNotIn('status_pesanan', [OrderStatus::Selesai, OrderStatus::Dibatalkan])
+            ->latest('id_pesanan')->get()
+            // Yang sudah lewat batas bayar dibatalkan dulu supaya tidak tampil sebagai aktif.
+            ->first(fn (Order $p): bool => ! $this->pembayaran->batalkanBilaLewat($p));
+
+        return $pesanan === null ? null : [
+            'kode' => $pesanan->kode_pesanan,
+            'label' => PelacakPesanan::label($pesanan),
+            'url' => route('customer.order.status', [$this->tenant($request)->slug, $pesanan->kode_pesanan]),
+        ];
+    }
+}

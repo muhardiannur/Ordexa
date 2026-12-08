@@ -22,7 +22,14 @@ final class IdentifyTenant
         $slug = $request->route('tenant');
 
         if ($slug !== null) {
-            $tenant = $slug instanceof Tenant ? $slug : Tenant::query()->where('slug', $slug)->firstOrFail();
+            $tenant = $slug instanceof Tenant ? $slug : Tenant::query()->where('slug', $slug)->first();
+
+            // QR yang menunjuk usaha tak dikenal mendapat layar C-10, bukan halaman 404 umum.
+            if ($tenant === null && $request->routeIs('customer.menu')) {
+                return response()->view('customer.error', ['jenis' => 'qr'], 404);
+            }
+
+            abort_if($tenant === null, 404);
         } else {
             $user = $request->user();
             abort_unless($user?->isOwner() && $user->tenant !== null, 403);

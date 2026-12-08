@@ -15,3 +15,5 @@ Artisan::command('inspire', function () {
 Schedule::command('auth:clear-resets')->daily();
 Schedule::command('ordexa:perpanjang-token-pos')->dailyAt('02:00')->withoutOverlapping();
 Schedule::command('queue:prune-failed --hours=168')->daily();
+// C-08: pesanan QRIS yang dibiarkan melewati batas waktu menjadi Dibatalkan.
+Schedule::command('ordexa:batalkan-pesanan')->everyMinute()->withoutOverlapping();
