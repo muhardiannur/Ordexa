@@ -88,7 +88,7 @@ flowchart TD
 
 | State | Kapan tampil | Yang tampil | Aksi dan tujuan |
 | --- | --- | --- | --- |
-| Menu normal | QR valid, tenant buka | Nama dan meja, menu per kategori (urut nama), foto, harga, tombol tambah. Keranjang mengambang bila ada isi | Ketuk item: C-02. Lihat Keranjang: C-03. Ikon riwayat: C-11 atau C-12 |
+| Menu normal | QR valid, tenant buka | Nama dan meja, menu per kategori (urut nama) dengan chip Semua (awal) dan chip per kategori yang menyaring daftar, foto, harga, tombol tambah. Keranjang mengambang bila ada isi | Ketuk item: C-02. Lihat Keranjang: C-03. Ikon riwayat: C-11 atau C-12 |
 | Ada pesanan aktif | Ada pesanan dari perangkat/sesi yang sama berstatus menunggu atau Diterima | Banner B-09 "Pesanan aktif · ODX-0427 · Pesanan Diterima" (label mengikuti judul kartu C-07) | Lihat status: C-07 |
 | Item habis | Item tidak tersedia | Diredupkan, tanda Habis, tidak bisa ditambah | — |
 | Detail item (C-02) | Mengetuk item | Bottom sheet: foto, deskripsi, grup opsi (wajib atau tidak, tambahan harga), catatan, jumlah | Tambah ke Keranjang |
@@ -184,7 +184,7 @@ flowchart TD
 | C-11 | Ada transaksi | Sesi ada atau tautan valid | Transaksi tenant ini, terbaru di atas, filter tanggal dan status Semua/Lunas/Dibatalkan (bottom sheet); badge baris Lunas atau Dibatalkan | Pilih: C-09 |
 | C-11 | Kosong | Belum ada transaksi | Empty state | |
 | C-12 | Awal | Tidak ada sesi | Kolom email | Kirim Tautan Akses |
-| C-12 | Terkirim | Setelah kirim | Alert "Tautan akses sudah dikirim ke {email}. Buka tautan itu untuk melihat riwayat di {nama tenant}.", tombol Buka Aplikasi Email, "Kirim ulang dalam 00:45" (hitung mundur sebelum boleh kirim lagi) (KT-104) | Buka tautan: C-11 |
+| C-12 | Terkirim | Setelah kirim | Alert "Tautan akses sudah dikirim ke {email}. Buka tautan itu untuk melihat riwayat di {nama tenant}.", tombol Buka Gmail (kotak masuk Gmail di tab baru), "Kirim ulang dalam 00:45" (hitung mundur sebelum boleh kirim lagi) (KT-104) | Buka tautan: C-11 |
 | C-12 | Kedaluwarsa | Tautan lewat batas | Pesan tautan tidak berlaku | Kirim tautan baru |
 | C-09 | Struk digital | Dari C-07 atau C-11, pembayaran tercatat | Rincian transaksi, pembayaran, total, status kirim email | Kirim Ulang Struk ke Email, Kembali |
 | C-09 | Email gagal terkirim | `status_struk` Gagal | Alert error + kirim ulang | Kirim ulang |
@@ -209,7 +209,7 @@ Tautan akses riwayat (C-12, RIW-4) dan kirim ulang struk (C-09, RIW-5). Tabel se
 
 | Varian | Kapan tampil | Yang tampil | Aksi |
 | --- | --- | --- | --- |
-| QR tidak dikenali | Kode meja tidak ada, meja dihapus, atau salah; juga alamat tenant tanpa meja (`/{tenant}`, KT-100) | "QR tidak dikenali", saran memindai ulang atau bertanya ke staf | Tidak ada tautan lanjut |
+| QR tidak dikenali | Kode meja tidak ada, meja dihapus, atau salah; juga alamat tenant tanpa meja (`/{tenant}`, KT-100) | "Kode QR tidak dikenali", saran memindai ulang atau bertanya ke staf | Tidak ada tautan lanjut |
 | Tenant tutup | Di luar jam operasional | "Sedang tutup" dan jam buka kembali (misalnya "Kedai Rimbun buka kembali pukul 08.00.") | Tidak ada |
 | Tenant nonaktif | Langganan **Berakhir**, tenant Ditangguhkan atau Nonaktif, atau integrasi POS Nonaktif / Belum terhubung (KT-48) | "Pemesanan belum tersedia" · "Pemesanan online di tempat ini sedang tidak aktif. Silakan pesan langsung ke kasir." **Tidak membocorkan alasan internal** | Tidak ada |
 

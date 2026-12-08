@@ -12,5 +12,7 @@ Route::prefix('admin')
         // Sementara sampai S-01 Ringkasan Penggunaan (Sprint 4).
         Route::view('/', 'placeholder', ['title' => 'Ringkasan Penggunaan'])->name('admin.dashboard');
 
-        // Sprint 4: /tenant (S-02), /tenant/{id} (S-03), /paket (S-04).
+        // Sementara sampai S-02 dan S-04 dibuat (Sprint 4). S-03 menyusul bersama daftar tenant.
+        Route::view('/tenant', 'placeholder', ['title' => 'Tenant', 'icon' => 'building-2', 'isi' => 'Daftar tenant'])->name('admin.tenants.index');
+        Route::view('/paket', 'placeholder', ['title' => 'Paket Langganan', 'icon' => 'layers', 'isi' => 'Paket langganan'])->name('admin.plans.index');
     });

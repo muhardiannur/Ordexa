@@ -138,6 +138,19 @@ class LoginTest extends TestCase
         }
     }
 
+    public function test_menu_dasbor_yang_belum_dibuat_menampilkan_halaman_sementara(): void
+    {
+        // Owner tidak boleh membuka halaman Super Admin, dan sebaliknya.
+        $this->actingAs(User::factory()->create());
+        $this->get('/dashboard/laporan')->assertOk()->assertSee('Halaman ini sedang disiapkan');
+        $this->get('/admin/tenant')->assertForbidden();
+
+        $this->actingAs(User::factory()->superAdmin()->create());
+        foreach (['/admin/tenant', '/admin/paket'] as $alamat) {
+            $this->get($alamat)->assertOk()->assertSee('Halaman ini sedang disiapkan');
+        }
+    }
+
     public function test_keluar_mengakhiri_sesi_dan_kembali_ke_masuk(): void
     {
         $this->actingAs(User::factory()->create());
@@ -156,5 +169,16 @@ class LoginTest extends TestCase
     private function masuk(string $email, string $sandi = 'password'): TestResponse
     {
         return $this->post('/masuk', ['email' => $email, 'password' => $sandi]);
+    }
+
+    public function test_landing_mengarah_ke_dasbor_bila_sudah_masuk(): void
+    {
+        $this->get('/')->assertSee('Daftar Sekarang')->assertDontSee('Buka Dasbor');
+
+        $this->actingAs(User::factory()->create());
+        $this->get('/')->assertSee('Buka Dasbor')->assertSee(route('dashboard'))->assertDontSee('Daftar Sekarang');
+
+        $this->actingAs(User::factory()->superAdmin()->create());
+        $this->get('/')->assertSee(route('admin.dashboard'))->assertDontSee('Daftar Sekarang');
     }
 }

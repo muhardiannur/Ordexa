@@ -109,8 +109,8 @@
                         </div>
                     @endif
 
-                    {{-- Banner pemberitahuan di bawah judul. --}}
-                    @if ($bannerLain->isNotEmpty())
+                    {{-- Banner pemberitahuan di bawah judul. Banner milik halaman (@section banner) ikut satu tumpukan supaya jaraknya rapat. --}}
+                    @if ($bannerLain->isNotEmpty() || trim($__env->yieldContent('banner')) !== '')
                         <div class="flex flex-col gap-3">
                             @foreach ($bannerLain as $banner)
                                 <x-feedback.banner
@@ -120,6 +120,7 @@
                                     :action-form="$banner['actionForm'] ?? null"
                                 >{{ $banner['message'] }}</x-feedback.banner>
                             @endforeach
+                            @yield('banner')
                         </div>
                     @endif
 

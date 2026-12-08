@@ -38,7 +38,7 @@ Tiap meja punya kode QR unik yang membuka `/{tenant}/meja/{kode_meja}` (C-01). Q
 
 | State | Frame Figma | Kapan tampil | Yang tampil | Aksi dan tujuan |
 | --- | --- | --- | --- | --- |
-| Ada meja | `T-07 · Meja & QR` | Ada meja | Kartu meja (gambar QR, nama, badge Baru; tombol ubah, unduh, hapus), pencarian, jumlah meja, tombol Tambah Meja dan Cetak QR | Tambah Meja: modal jumlah. Ubah atau hapus. Unduh QR. Cetak QR: T-08 |
+| Ada meja | `T-07 · Meja & QR` | Ada meja | Kartu meja (gambar QR, nama, badge Baru; tombol Salin tautan, ubah, unduh, hapus), pencarian, jumlah meja, tombol Tambah Meja dan Cetak QR | Tambah Meja: modal jumlah. Ubah atau hapus. Unduh QR. Cetak QR: T-08 |
 | Belum ada meja | `T-07 · Meja & QR (belum ada meja)` | Belum ada meja | Empty state "Isi jumlah meja, nomor dan kode QR dibuat otomatis" | Tambah Meja |
 | Tambah, form kosong | `T-07 · Tambah Meja (form kosong)` | Modal dibuka | Field Jumlah meja kosong, kotak "Meja baru" berisi "—", info "Sisa kuota: n meja", Simpan nonaktif | Mengisi jumlah |
 | Tambah, terisi | `T-07 · Tambah Meja (terisi)` | Jumlah diisi (contoh 3) | Pratinjau "Meja 13, Meja 14, Meja 15", "Sisa kuota: 3 meja" | Simpan: setelah tambah |

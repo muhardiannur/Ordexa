@@ -17,7 +17,8 @@
         ],
         'Bantuan' => [
             'FAQ' => url('/').'#faq',
-            'halo@ordexa.id' => 'mailto:halo@ordexa.id',
+            // Membuka tulis email Gmail di tab baru, jadi tidak bergantung aplikasi email di komputer.
+            'Hubungi Kami' => 'https://mail.google.com/mail/?view=cm&fs=1&to=ordexaid@gmail.com',
         ],
         'Legal' => [
             'Syarat & Ketentuan' => null,
@@ -43,7 +44,7 @@
                     @foreach ($items as $text => $href)
                         <li class="text-body-sm text-text-secondary">
                             @if ($href)
-                                <a href="{{ $href }}" class="rounded-sm hover:text-text-primary">{{ $text }}</a>
+                                <a href="{{ $href }}" @if (str_starts_with($href, 'https://mail.google.com')) target="_blank" rel="noopener" title="ordexaid@gmail.com" @endif class="rounded-sm hover:text-text-primary">{{ $text }}</a>
                             @else
                                 {{ $text }}
                             @endif

@@ -52,6 +52,15 @@
         'Apakah langganan diperpanjang otomatis?' => 'Tidak. Kamu memperpanjang sendiri lewat QRIS, dan Ordexa mengingatkan sebelum masa aktif berakhir.',
     ];
 
+    // Pengunjung yang sudah masuk diarahkan ke dasbornya, bukan diajak daftar lagi.
+    $pengguna = auth()->user();
+    $dasbor = $pengguna ? \App\Support\LoginAccess::home($pengguna) : null;
+    $tujuanPaket = match (true) {
+        $pengguna === null => url('/daftar'),
+        $pengguna->isSuperAdmin() => url('/admin/paket'),
+        default => url('/dashboard/langganan'),
+    };
+
     // Lebar maksimal isi, dipakai semua bagian.
     $container = 'mx-auto w-full max-w-max-content-width';
 @endphp
@@ -65,7 +74,8 @@
                 <h1 class="text-h1 text-text-primary xl:text-display">Pesan dari meja, langsung masuk kasir.</h1>
                 <p class="max-w-125 text-body text-text-secondary">Pelanggan scan QR, pilih menu, dan pesan dari ponselnya. Kasirmu tidak perlu mengetik ulang.</p>
                 <div class="flex flex-wrap items-center gap-3">
-                    <x-action.button :size="52" :href="url('/daftar')">Daftar Sekarang</x-action.button>
+                    {{-- teks sendiri: tidak ada di Figma ("Buka Dasbor") --}}
+                    <x-action.button :size="52" :href="$dasbor ?? url('/daftar')">{{ $dasbor ? 'Buka Dasbor' : 'Daftar Sekarang' }}</x-action.button>
                     <x-action.button variant="secondary" :size="52" href="#cara-kerja">Lihat Cara Kerja</x-action.button>
                 </div>
                 <ul class="flex flex-wrap items-center gap-x-8 gap-y-3 pt-6">
@@ -176,7 +186,7 @@
                             :description="$plan['deskripsi'] ?? null"
                             :features="$plan['fitur'] ?? []"
                             :popular="$plan['populer'] ?? false"
-                            :cta-href="url('/daftar')"
+                            :cta-href="$tujuanPaket"
                         />
                     @endforeach
                 </div>
@@ -193,7 +203,7 @@
         <div class="{{ $container }} grid items-start gap-10 lg:grid-cols-3 lg:gap-10">
             <div class="flex flex-col items-start gap-3">
                 <x-public.section-header align="left" eyebrow="FAQ" title="Pertanyaan yang sering ditanyakan" />
-                <p class="text-body text-text-secondary">Belum terjawab? Kirim email ke <a href="mailto:halo@ordexa.id" class="rounded-sm text-text-link underline">halo@ordexa.id</a>.</p>
+                <p class="text-body text-text-secondary">Belum terjawab? <a href="https://mail.google.com/mail/?view=cm&amp;fs=1&amp;to=ordexaid@gmail.com" target="_blank" rel="noopener" title="ordexaid@gmail.com" class="rounded-sm text-text-link underline">Hubungi kami lewat email</a>.</p>
             </div>
             <div class="flex flex-col gap-3 lg:col-span-2">
                 @foreach ($faqs as $question => $answer)
@@ -204,13 +214,13 @@
         </div>
     </section>
 
-    {{-- Ajakan terakhir untuk daftar atau masuk. --}}
+    {{-- Ajakan terakhir: daftar atau masuk, atau ke dasbor bila sudah masuk. teks sendiri: tidak ada di Figma (versi sudah masuk) --}}
     <x-public.dark-cta
         title="Siap menerima pesanan lewat QR?"
-        description="Daftar, pilih paket, bayar, dan ikuti panduan singkat untuk menerima pesanan pertama!"
-        primary-label="Daftar Sekarang"
-        :primary-href="url('/daftar')"
-        secondary-label="Masuk"
-        :secondary-href="url('/masuk')"
+        :description="$dasbor ? 'Lanjutkan dari dasbor untuk mengatur usahamu.' : 'Daftar, pilih paket, bayar, dan ikuti panduan singkat untuk menerima pesanan pertama!'"
+        :primary-label="$dasbor ? 'Buka Dasbor' : 'Daftar Sekarang'"
+        :primary-href="$dasbor ?? url('/daftar')"
+        :secondary-label="$dasbor ? null : 'Masuk'"
+        :secondary-href="$dasbor ? null : url('/masuk')"
     />
 @endsection

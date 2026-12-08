@@ -35,12 +35,12 @@
     @isset($action)
         {{ $action }}
     @elseif ($actionLabel && $actionHref)
-        <a href="{{ $actionHref }}" class="-my-2.5 inline-flex py-2.5 items-center gap-1 rounded-sm text-body-sm-strong text-text-primary">
+        <a href="{{ $actionHref }}" class="-my-2.5 inline-flex py-2.5 shrink-0 items-center gap-1 rounded-sm text-body-sm-strong whitespace-nowrap text-text-primary">
             {{ $actionLabel }}
             <x-icon name="chevron-right" :size="16" class="text-icon-primary" />
         </a>
     @elseif ($actionLabel && $actionForm)
-        <button type="submit" form="{{ $actionForm }}" class="-my-2.5 inline-flex py-2.5 items-center gap-1 rounded-sm text-body-sm-strong text-text-primary">
+        <button type="submit" form="{{ $actionForm }}" class="-my-2.5 inline-flex py-2.5 shrink-0 items-center gap-1 rounded-sm text-body-sm-strong whitespace-nowrap text-text-primary">
             {{ $actionLabel }}
             <x-icon name="chevron-right" :size="16" class="text-icon-primary" />
         </button>

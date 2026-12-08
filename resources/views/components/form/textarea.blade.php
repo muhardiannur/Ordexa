@@ -12,13 +12,15 @@
     'maxlength' => 100,
     'overLimitMessage' => null,
     'disabled' => false,
+    'keepOld' => true,
 ])
 
 @php
     $errorKey = rtrim(str_replace(['[]', '[', ']'], ['', '.', ''], $name), '.');
     $id ??= str_replace('.', '-', $errorKey);
     $error ??= isset($errors) ? $errors->first($errorKey) : null;
-    $value = str_replace("\r\n", "\n", (string) old($errorKey, $value));
+    // keep-old="false": form berulang di satu halaman tidak ikut terisi ulang dari form lain.
+    $value = str_replace("\r\n", "\n", (string) ($keepOld ? old($errorKey, $value) : $value));
     $maxlength = (int) $maxlength;
     $overLimitMessage ??= "Catatan maksimal {$maxlength} karakter.";
 @endphp

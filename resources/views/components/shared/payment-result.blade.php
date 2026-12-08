@@ -19,7 +19,7 @@
     @if ($status === 'success')
         <span class="flex size-20 items-center justify-center rounded-full bg-success-subtle">
             <span class="flex size-14 items-center justify-center rounded-full bg-success-main text-icon-on-primary">
-                <x-icon name="check" :size="28" class="stroke-strong" />
+                <x-icon name="check" :size="26" class="stroke-strong" />
             </span>
         </span>
         <div class="flex flex-col gap-1">

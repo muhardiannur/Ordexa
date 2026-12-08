@@ -25,13 +25,15 @@
     @endsection
 @endif
 
+@section('banner')
+    {{-- teks sendiri: tidak ada di Figma. TBD: KT-26 --}}
+    @if ($penuh)
+        <x-feedback.banner color="warning" action-label="Ubah Paket" :action-href="route('subscription.index')">Kuota menu paket {{ $namaPaket }} sudah penuh.</x-feedback.banner>
+    @endif
+@endsection
+
 @section('content')
     <div class="flex flex-col gap-4">
-        {{-- teks sendiri: tidak ada di Figma. TBD: KT-26 --}}
-        @if ($penuh)
-            <x-feedback.banner color="warning" action-label="Ubah Paket" :action-href="route('subscription.index')">Kuota menu paket {{ $namaPaket }} sudah penuh.</x-feedback.banner>
-        @endif
-
         @if ($totalMenu === 0)
             <x-owner.menu-empty-state :create-href="$alamatTambah" :pos-href="route('pos.index')" :pos-connected="$posTerhubung" :quota-full="$penuh" />
         @else
