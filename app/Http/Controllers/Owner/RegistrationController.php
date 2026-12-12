@@ -8,6 +8,7 @@ use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Owner\RegisterRequest;
 use App\Models\Payment;
+use App\Models\Subscription;
 use App\Models\SubscriptionPlan;
 use App\Models\Tenant;
 use App\Models\User;
@@ -35,6 +36,9 @@ class RegistrationController extends Controller
 
     /** Sesudah lunas, sesi pendaftaran hanya boleh memasukkan Owner dalam selang ini (menit). */
     private const BATAS_MASUK_OTOMATIS = 30;
+
+    /** Nilai pilihan "Coba gratis" di P-03, pengganti id_paket. */
+    private const COBA = 'coba';
 
     // Layanan penagihan dan pengatur tenant aktif.
     public function __construct(
@@ -144,12 +148,20 @@ class RegistrationController extends Controller
         return view('owner.register.plan', ['plans' => $this->pilihanPaket(), 'payment' => $payment]);
     }
 
-    /** P-03: tombol "Bayar & Aktifkan Akun" dan "Coba Lagi". */
+    /** P-03: tombol "Bayar & Aktifkan Akun", "Mulai Coba Gratis", dan "Coba Lagi". */
     public function pay(Request $request): RedirectResponse
     {
         $tenant = $this->pendaftar($request);
 
         if ($tenant?->status !== TenantStatus::MenungguPembayaran) {
+            return redirect()->route('register.plan');
+        }
+
+        // Masa coba gratis langsung aktif tanpa QRIS.
+        if ($request->input('id_paket') === self::COBA && ($paketCoba = SubscriptionPlan::untukCoba()) !== null) {
+            $this->billing->startTrial($tenant, $paketCoba);
+            $request->session()->put('daftar.coba', now()->timestamp);
+
             return redirect()->route('register.plan');
         }
 
@@ -184,8 +196,9 @@ class RegistrationController extends Controller
         $user = $request->user();
 
         if ($user === null) {
-            // Masuk otomatis hanya bila pembayaran dari sesi ini baru saja lunas.
-            $lunas = $this->konteks->run($tenant, fn () => Payment::query()
+            // Masuk otomatis hanya bila sesi ini baru saja memulai masa coba atau pembayarannya lunas.
+            $lunas = (int) $request->session()->get('daftar.coba') >= now()->subMinutes(self::BATAS_MASUK_OTOMATIS)->timestamp
+                || $this->konteks->run($tenant, fn () => Payment::query()
                 ->whereKey($request->session()->get('daftar.pembayaran'))
                 ->where('status_pembayaran', PaymentStatus::Dibayar)
                 ->where('updated_at', '>=', now()->subMinutes(self::BATAS_MASUK_OTOMATIS))
@@ -206,11 +219,13 @@ class RegistrationController extends Controller
         }
 
         $request->session()->forget('daftar');
+        // Dialog berhasil menyesuaikan: masa coba atau pembayaran.
+        $coba = (bool) $this->konteks->run($tenant, fn () => Subscription::terkini()?->masa_coba);
 
         return view('owner.register.plan', [
             'plans' => $this->pilihanPaket(),
-            'selected' => $tenant->id_paket,
-            'success' => ['nama_usaha' => $tenant->nama_usaha, 'email' => $owner?->email],
+            'selected' => $coba ? self::COBA : $tenant->id_paket,
+            'success' => ['nama_usaha' => $tenant->nama_usaha, 'email' => $owner?->email, 'coba' => $coba],
         ]);
     }
 
@@ -251,11 +266,21 @@ class RegistrationController extends Controller
     /** @return list<array<string, mixed>> */
     private function pilihanPaket(): array
     {
-        return $this->paketAktif()->map(fn (SubscriptionPlan $paket): array => [
+        $paket = $this->paketAktif()->map(fn (SubscriptionPlan $paket): array => [
             'id_paket' => $paket->id_paket,
             'nama_paket' => $paket->nama_paket,
             'harga' => $paket->harga,
             'ringkasan' => $paket->ringkasan(),
         ])->all();
+
+        // Masa coba tampil paling atas dan terpilih sejak awal. teks sendiri: tidak ada di Figma
+        $paketCoba = SubscriptionPlan::untukCoba();
+
+        return $paketCoba === null ? $paket : [[
+            'id_paket' => self::COBA,
+            'nama_paket' => 'Coba gratis '.config('ordexa.langganan.coba_hari').' hari',
+            'harga' => 0,
+            'ringkasan' => 'Fitur paket '.$paketCoba->nama_paket.'. Tanpa bayar, dihitung mulai hari ini.',
+        ], ...$paket];
     }
 }

@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Services\Midtrans\MidtransException;
 use App\Services\Midtrans\QrisTagihan;
 use App\Services\QrCode\QrisQrRenderer;
+use App\Support\MasaLangganan;
 use App\Support\TenantContext;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -25,7 +26,7 @@ use Illuminate\Support\Facades\Mail;
 /**
  * Pembelian langganan lewat QRIS (P-03 dan T-13) dan akibat pembayarannya.
  * Alurnya: baris langganan "menunggu" -> baris pembayaran per percobaan -> charge Midtrans ->
- * webhook sukses -> activate().
+ * webhook sukses -> activate(). Masa coba gratis aktif lewat startTrial(), tanpa tagihan.
  */
 class SubscriptionBilling
 {
@@ -153,25 +154,15 @@ class SubscriptionBilling
 
             // Perpanjangan paket yang sama menyambung dari akhir periode berjalan.
             // TBD: KT-09 ganti paket memulai periode baru hari ini, tanpa prorata.
-            $mulai = $berjalan !== null && $berjalan->id_paket === $langganan->id_paket
+            // Sesudah masa coba, paket apa pun mulai hari ini dan sisa harinya ditambahkan di akhir.
+            $coba = (bool) $berjalan?->masa_coba;
+            $mulai = $berjalan !== null && ! $coba && $berjalan->id_paket === $langganan->id_paket
                 ? $berjalan->tanggal_berakhir->copy()->addDay()->max(today())
                 : today();
 
-            $langganan->update([
-                'status' => SubscriptionStatus::Aktif,
-                'tanggal_mulai' => $mulai,
-                'tanggal_berakhir' => $this->akhirPeriode($mulai, $paket),
-            ]);
-            $this->akhiriSelain($langganan);
+            $akhir = $this->akhirPeriode($mulai, $paket)->addDays($coba ? MasaLangganan::sisaCoba($berjalan) : 0);
 
-            // Status Ditangguhkan atau Nonaktif dari Super Admin tidak diubah oleh pembayaran.
-            $baru = $tenant->status === TenantStatus::MenungguPembayaran;
-            $tenant->forceFill([
-                'id_paket' => $paket->id_paket,
-                'status' => $baru ? TenantStatus::Aktif : $tenant->status,
-            ])->save();
-
-            return $baru ? ['tenant' => $tenant] : [];
+            return $this->berlakukan($tenant, $langganan, $paket, $mulai, $akhir) ? ['tenant' => $tenant] : [];
         });
 
         if ($aktivasi === false) {
@@ -186,6 +177,77 @@ class SubscriptionBilling
         }
 
         return true;
+    }
+
+    /**
+     * P-03: aktifkan masa coba gratis tanpa pembayaran, sekali per tenant (hanya sebelum pembelian pertama).
+     * Masa 14 hari dihitung sejak hari ini.
+     */
+    public function startTrial(Tenant $tenant, SubscriptionPlan $paket): void
+    {
+        $baru = $this->konteks->run($tenant, fn (): bool => DB::transaction(function () use ($tenant, $paket): bool {
+            // Baris tenant dikunci supaya klik ganda tidak membuat dua masa coba.
+            $baris = Tenant::query()->lockForUpdate()->findOrFail($tenant->getKey());
+
+            if ($baris->status !== TenantStatus::MenungguPembayaran) {
+                return false;
+            }
+
+            $langganan = Subscription::query()->create(['id_paket' => $paket->id_paket, 'status' => SubscriptionStatus::Menunggu, 'masa_coba' => true]);
+
+            return $this->berlakukan($baris, $langganan, $paket, today(), today()->addDays((int) config('ordexa.langganan.coba_hari')));
+        }));
+
+        if ($baru) {
+            $this->kirimAktivasi($tenant);
+        }
+    }
+
+    /**
+     * Dipanggil saat POS terhubung: catat outlet yang dipakai mencoba.
+     * Salah bila outlet Pawoon itu sudah pernah dipakai mencoba oleh akun lain. Butuh tenant aktif.
+     */
+    public function catatOutletCoba(string $idOutlet): bool
+    {
+        $langganan = Subscription::terkini();
+
+        // Sudah berlangganan: outletnya tidak perlu dicatat.
+        if ($langganan === null || ! $langganan->masa_coba) {
+            return true;
+        }
+
+        // Outlet tiruan sama untuk semua akun, jadi tidak diperiksa di komputer pengembang.
+        if (! config('pawoon.fake') && Subscription::query()->withoutGlobalScopes()
+            ->where('outlet_coba', $idOutlet)->where('id_tenant', '!=', $langganan->id_tenant)->exists()) {
+            return false;
+        }
+
+        // Outlet pertama saja yang dicatat.
+        if ($langganan->outlet_coba === null) {
+            $langganan->update(['outlet_coba' => $idOutlet]);
+        }
+
+        return true;
+    }
+
+    // Jadikan langganan ini paket yang berjalan; benar bila tenant baru pertama kali aktif.
+    private function berlakukan(Tenant $tenant, Subscription $langganan, SubscriptionPlan $paket, Carbon $mulai, Carbon $akhir): bool
+    {
+        $langganan->update([
+            'status' => SubscriptionStatus::Aktif,
+            'tanggal_mulai' => $mulai,
+            'tanggal_berakhir' => $akhir,
+        ]);
+        $this->akhiriSelain($langganan);
+
+        // Status Ditangguhkan atau Nonaktif dari Super Admin tidak diubah oleh pembayaran.
+        $baru = $tenant->status === TenantStatus::MenungguPembayaran;
+        $tenant->forceFill([
+            'id_paket' => $paket->id_paket,
+            'status' => $baru ? TenantStatus::Aktif : $tenant->status,
+        ])->save();
+
+        return $baru;
     }
 
     // Tanggal terakhir satu periode paket.

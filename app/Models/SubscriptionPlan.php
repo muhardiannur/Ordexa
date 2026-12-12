@@ -48,6 +48,12 @@ class SubscriptionPlan extends Model
         $query->where('status_paket', PlanStatus::Aktif);
     }
 
+    // Paket yang fiturnya dipakai selama masa coba: yang direkomendasikan, kalau tidak ada yang termurah.
+    public static function untukCoba(): ?self
+    {
+        return static::query()->aktif()->orderByDesc('populer')->orderBy('harga')->orderBy('id_paket')->first();
+    }
+
     /** Batas jumlah menu; null = tanpa batas. */
     public function maksMenu(): ?int
     {

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** langganan: satu baris per pembelian (menunggu sampai dibayar). */
+/** langganan: satu baris per pembelian (menunggu sampai dibayar), atau satu baris masa coba gratis. */
 class Subscription extends Model
 {
     use BelongsToTenant;
@@ -24,6 +24,8 @@ class Subscription extends Model
         'tanggal_mulai',
         'tanggal_berakhir',
         'status',
+        'masa_coba',
+        'outlet_coba',
     ];
 
     // Tanggal dibaca sebagai objek tanggal, status sebagai enum.
@@ -33,6 +35,7 @@ class Subscription extends Model
             'tanggal_mulai' => 'date',
             'tanggal_berakhir' => 'date',
             'status' => SubscriptionStatus::class,
+            'masa_coba' => 'boolean',
         ];
     }
 
