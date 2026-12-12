@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\SuperAdmin\DashboardController;
+use App\Http\Controllers\SuperAdmin\SubscriptionPlanController;
+use App\Http\Controllers\SuperAdmin\TenantController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -9,10 +12,21 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('admin')
     ->middleware(['auth', 'role:super-admin'])
     ->group(function (): void {
-        // Sementara sampai S-01 Ringkasan Penggunaan (Sprint 4).
-        Route::view('/', 'placeholder', ['title' => 'Ringkasan Penggunaan'])->name('admin.dashboard');
+        // S-01 Ringkasan Penggunaan.
+        Route::get('/', DashboardController::class)->name('admin.dashboard');
 
-        // Sementara sampai S-02 dan S-04 dibuat (Sprint 4). S-03 menyusul bersama daftar tenant.
-        Route::view('/tenant', 'placeholder', ['title' => 'Tenant', 'icon' => 'building-2', 'isi' => 'Daftar tenant'])->name('admin.tenants.index');
-        Route::view('/paket', 'placeholder', ['title' => 'Paket Langganan', 'icon' => 'layers', 'isi' => 'Paket langganan'])->name('admin.plans.index');
+        // S-02 Daftar Tenant, S-03 Detail Tenant, dan perubahan status lewat dialog konfirmasi.
+        Route::prefix('tenant')->whereNumber('tenant')->group(function (): void {
+            Route::get('/', [TenantController::class, 'index'])->name('admin.tenants.index');
+            Route::get('/{tenant}', [TenantController::class, 'show'])->name('admin.tenants.show');
+            Route::patch('/{tenant}/status', [TenantController::class, 'changeStatus'])->name('admin.tenants.status');
+        });
+
+        // S-04 Paket Langganan: buat, ubah, nonaktifkan atau aktifkan kembali.
+        Route::prefix('paket')->whereNumber('paket')->group(function (): void {
+            Route::get('/', [SubscriptionPlanController::class, 'index'])->name('admin.plans.index');
+            Route::post('/', [SubscriptionPlanController::class, 'store'])->name('admin.plans.store');
+            Route::put('/{paket}', [SubscriptionPlanController::class, 'update'])->name('admin.plans.update');
+            Route::patch('/{paket}/status', [SubscriptionPlanController::class, 'toggleStatus'])->name('admin.plans.status');
+        });
     });

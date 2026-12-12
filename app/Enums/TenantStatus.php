@@ -27,7 +27,7 @@ enum TenantStatus: string
         return match ($this) {
             self::Aktif => 'success',
             self::Ditangguhkan => 'warning',
-            self::Nonaktif => 'neutral',
+            self::Nonaktif => 'neutral-dashed',
             self::MenungguPembayaran => 'warning',
         };
     }
