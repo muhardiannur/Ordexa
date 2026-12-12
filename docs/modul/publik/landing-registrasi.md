@@ -24,7 +24,7 @@ Sprint: 1. Kode: `Owner\RegistrationController`, view `owner/landing`, `owner/re
 ## 2. Alur (PRD 7.4 langkah 1–3)
 
 1. Calon tenant membuka P-01, lalu mendaftar di P-02 (nama usaha, nama owner, email, kata sandi).
-2. Di P-03 memilih paket dan membayar langganan lewat QRIS.
+2. Di P-03 memilih paket dan membayar langganan lewat QRIS. Atau memilih **Coba gratis 14 hari**, langsung aktif tanpa QRIS.
 3. Sistem mengaktifkan akun tenant setelah pembayaran terverifikasi lewat webhook Midtrans, mengirim email aktivasi, dan mengarahkan Owner ke dasbor (P-06).
 
 ```mermaid
@@ -33,6 +33,7 @@ flowchart TD
   P01 -->|"Masuk"| P04["P-04 Login"]
   P02 -->|"Lanjut"| P03["P-03 Paket dan Pembayaran"]
   P03 -->|"Bayar dan Aktifkan Akun"| QR1(["Modal QRIS langganan"])
+  P03 -->|"Mulai Coba Gratis"| P06
   QR1 -->|"pembayaran berhasil (webhook)"| P06["P-06 Onboarding"]
   QR1 -->|"batal atau gagal"| P03
 ```
@@ -49,6 +50,7 @@ Lanjutan alur (onboarding) ada di [onboarding-profil.md](../owner/onboarding-pro
 
 Aturan:
 - Data paket dan harga diambil dari tabel `paket_langganan` (bukan teks tetap).
+- Di atas tiga kartu harga ada kartu lebar "Coba gratis 14 hari" dengan tombol ke P-02, tidak tampil untuk yang sudah masuk (11 Des 2026). Masa coba tidak ditulis di tiap kartu karena fiturnya selalu paket Basic.
 - Catatan di bawah harga hanya: "Dibayar per bulan lewat QRIS, tanpa perpanjangan otomatis." (diputuskan 28 Nov 2026). Biaya transaksi QRIS tidak disebut di landing page; nama penyedia pembayaran juga tidak.
 - Susunan section: Navbar 72 → Hero → Cara Kerja → Fitur → Integrasi POS → Harga → FAQ → CTA gelap → Footer (lihat [design.md](../../design.md) bagian 5 Publik).
 - Nama Pawoon baru disebut mulai section Integrasi POS ke bawah; navbar, Hero, Cara Kerja, dan Fitur menulis "kasir" atau "POS kasir" (diputuskan 5 Des 2026).
@@ -88,7 +90,8 @@ Aturan:
 Aturan:
 - Tombol bayar **langsung** membuka modal QRIS; tidak ada langkah pilih metode atau bank (VA dihapus 10 Nov 2026).
 - Transisi ke "berhasil" **otomatis mengikuti webhook Midtrans**. Tidak ada tombol Simulasi.
-- Akun tenant aktif dan email aktivasi dikirim **setelah** webhook sukses, bukan saat tombol Bayar ditekan.
+- **Coba gratis 14 hari** tampil paling atas dan terpilih sejak awal: tombol "Mulai Coba Gratis", tanpa modal QRIS dan tanpa baris pembayaran. Akun langsung aktif, email aktivasi dikirim, lalu dialog "Masa coba gratis aktif" (teks sendiri). Aturan masa coba: [langganan.md](../owner/langganan.md) bagian 3.
+- Paket berbayar: akun tenant aktif dan email aktivasi dikirim **setelah** webhook sukses, bukan saat tombol Bayar ditekan.
 - Modal pembayaran langganan ini dipakai ulang di T-13 (komponen `subscription-qris-modal`, [design.md](../../design.md) 8.11).
 - Kartu paket yang tidak dipilih berborder tipis `border-strong` 1px; yang dipilih border primary tebal.
 - Status pembayaran langganan: Menunggu, Dibayar, Gagal, Kedaluwarsa ([data-dan-status.md](../../data-dan-status.md) 2.2).
@@ -111,7 +114,6 @@ Navbar publik, layout auth split (panel kiri 560 + form kanan), `plan-card-selec
 ## 8. TBD modul ini
 
 - Harga dan batasan fitur paket; apakah integrasi POS termasuk di semua paket.
-- Apakah ada free trial untuk tenant baru.
 - Rute P-02/P-03 berada di luar middleware `auth` padahal dokumen struktur lama menaruhnya di `owner.php` (auth). Bagaimana P-03 mengenali akun yang baru dibuat di P-02 (sesi login otomatis atau token sementara).
 - Batas waktu QRIS langganan (hitung mundur).
 - Perilaku bila calon tenant meninggalkan P-03 tanpa membayar (akun menunggu pembayaran: dihapus otomatis atau bisa dilanjutkan lewat login).

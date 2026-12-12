@@ -271,49 +271,49 @@ Alur utama dulu (menu → item → keranjang → checkout → QRIS → status), 
 
 ### 4.1 Pemantauan pesanan · T-02, T-03, T-10 · [pesanan](../modul/owner/pesanan.md) · Figma OW
 
-- [ ] **W** T-02 tabel pesanan: tab Semua, Aktif, Gagal Terkirim, Selesai (dengan jumlah), pencarian kode, filter meja dan status POS, kolom Status (badge) dan Terkirim ke POS (teks), pembaruan otomatis (data baru ke halaman 1, tidak pindah halaman sendiri)
-- [ ] **W** T-02 penanda baris: pesanan baru bergaris kiri primary, baris gagal bergaris kiri merah
-- [ ] **W** T-02 banner B-03 (gagal terkirim) dengan tautan ke tab Gagal Terkirim
-- [ ] **W** T-02 empty state: belum ada pesanan, dan tab Gagal Terkirim kosong
-- [ ] **W** Menu titik tiga: Lihat detail; Kirim ulang ke POS (hanya baris Gagal Terkirim) + toast, baris diperbarui (Mengirim… lalu Berhasil atau Gagal), banner hilang bila tidak ada gagal lain
-- [ ] **W** Pesanan tunai Gagal terkirim tampil di tab Gagal Terkirim dengan badge "Belum dibayar" (tidak digambar, teks sendiri; KT-105)
-- [ ] **W** T-03 panel samping detail (hanya baca): kode, badge status, meja, waktu, email, pembayaran, Terkirim ke POS, item + opsi + catatan, total, timeline status; tombol Kirim ulang pada baris Gagal
-- [ ] **W** T-10 riwayat: filter rentang tanggal, pencarian, kolom Waktu/Meja/Total/Metode/Status/Terkirim ke POS, Ekspor CSV (seluruh hasil filter), pagination 7, state kosong
+- [x] **W** T-02 tabel pesanan: tab Semua, Aktif, Gagal Terkirim, Selesai (dengan jumlah), pencarian kode, filter meja dan status POS, kolom Status (badge) dan Terkirim ke POS (teks), pembaruan otomatis (data baru ke halaman 1, tidak pindah halaman sendiri)
+- [x] **W** T-02 penanda baris: pesanan baru bergaris kiri primary, baris gagal bergaris kiri merah
+- [x] **W** T-02 banner B-03 (gagal terkirim) dengan tautan ke tab Gagal Terkirim
+- [x] **W** T-02 empty state: belum ada pesanan, dan tab Gagal Terkirim kosong
+- [x] **W** Menu titik tiga: Lihat detail; Kirim ulang ke POS (hanya baris Gagal Terkirim) + toast, baris diperbarui (Mengirim… lalu Berhasil atau Gagal), banner hilang bila tidak ada gagal lain
+- [x] **W** Pesanan tunai Gagal terkirim tampil di tab Gagal Terkirim dengan badge "Belum dibayar" (tidak digambar, teks sendiri; KT-105)
+- [x] **W** T-03 panel samping detail (hanya baca): kode, badge status, meja, waktu, email, pembayaran, Terkirim ke POS, item + opsi + catatan, total, timeline status; tombol Kirim ulang pada baris Gagal
+- [x] **W** T-10 riwayat: filter rentang tanggal, pencarian, kolom Waktu/Meja/Total/Metode/Status/Terkirim ke POS, Ekspor CSV (seluruh hasil filter), pagination 7, state kosong
 
 ### 4.2 Notifikasi · T-15 · [pesanan](../modul/owner/pesanan.md)
 
-- [ ] **P** `notification-panel` dari ikon lonceng: ada notifikasi (judul, keterangan, waktu; belum dibaca bertanda titik primary; tiap item ke halaman terkait; maksimal 5 terbaru tanpa "Lihat semua", KT-53) dan belum ada notifikasi ("Belum ada notifikasi")
-- [ ] **P** Dot notifikasi di `notification-button` bila ada yang belum dibaca; tandai sudah dibaca
-- [ ] **P** Suara saat pesanan baru
-- [ ] **P** Jenis notifikasi sesuai frame Figma: pesanan baru, gagal terkirim, langganan akan berakhir / masa tenggang, menu belum punya produk POS
+- [x] **P** `notification-panel` dari ikon lonceng: ada notifikasi (judul, keterangan, waktu; belum dibaca bertanda titik primary; tiap item ke halaman terkait; maksimal 5 terbaru tanpa "Lihat semua", KT-53) dan belum ada notifikasi ("Belum ada notifikasi")
+- [x] **P** Dot notifikasi di `notification-button` bila ada yang belum dibaca; tandai sudah dibaca
+- [x] **P** Suara saat pesanan baru
+- [x] **P** Jenis notifikasi sesuai frame Figma: pesanan baru, gagal terkirim, langganan akan berakhir / masa tenggang, menu belum punya produk POS
 
 ### 4.3 Dashboard dan laporan · T-01, T-09 · [ringkasan-laporan](../modul/owner/ringkasan-laporan.md) · Figma OW
 
-- [ ] **W** T-01: blok Perlu tindakan (maksimal 3 baris urut prioritas, bukan banner, warna tema status: pesanan Gagal Terkirim, POS belum terhubung atau terputus, menu tanpa produk POS, langganan akan berakhir / Masa Tenggang; saat tidak ada kondisi pakai varian Kosong "Semua beres. Tidak ada yang perlu ditindak."), 4 KPI, 5 pesanan terbaru, 5 menu terlaris, grafik pendapatan 7 hari (batang hari ini primary), status sistem dan pemakaian paket
-- [ ] **W** T-01 state: ada data, belum ada pesanan (KPI nol + empty state per blok), setup belum selesai (kartu progres menggantikan Perlu tindakan)
-- [ ] **W** T-09: pilihan periode Harian, Mingguan, Bulanan (segmented kiri) dan pemilih tanggal (kanan, sejajar Ekspor); KPI (pendapatan, jumlah pesanan dengan rincian QRIS dan tunai, rata-rata per pesanan, item terjual); grafik pendapatan per hari; state belum ada data
-- [ ] **P** T-09 menu terlaris dan penjualan per kategori (maksimal 5 baris)
-- [ ] **P** T-09 dropdown Ekspor (CSV atau Excel) + toast "Laporan diunduh"
-- [ ] **P** Fitur yang tidak termasuk paket tenant disembunyikan (KT-10): menu Laporan di sidebar, tombol Ekspor T-09, Ekspor CSV T-10
-- [ ] **W** Drawer paket S-04 tanpa toggle Integrasi POS (selalu termasuk, KT-10); toggle hanya Laporan penjualan dan Ekspor
+- [x] **W** T-01: blok Perlu tindakan (maksimal 3 baris urut prioritas, bukan banner, warna tema status: pesanan Gagal Terkirim, POS belum terhubung atau terputus, menu tanpa produk POS, langganan akan berakhir / Masa Tenggang; saat tidak ada kondisi pakai varian Kosong "Semua beres. Tidak ada yang perlu ditindak."), 4 KPI, 5 pesanan terbaru, 5 menu terlaris, grafik pendapatan 7 hari (batang hari ini primary), status sistem dan pemakaian paket
+- [x] **W** T-01 state: ada data, belum ada pesanan (KPI nol + empty state per blok), setup belum selesai (kartu progres menggantikan Perlu tindakan)
+- [x] **W** T-09: pilihan periode Harian, Mingguan, Bulanan (segmented kiri) dan pemilih tanggal (kanan, sejajar Ekspor); KPI (pendapatan, jumlah pesanan dengan rincian QRIS dan tunai, rata-rata per pesanan, item terjual); grafik pendapatan per hari; state belum ada data (pemilih tanggal memakai input tanggal/bulan bawaan browser, lihat keputusan-terbuka log 10 Des 2026)
+- [x] **P** T-09 menu terlaris dan penjualan per kategori (maksimal 5 baris)
+- [x] **P** T-09 dropdown Ekspor (CSV atau Excel) + toast "Laporan {periode} berhasil diunduh" (teks Figma)
+- [x] **P** Fitur yang tidak termasuk paket tenant disembunyikan (KT-10): menu Laporan di sidebar, tombol Ekspor T-09, Ekspor CSV T-10
+- [x] **W** Drawer paket S-04 tanpa toggle Integrasi POS (selalu termasuk, KT-10); toggle hanya Laporan penjualan dan Ekspor
 
 ### 4.4 Masa tenggang · [langganan](../modul/owner/langganan.md)
 
-- [ ] **P** Pengingat di blok Perlu tindakan T-01
-- [ ] **P** T-13 state masa tenggang: chip Tenggang (warning, label KT-80), "Berakhir … · masa tenggang sampai …", banner B-08 dengan teks dari frame Figma, tombol Perpanjang dan Ubah Paket
-- [ ] **P** T-13 state langganan berakhir (tidak digambar, teks sendiri; Owner hanya bisa membuka T-13): chip Berakhir (error), hanya Perpanjang Sekarang (KT-80)
-- [ ] **P** Template email pengingat jatuh tempo dan masuk masa tenggang
+- [x] **P** Pengingat di blok Perlu tindakan T-01
+- [x] **P** T-13 state masa tenggang: chip Tenggang (warning, label KT-80), "Berakhir … · masa tenggang sampai …", banner B-08 dengan teks dari frame Figma, tombol Perpanjang dan Ubah Paket
+- [x] **P** T-13 state langganan berakhir (tidak digambar, teks sendiri; Owner hanya bisa membuka T-13): chip Berakhir (error), hanya Perpanjang Sekarang (KT-80)
+- [x] **P** Template email pengingat jatuh tempo dan masuk masa tenggang
 
 ### 4.5 Super Admin · S-01 s.d. S-04 · [tenant](../modul/super-admin/tenant.md), [paket](../modul/super-admin/paket.md) · Figma SA
 
-- [ ] **W** S-02 tabel tenant: tab Semua, Aktif, Ditangguhkan, Nonaktif (dengan jumlah), pencarian, filter paket, kolom Tenant (logo + nama + email), Paket, Status, Langganan berakhir, menu aksi (sesuai status); pagination 7; state kosong; tanpa kolom pesanan dan Integrasi POS
-- [ ] **W** S-02 dialog Tangguhkan dan Nonaktifkan (konfirmasi + alasan), toast, baris berubah (Ditangguhkan warning, Nonaktif netral); Aktifkan kembali
-- [ ] **W** S-03 detail tenant: kartu Profil usaha dan Langganan, ringkasan pesanan, tombol aksi sesuai status (Aktif, Ditangguhkan, Nonaktif), dialog yang sama dengan S-02, toast "Tenant diaktifkan"
-- [ ] **W** S-04 tabel paket (Baris Paket: jumlah tenant pemakai, badge Aktif/Nonaktif, menu titik tiga Nonaktifkan / Aktifkan kembali + toast teks sendiri) + drawer Buat Paket (kosong dan terisi) dan Ubah Paket; toast "Paket dibuat" dan "Paket diubah"; state kosong dengan ajakan Buat Paket; pagination hanya bila > 7
-- [ ] **P** S-01 dashboard platform: 4 KPI (tenant aktif, tenant baru, pendapatan langganan, pesanan), grafik pesanan per hari, kartu Daftar tenant dan Pendaftaran terbaru (maksimal 4 item, "Lihat semua"), filter periode, state kosong
+- [x] **W** S-02 tabel tenant: tab Semua, Aktif, Ditangguhkan, Nonaktif (dengan jumlah), pencarian, filter paket, kolom Tenant (logo + nama + email), Paket, Status, Langganan berakhir, menu aksi (sesuai status); pagination 7; state kosong; tanpa kolom pesanan dan Integrasi POS
+- [x] **W** S-02 dialog Tangguhkan dan Nonaktifkan (konfirmasi + alasan), toast, baris berubah (Ditangguhkan warning, Nonaktif netral); Aktifkan kembali
+- [x] **W** S-03 detail tenant: kartu Profil usaha dan Langganan, ringkasan pesanan, tombol aksi sesuai status (Aktif, Ditangguhkan, Nonaktif), dialog yang sama dengan S-02, toast "Tenant diaktifkan"
+- [x] **W** S-04 daftar paket sebagai kartu sesuai frame Figma (komponen Baris Paket: jumlah tenant pemakai, badge Aktif/Nonaktif, menu titik tiga Nonaktifkan / Aktifkan kembali + toast teks sendiri) + drawer Buat Paket (kosong dan terisi) dan Ubah Paket; toast "Paket dibuat" dan "Paket diubah"; state kosong dengan ajakan Buat Paket; pagination hanya bila > 7
+- [x] **P** S-01 dashboard platform: 4 KPI (tenant aktif, tenant baru, pendapatan langganan, pesanan), grafik pesanan per hari, kartu Daftar tenant dan Pendaftaran terbaru (maksimal 4 item, "Lihat semua"), filter periode, state kosong
 
 ### Selesai Sprint 4
 
-- [ ] Status di halaman Customer dan Owner ikut berubah saat POS mengonfirmasi atau menghapus pesanan
-- [ ] Semua halaman dan state di semua file modul sudah dicek terhadap frame Figma (tidak ada frame non-bantu yang belum di-slice)
-- [ ] Teks di layar cocok dengan Figma; teks buatan sendiri berpenanda dan ringkas
+- [x] Status di halaman Customer dan Owner ikut berubah saat POS mengonfirmasi atau menghapus pesanan
+- [ ] Semua halaman dan state di semua file modul sudah dicek terhadap frame Figma (tidak ada frame non-bantu yang belum di-slice) (belum: perlu pengecekan visual di browser terhadap semua frame; yang sudah dicek lewat teks dan struktur frame ada di log keputusan-terbuka 10 Des 2026)
+- [x] Teks di layar cocok dengan Figma; teks buatan sendiri berpenanda dan ringkas

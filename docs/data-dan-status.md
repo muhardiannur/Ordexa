@@ -15,7 +15,7 @@ Nama kolom di migrasi **persis sama** dengan nama field di tabel ini (`id_tenant
 | tenant | `Tenant` | id_tenant, nama_usaha, logo, alamat, jam_operasional, status, id_paket | Usaha F&B yang berlangganan. `status`: lihat 2.5 |
 | pengguna | `User` | id_pengguna, id_tenant, nama, email, kata_sandi_hash, peran | Akun Super Admin dan Owner (`peran`: `super-admin` / `owner`). Customer tidak punya akun |
 | paket_langganan | `SubscriptionPlan` | id_paket, nama_paket, harga, batas_fitur, durasi, status_paket | Paket yang disediakan platform. `status_paket`: `aktif` / `nonaktif` (paket nonaktif tidak bisa dipilih tenant baru). `batas_fitur` memuat maks. menu, maks. meja (atau tanpa batas), dan fitur yang disertakan |
-| langganan | `Subscription` | id_langganan, id_tenant, id_paket, tanggal_mulai, tanggal_berakhir, status | Riwayat dan status langganan. `status`: `aktif`, `masa_tenggang`, `berakhir` (2.4) |
+| langganan | `Subscription` | id_langganan, id_tenant, id_paket, tanggal_mulai, tanggal_berakhir, status, masa_coba, outlet_coba | Riwayat dan status langganan. `status`: `aktif`, `masa_tenggang`, `berakhir` (2.4) |
 | menu | `Menu` | id_menu, id_tenant, nama_menu, deskripsi, kategori, harga, foto, tersedia | Kategori disimpan sebagai teks di menu; daftar kategori ada di tabel `menu_categories` |
 | opsi_menu | `MenuOption` | id_opsi, id_menu, nama_opsi, tambahan_harga | Varian atau tambahan. **Belum cukup untuk grup opsi** di T-06 (lihat 1.2) |
 | meja | `Table` | id_meja, id_tenant, nomor_meja, kode_qr | `nomor_meja` unik per tenant; meja baru diberi nomor lanjutan dari nomor tertinggi milik tenant |
@@ -105,18 +105,18 @@ Diputuskan 27 Nov 2026 sebelum migrasi: grup opsi menjadi tabel `menu_option_gro
 
 | Label UI | Arti | Terjadi saat | Tampil di |
 | --- | --- | --- | --- |
-| Menunggu Pembayaran | Pesanan QRIS dibuat, belum dibayar | Customer menekan Bayar di C-04 dengan QRIS | C-05, C-07 |
-| Menunggu Pembayaran Tunai | Pesanan tunai dibuat, menunggu kasir menerima uang | Customer memilih Bayar di Kasir | C-06, C-07 |
-| Pesanan Diterima | Pembayaran sudah tercatat | Webhook Midtrans sukses (QRIS), atau kasir mengonfirmasi bayar di POS (tunai) | C-07, C-09, C-11, T-02 dan T-10 (kolom Status), T-03 |
-| Selesai | Pesanan selesai | Kasir menutup transaksi di POS (dibaca lewat polling `GET /transactions`; field pemicu dikonfirmasi saat implementasi) | C-11 (badge Lunas), T-02 (kolom Status dan tab Selesai), T-10 |
-| Dibatalkan | Pesanan batal | QRIS: Customer membatalkan di C-08 atau batas waktu habis. Tunai: kasir menghapus pesanan di POS | C-07, C-11. **Tidak tampil di Owner** (tidak masuk T-02, T-10, T-09) |
+| Belum Dibayar (QRIS) | Pesanan QRIS dibuat, belum dibayar | Customer menekan Bayar di C-04 dengan QRIS | C-05, C-07 |
+| Belum Dibayar (tunai) | Pesanan tunai dibuat, menunggu kasir menerima uang. Di layar labelnya "Belum Dibayar", sama dengan QRIS; nilai terpisah di database menandai saluran bayar (11 Des 2026) | Customer memilih Bayar di Kasir | C-06, C-07 |
+| Pesanan Diterima | Pembayaran sudah tercatat | Webhook Midtrans sukses (QRIS), atau kasir mengonfirmasi bayar di POS (tunai) | C-07, C-09, C-11, T-02 (kolom Status), T-03 |
+| Selesai | Pesanan selesai | Kasir menutup transaksi di POS (dibaca lewat polling `GET /transactions`; field pemicu dikonfirmasi saat implementasi) | C-11 (badge Lunas), T-02 (kolom Status dan tab Selesai) |
+| Dibatalkan | Pesanan batal | QRIS: Customer membatalkan di C-08 atau batas waktu habis. Tunai: kasir menghapus pesanan di POS | C-07, C-11. **Tidak tampil di Owner** (tidak masuk T-02, T-09) |
 
 Tidak ada status Diproses dan Siap Disajikan (dihapus 10 Nov 2026).
 
 ```mermaid
 stateDiagram-v2
-  state "Menunggu Pembayaran" as MP
-  state "Menunggu Pembayaran Tunai" as MT
+  state "Belum Dibayar" as MP
+  state "Belum Dibayar (tunai)" as MT
   state "Pesanan Diterima" as PD
   state "Selesai" as SL
   state "Dibatalkan" as DB
@@ -149,8 +149,8 @@ Badge "Dikembalikan" ada di design system tetapi tidak dipakai oleh alur mana pu
 
 | Label UI | Arti | Tampil di |
 | --- | --- | --- |
-| Mengirim… | **Sementara**: sedang dikirim atau dicoba ulang otomatis. Bukan status tetap | T-02, T-03, T-10 |
-| Berhasil | POS menerima pesanan (ada `id_pesanan_pos`) | T-01, T-02, T-03, T-10 |
+| Mengirim… | **Sementara**: sedang dikirim atau dicoba ulang otomatis. Bukan status tetap | T-02, T-03 |
+| Berhasil | POS menerima pesanan (ada `id_pesanan_pos`) | T-01, T-02, T-03 |
 | Gagal | Gagal setelah semua percobaan ulang otomatis habis (batas waktu tercapai) | T-01 (Perlu tindakan), T-02 (tab Gagal Terkirim, banner B-03), T-03, T-15 |
 
 Nilai tetap hanya **Berhasil** dan **Gagal**. Nama tab di T-02 untuk status Gagal adalah "Gagal Terkirim". Tampilan (teks tanpa badge di tabel, badge di T-01) diatur di [design.md](design.md).
@@ -161,13 +161,13 @@ Pelacak 3 langkah di C-07 **tidak punya kolom sendiri**. Ia dihitung dari kolom 
 
 | Langkah QRIS | Terisi bila |
 | --- | --- |
-| Menunggu Pembayaran | Pesanan dibuat |
+| Belum Dibayar | Pesanan dibuat |
 | Pembayaran Berhasil | `status_pembayaran` = Dibayar |
 | Pesanan Diterima | `status_sinkron_pos` = Berhasil (ada `id_pesanan_pos`), paling cepat 5 detik setelah langkah Pembayaran Berhasil tampil |
 
 | Langkah tunai | Terisi bila |
 | --- | --- |
-| Menunggu Pembayaran (judul kartu "Meneruskan Pesanan" selama `status_sinkron_pos` belum Berhasil, tanpa langkah aktif) | Pesanan dibuat |
+| Belum Dibayar (judul kartu "Meneruskan Pesanan" selama `status_sinkron_pos` belum Berhasil, tanpa langkah aktif) | Pesanan dibuat |
 | Pembayaran Berhasil | `status_pembayaran` = Dibayar (kasir mengonfirmasi, terbaca lewat polling) |
 | Pesanan Diterima | `status_sinkron_pos` = Berhasil (pengiriman ke POS terjadi saat pesanan dibuat, tetapi langkah baru tampil setelah Pembayaran Berhasil, paling cepat 5 detik) |
 
@@ -187,13 +187,15 @@ stateDiagram-v2
   state "Aktif" as AK
   state "Masa Tenggang" as MTG
   state "Berakhir / Nonaktif" as BR
-  [*] --> AK: pembayaran langganan sukses (webhook)
+  [*] --> AK: pembayaran langganan sukses (webhook), atau masa coba gratis dimulai
   AK --> MTG: jatuh tempo terlewati tanpa perpanjangan
   MTG --> AK: dibayar selama masa tenggang
   MTG --> BR: masa tenggang habis tanpa pembayaran
   BR --> AK: dibayar (diaktifkan kembali)
   AK --> [*]
 ```
+
+**Masa coba gratis** (14 hari, `config('ordexa.langganan.coba_hari')`): satu baris langganan ber-`masa_coba` benar, langsung `aktif` tanpa pembayaran, memakai paket yang direkomendasikan (Basic). `tanggal_berakhir` langsung diisi 14 hari ke depan sejak akun aktif; `outlet_coba` mencatat outlet Pawoon-nya supaya satu outlet hanya bisa mencoba sekali. Sesudah itu langsung Berakhir, tanpa Masa Tenggang.
 
 Transisi dijalankan oleh command terjadwal `CheckSubscriptionStatus` (harian) dan webhook pembayaran. Lihat [modul/owner/langganan.md](modul/owner/langganan.md).
 
@@ -246,7 +248,7 @@ Peringatan hanya untuk **menu Ordexa tanpa produk POS**, bukan untuk produk POS 
 | Pembayaran pesanan | Menunggu, Dibayar, Gagal, Kedaluwarsa | C-05, C-08, C-09, T-03 |
 | Pembayaran langganan | Menunggu, Dibayar, Gagal, Kedaluwarsa | P-03, T-13 |
 | Langganan tenant | Aktif, Masa Tenggang, Berakhir | T-01 (Perlu tindakan dan Status sistem), T-13, S-01, S-02, S-03 |
-| Sinkron POS | Mengirim…, Berhasil, Gagal | T-01, T-02, T-03, T-10 |
+| Sinkron POS | Mengirim…, Berhasil, Gagal | T-01, T-02, T-03 |
 | Struk digital | Menunggu, Terkirim, Gagal | C-09, email |
 | Koneksi POS | Belum terhubung, Terhubung, Gagal, Nonaktif | T-01, T-04 |
 | Tenant | Aktif, Ditangguhkan, Nonaktif | S-02, S-03 |

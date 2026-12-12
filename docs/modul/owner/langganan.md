@@ -57,6 +57,23 @@ Siklus status langganan (Aktif, Masa Tenggang, Berakhir): [data-dan-status.md](.
 | Unduh bukti | `Toast · Bukti diunduh` | Unduh pada riwayat | Toast | |
 
 Aturan:
+- **Masa coba gratis:** 14 hari dengan fitur paket yang direkomendasikan (Basic), dihitung sejak akun aktif. Satu kali per tenant dan per outlet Pawoon; outlet yang sudah pernah dipakai mencoba ditolak di T-04. Kartu paket bertuliskan "Masa coba gratis" dengan tombol Pilih Paket. Membayar paket apa pun mulai hari itu dan sisa hari masa coba ditambahkan. Habis tanpa bayar: pengingat 7 hari sebelumnya, lalu langsung **Berakhir tanpa masa tenggang** (masa tenggang hanya untuk paket berbayar) dan Owner dikabari lewat T-15 dan email. Data tenant tetap tersimpan.
+- **Penanda sisa masa aktif di sisi kiri top bar** (12 Des 2026), tampil untuk masa coba dan paket berbayar. Satu kartu abu muda dengan sisa hari ditebalkan; kuning dan bertombol saat sisa 7 hari atau kurang (batas pengingat, KT-12; masa coba kuning mulai 3 hari); merah saat Masa Tenggang atau Berakhir. Di ponsel hanya badge sisa harinya. Kode: `App\Support\PenandaLangganan`.
+
+  | Kondisi | Teks (bagian tebal di akhir) | Warna | Tombol |
+  | --- | --- | --- | --- |
+  | Masa coba, sisa lama | Masa coba gratis, sisa 12 hari | Abu | Pilih paket |
+  | Masa coba, 3 hari atau kurang | Masa coba gratis, sisa 2 hari | Kuning | Pilih paket |
+  | Masa coba, hari terakhir | Masa coba gratis berakhir hari ini | Kuning | Pilih paket |
+  | Masa coba berakhir | Masa coba gratis sudah berakhir | Merah | Pilih paket |
+  | Paket berbayar, sisa lama | Paket Pro aktif, sisa 23 hari | Abu | Tanpa tombol |
+  | Paket berbayar, 7 hari atau kurang | Paket Pro aktif, sisa 5 hari | Kuning | Perpanjang |
+  | Paket berbayar, hari terakhir | Paket Pro berakhir hari ini | Kuning | Perpanjang |
+  | Masa Tenggang | Paket Pro berakhir, tenggang sisa 2 hari (hari terakhir: "tenggang habis hari ini") | Merah | Perpanjang |
+  | Berakhir | Paket Pro sudah berakhir | Merah | Perpanjang |
+
+  Tombol Perpanjang menuju T-13. Tidak ada kondisi "dibatalkan" karena tidak ada auto-debit dan tidak ada pembatalan langganan.
+- Saat **Berakhir**, Ubah Paket (atau Pilih Paket) tetap tampil supaya Owner bisa memilih paket lain.
 - Perpanjangan **manual** setiap periode. Tidak ada auto-debit di MVP.
 - Pengingat beberapa hari sebelum berakhir (T-15 dan email). Setelah jatuh tempo: **Masa Tenggang** (wireframe memakai contoh beberapa hari), lalu **Berakhir**.
 - **Masa Tenggang:** dasbor penuh. Pengingat tampil di blok Perlu tindakan T-01, banner B-08 di T-13, dan notifikasi T-15. **Berakhir:** akses dasbor hanya T-13; Customer melihat C-10.
@@ -73,14 +90,14 @@ Aturan:
 ### 4.1 `CheckSubscriptionStatus` (command harian)
 
 - Dijadwalkan di `routes/console.php`: `Schedule::command(CheckSubscriptionStatus::class)->dailyAt('01:00');`
-- Mengevaluasi `tanggal_berakhir` tiap langganan: `aktif` → `masa_tenggang` → `berakhir`.
-- Memicu `SubscriptionReminderNotification` (T-15 + email) beberapa hari sebelum jatuh tempo dan saat masuk masa tenggang.
+- Mengevaluasi `tanggal_berakhir` tiap langganan: `aktif` → `masa_tenggang` → `berakhir`; masa coba `aktif` → `berakhir`.
+- Memicu `SubscriptionReminderNotification` (T-15 + email) beberapa hari sebelum jatuh tempo dan saat masuk masa tenggang (masa coba: saat berakhir).
 - Command, bukan Job, karena sifatnya cek terjadwal harian, bukan reaksi atas satu event.
 
 ### 4.2 `EnsureSubscriptionActive` (middleware)
 
 - `aktif` dan `masa_tenggang`: request lolos.
-- `berakhir`: semua rute dasbor selain `/dashboard/langganan` dialihkan ke T-13. Rute langganan didaftarkan di luar grup `subscription.active` (lihat contoh di [struktur-kode.md](../../struktur-kode.md) 9).
+- `berakhir`: semua rute dasbor selain `/dashboard/langganan` dan notifikasi dialihkan ke T-13. Rute langganan didaftarkan di luar grup `subscription.active` (lihat contoh di [struktur-kode.md](../../struktur-kode.md) 9).
 
 ### 4.3 Pembayaran
 
