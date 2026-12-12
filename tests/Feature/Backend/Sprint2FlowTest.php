@@ -78,12 +78,13 @@ class Sprint2FlowTest extends Sprint2TestCase
 
         // Sesudah tuntas, banner hilang dan /dashboard bukan lagi panduan.
         $this->assertNull($this->setup2($this->get('/dashboard/meja?setup=5')));
-        $this->get('/dashboard')->assertOk()->assertViewIs('placeholder');
+        // Sesudah setup tuntas /dashboard menjadi T-01.
+        $this->get('/dashboard')->assertOk()->assertViewIs('owner.dashboard');
         $halaman[] = $this->get('/dashboard?panduan=1')->assertViewIs('owner.onboarding')->assertViewHas('jumlahSelesai', 5)->assertSee('Semua langkah selesai');
 
         // Setup tetap dianggap tuntas walau datanya dihapus kemudian.
         $this->sebagai($owner, fn () => Menu::query()->get()->each->delete());
-        $this->get('/dashboard')->assertViewIs('placeholder');
+        $this->get('/dashboard')->assertViewIs('owner.dashboard');
 
         // Tidak satu pun halaman memuat kredensial atau token, begitu juga sesi.
         $halaman[] = $this->get('/dashboard/pos');
