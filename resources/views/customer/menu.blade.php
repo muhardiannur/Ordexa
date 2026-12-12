@@ -38,7 +38,7 @@
             @if ($pesananAktif)
                 <x-slot:banner>
                     <x-feedback.banner color="neutral" action-label="Lihat status" :action-href="$pesananAktif['url']" class="flex-nowrap!">
-                        <span class="block text-caption text-text-secondary">Pesanan aktif · {{ $pesananAktif['kode'] }}</span>
+                        <span class="block text-caption text-text-secondary">{{ $pesananAktif['kode'] }} · {{ $pesananAktif['lalu'] }}</span>
                         <span class="block text-body-sm-strong">{{ $pesananAktif['label'] }}</span>
                     </x-feedback.banner>
                 </x-slot:banner>

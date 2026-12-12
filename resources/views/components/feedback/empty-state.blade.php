@@ -13,7 +13,7 @@
 <div {{ $attributes->class([
     'flex w-full flex-col items-center text-center',
     'gap-4 px-6 py-12' => $isPage,
-    'gap-3 p-6' => ! $isPage,
+    'flex-1 justify-center gap-3 p-6' => ! $isPage, // di kartu: isi dipusatkan penuh
 ]) }}>
     {{-- Ikon bulat. --}}
     @if ($icon)

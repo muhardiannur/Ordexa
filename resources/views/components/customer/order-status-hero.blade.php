@@ -10,7 +10,7 @@
 @php
     // Judul, ikon, dan warna lingkaran per status. Meneruskan tanpa lingkaran, ikonnya berputar.
     [$judul, $icon, $lingkaran] = [
-        'menunggu' => ['Menunggu Pembayaran', 'clock', 'bg-warning-subtle text-icon-warning'],
+        'menunggu' => ['Belum Dibayar', 'clock', 'bg-warning-subtle text-icon-warning'],
         'meneruskan' => ['Meneruskan Pesanan', 'loader-circle', 'text-icon-secondary'],
         'berhasil' => ['Pembayaran Berhasil', 'circle-check', 'bg-success-subtle text-icon-success'],
         'diterima' => ['Pesanan Diterima', 'receipt', 'bg-info-subtle text-icon-info'],
