@@ -1,4 +1,4 @@
-{{-- DS/14 Kartu Cara Kerja (P-01). Dipakai di dalam <ol>. TBD: KT-82 ilustrasi belum ada. --}}
+{{-- DS/14 Kartu Cara Kerja (P-01). Dipakai di dalam <ol>. Gambar berasio 3:2. --}}
 @props([
     'number',
     'title',
@@ -6,7 +6,7 @@
 ])
 
 <li {{ $attributes->class('flex flex-col gap-3') }}>
-    <div class="flex h-45 items-center justify-center overflow-hidden rounded-lg bg-bg-surface-hover text-icon-muted">
+    <div class="flex aspect-3/2 items-center justify-center overflow-hidden rounded-xl bg-bg-surface-hover text-icon-muted">
         @if ($image)
             <img src="{{ $image }}" alt="" class="size-full object-cover" loading="lazy">
         @else
