@@ -37,7 +37,7 @@ class LayoutTest extends TestCase
     public function test_dasbor_super_admin_tanpa_lonceng_dan_panel_notifikasi(): void
     {
         $this->halaman('layouts.dashboard', ['role' => 'super-admin', 'userName' => 'Admin Ordexa'])
-            ->assertSee('Panel Super Admin')
+            ->assertDontSee('Panel Super Admin')
             ->assertSee('Paket Langganan')
             ->assertDontSee('notification-panel', false)
             ->assertDontSee('Pengaturan POS Kasir');

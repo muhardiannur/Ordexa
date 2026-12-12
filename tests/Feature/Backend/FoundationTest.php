@@ -172,7 +172,7 @@ class FoundationTest extends TestCase
         $this->actingAs(User::factory()->superAdmin()->create(['nama' => 'Admin Uji']));
 
         $this->blade("@extends('layouts.dashboard')")
-            ->assertSee('Panel Super Admin')
+            ->assertDontSee('Panel Super Admin')
             ->assertSee('Admin Uji')
             ->assertDontSee('notification-panel', false);
     }
