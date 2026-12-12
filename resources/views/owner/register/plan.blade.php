@@ -1,11 +1,11 @@
 {{--
     P-03 Registrasi: Paket & Pembayaran (langkah 2 dari 2) + modal QRIS.
     Data:
-    - plans: paket aktif [['id_paket', 'nama_paket', 'harga', 'ringkasan']]
+    - plans: paket aktif [['id_paket', 'nama_paket', 'harga', 'ringkasan']]; id_paket 'coba' = masa coba gratis
     - selected: id_paket terpilih (opsional)
     - payment: null atau ['id_paket', 'nama_paket', 'nama_usaha', 'total', 'referensi',
       'sisa_detik', 'status', 'status_url', 'qr_svg']
-    - success: null atau ['nama_usaha', 'email']
+    - success: null atau ['nama_usaha', 'email', 'coba']
     Galat: "id_paket", "payment" (gagal membuat pembayaran).
     TBD: KT-20 dan I-16 cara P-03 mengenali akun dari P-02 ditentukan backend.
 --}}
@@ -20,13 +20,15 @@
     $plans ??= [];
     $payment ??= null;
     $success ??= null;
-    $selected = (string) old('id_paket', $selected ?? $payment['id_paket'] ?? '');
+    $selected = (string) old('id_paket', $selected ?? $payment['id_paket'] ?? (($plans[0]['id_paket'] ?? null) === 'coba' ? 'coba' : ''));
 
     // Teks ringkasan tiap paket, dipakai Alpine saat pilihan berganti.
     $summaries = collect($plans)->mapWithKeys(fn (array $plan) => [
         (string) $plan['id_paket'] => [
-            'baris' => 'Paket '.$plan['nama_paket'].' · 1 bulan',
+            'baris' => $plan['id_paket'] === 'coba' ? $plan['nama_paket'] : 'Paket '.$plan['nama_paket'].' · 1 bulan',
             'harga' => Format::rupiah($plan['harga']),
+            // Masa coba tidak lewat pembayaran. teks sendiri: tidak ada di Figma
+            'tombol' => $plan['id_paket'] === 'coba' ? 'Mulai Coba Gratis' : 'Bayar & Aktifkan Akun',
         ],
     ])->all();
 
@@ -103,7 +105,7 @@
                         :disabled="$current === null"
                         disabled-when="! ringkasan[pilihan]"
                         loading-when="sedangKirim"
-                    >Bayar &amp; Aktifkan Akun</x-action.button>
+                    ><span x-text="ringkasan[pilihan]?.tombol ?? 'Bayar &amp; Aktifkan Akun'">{{ $current['tombol'] ?? 'Bayar & Aktifkan Akun' }}</span></x-action.button>
                 </div>
             </form>
         @else
@@ -140,7 +142,7 @@
     @if ($success)
         <x-overlay.modal name="bayar-berhasil" bare :dismissible="false" show>
             <x-shared.payment-result
-                title="Pembayaran berhasil"
+                :title="($success['coba'] ?? false) ? 'Masa coba gratis aktif' : 'Pembayaran berhasil'"
                 title-id="bayar-berhasil-title"
                 :description="'Akun '.$success['nama_usaha'].' sudah aktif. Lanjutkan setup usaha supaya siap menerima pesanan.'"
             >

@@ -20,7 +20,7 @@ class EmailTest extends TestCase
     {
         $html = $this->html('emails.activation', $this->aktivasi());
 
-        $this->assertStringContainsString('Pembayaran berhasil', $html);
+        $this->assertStringContainsString('Akun kamu sudah aktif', $html);
         $this->assertStringContainsString('Akun Kedai Rimbun sudah aktif', $html);
         $this->assertMatchesRegularExpression('#<a href="https://ordexa\.test/dashboard" class="button button-primary"[^>]*background-color: \#d4450c#s', $html);
         $this->assertStringContainsString('lang="id"', $html);

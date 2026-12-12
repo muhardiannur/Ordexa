@@ -1,12 +1,12 @@
 {{--
-    Email aktivasi akun (AKN-1), dikirim setelah webhook pembayaran P-03 sukses.
+    Email aktivasi akun (AKN-1), dikirim setelah pembayaran P-03 lunas atau masa coba dimulai.
     Data: ownerName, businessName, email, url (dasbor; belum masuk akan diarahkan ke P-04).
     Mailable (backend): ->subject('Akun Ordexa kamu sudah aktif')->markdown('emails.activation').
     teks sendiri: tidak ada di Figma (mengikuti teks P-03 Pembayaran Berhasil).
     Isi sengaja tanpa indentasi: baris menjorok dibaca Markdown sebagai blok kode.
 --}}
 <x-mail::message>
-# Pembayaran berhasil
+# Akun kamu sudah aktif
 
 Halo {{ $ownerName }},
 
