@@ -5,20 +5,23 @@ use App\Http\Controllers\Owner\BusinessProfileController;
 use App\Http\Controllers\Owner\MenuCategoryController;
 use App\Http\Controllers\Owner\MenuController;
 use App\Http\Controllers\Owner\MenuImportController;
+use App\Http\Controllers\Owner\NotificationController;
 use App\Http\Controllers\Owner\OnboardingController;
 use App\Http\Controllers\Owner\OrderController;
 use App\Http\Controllers\Owner\PosConnectionController;
 use App\Http\Controllers\Owner\PosMappingController;
+use App\Http\Controllers\Owner\ReportController;
 use App\Http\Controllers\Owner\SubscriptionController;
 use App\Http\Controllers\Owner\TableController;
 use Illuminate\Support\Facades\Route;
 
 /*
  * Area Owner. Controller di app/Http/Controllers/Owner/.
- * "tenant" memasang tenant aktif, "tenant.active" mengeluarkan tenant yang ditangguhkan.
+ * "tenant" memasang tenant aktif, "tenant.active" mengeluarkan tenant yang ditangguhkan,
+ * "subscription.active" mengalihkan langganan Berakhir ke T-13 (T-13 dan notifikasi dikecualikan).
  */
 Route::prefix('dashboard')
-    ->middleware(['auth', 'role:owner', 'tenant.active', 'tenant'])
+    ->middleware(['auth', 'role:owner', 'tenant.active', 'tenant', 'subscription.active'])
     ->group(function (): void {
         // P-06 selama setup belum tuntas; T-01 menyusul di Sprint 4.
         Route::get('/', OnboardingController::class)->name('dashboard');
@@ -65,8 +68,8 @@ Route::prefix('dashboard')
             });
         });
 
-        // T-13. Tetap di luar "subscription.active" (Sprint 4): bisa dibuka saat langganan berakhir.
-        Route::prefix('langganan')->group(function (): void {
+        // T-13. Dikecualikan dari "subscription.active": bisa dibuka saat langganan berakhir.
+        Route::prefix('langganan')->withoutMiddleware('subscription.active')->group(function (): void {
             Route::get('/', [SubscriptionController::class, 'index'])->name('subscription.index');
             Route::post('/bayar/qris', [SubscriptionController::class, 'payWithQris'])->middleware('throttle:bayar')->name('subscription.pay');
             Route::get('/bukti/{payment}', [SubscriptionController::class, 'receipt'])->whereNumber('payment')->name('subscription.receipt');
@@ -106,15 +109,26 @@ Route::prefix('dashboard')
             Route::post('/pemetaan/produk', [PosMappingController::class, 'refresh'])->middleware(['pos.connected', 'throttle:pos'])->name('pos.mapping.refresh');
         });
 
-        // T-02 Pesanan, T-10 Riwayat, T-03 Detail. Hanya membaca; riwayat didaftarkan sebelum {pesanan} (I-24).
+        // T-02 Pesanan (sudah memuat bekas T-10 Riwayat) dan T-03 Detail. Hanya membaca; rute tetap didaftarkan sebelum {pesanan} (I-24).
         Route::prefix('pesanan')->group(function (): void {
             Route::get('/', [OrderController::class, 'index'])->name('orders.index');
-            Route::get('/riwayat', [OrderController::class, 'history'])->name('orders.history');
+            // Pembaruan otomatis T-02 (KT-52); didaftarkan sebelum {pesanan}.
+            Route::get('/pembaruan', [OrderController::class, 'updates'])->middleware('throttle:120,1')->name('orders.updates');
             Route::get('/{pesanan}', [OrderController::class, 'show'])->whereNumber('pesanan')->name('orders.show');
+            // Satu-satunya aksi Owner di pesanan: kirim ulang ke POS (baris Gagal Terkirim).
+            Route::post('/{pesanan}/kirim-ulang', [OrderController::class, 'resend'])->middleware('throttle:30,1')->whereNumber('pesanan')->name('orders.resend');
         });
 
-        // Sementara sampai T-09 Laporan dibuat (Sprint 4), supaya menu sidebar tidak berujung 404.
-        Route::view('/laporan', 'placeholder', ['title' => 'Laporan', 'icon' => 'chart-column', 'isi' => 'Laporan penjualan'])->name('reports.index');
+        // T-15 Panel Notifikasi: isi panel, tandai dibaca, dan buka satu notifikasi.
+        Route::prefix('notifikasi')->withoutMiddleware('subscription.active')->group(function (): void {
+            Route::get('/', [NotificationController::class, 'index'])->middleware('throttle:120,1')->name('notifications.index');
+            Route::post('/baca', [NotificationController::class, 'readAll'])->name('notifications.read-all');
+            Route::get('/{notifikasi}', [NotificationController::class, 'open'])->whereUuid('notifikasi')->name('notifications.open');
+        });
 
-        // Sprint 4: kirim ulang ke POS, ekspor riwayat.
+        // T-09 Laporan Penjualan. Tanpa fitur laporan_penjualan di paket, rute 404 (KT-10); ekspor butuh fitur ekspor.
+        Route::prefix('laporan')->middleware('fitur:laporan_penjualan')->group(function (): void {
+            Route::get('/', [ReportController::class, 'index'])->name('reports.index');
+            Route::get('/ekspor', [ReportController::class, 'export'])->middleware(['fitur:ekspor', 'throttle:20,1'])->name('reports.export');
+        });
     });
