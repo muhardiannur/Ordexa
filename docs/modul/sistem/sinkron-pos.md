@@ -1,6 +1,6 @@
 # Modul Sistem: Sinkronisasi POS (tanpa halaman)
 
-Proses otomatis yang meneruskan pesanan Customer ke POS Pawoon, mengulang pengiriman yang gagal, membaca status transaksi dari POS, dan menjaga token akses. Hasilnya hanya terlihat lewat status di T-01, T-02, T-03, T-10, T-15, dan C-07.
+Proses otomatis yang meneruskan pesanan Customer ke POS Pawoon, mengulang pengiriman yang gagal, membaca status transaksi dari POS, dan menjaga token akses. Hasilnya hanya terlihat lewat status di T-01, T-02, T-03, T-15, dan C-07.
 
 Sprint: 4 (dahulukan pengiriman dan polling, karena alur bayar tunai baru tuntas setelah ini). Kode: `Jobs\SendOrderToPos`, `Jobs\SyncOrderStatusFromPos`, `Console\Commands\PollPosTransactions`, `Console\Commands\RefreshPosTokens`, `Services\Pawoon\*`, model `SyncLog`, `Order`, `PosIntegration`, notifikasi `OrderSyncFailedNotification`.
 
@@ -74,7 +74,7 @@ sequenceDiagram
   participant E as Email
   participant O as Owner
   C->>P: Checkout (email, metode QRIS)
-  P-->>C: Pesanan Menunggu Pembayaran, tampil QRIS
+  P-->>C: Pesanan Belum Dibayar, tampil QRIS
   C->>M: Bayar QRIS
   M->>P: Webhook pembayaran sukses
   P-->>C: Pembayaran Berhasil (pelacak C-07)
@@ -113,6 +113,8 @@ sequenceDiagram
 
 Pesanan QRIS yang belum lunas **tidak** diteruskan (termasuk selama di C-08).
 
+**Pesanan tunai yang ternyata dibayar QRIS** (diputuskan 10 Des 2026): pelanggan sempat membuka QRIS, pindah ke bayar di kasir (pesanan masuk POS sebagai belum dibayar), lalu QRIS-nya tetap dibayar. Pesanan tidak dikirim lagi (`id_pesanan_pos` sudah ada). Submit Order tidak bisa menambah pembayaran ke transaksi yang sudah ada, jadi yang dilakukan hanya satu baris `log_sinkronisasi` (`kirim_pembayaran`, Gagal, dengan penjelasan) dan satu peringatan di log aplikasi; kasir menyesuaikannya di POS. Tidak ada notifikasi otomatis untuk kasus ini. **[Usulan]**
+
 Data yang dikirim: outlet, tipe penjualan (dari `integrasi_pos`), nomor meja, item (via `id_produk_pos` dari pemetaan), jumlah, catatan. Pemetaan menu wajib ada; menu tanpa pemetaan tidak bisa dipesan sehingga tidak ada pesanan yang tertahan karena belum dipetakan.
 
 `receipt_code` = `kode_pesanan` Ordexa (`ODX-xxxx`), dibuat Ordexa sesuai dokumentasi Submit Order. `feature_flags.order_accepted_type` **[Usulan]** (KT-49, verifikasi dengan akun uji): **QRIS** = `auto` dengan blok `payment` (`method: others`, `company_payment_method_id` = metode "QRIS Ordexa" tenant, `amount` = total dibayar; apakah metode berjenis `custom` memang dikirim sebagai `others` belum diuji); **tunai** = `manual` tanpa blok `payment`, sehingga masuk POS sebagai `SUBMITTED` (bayar di kasir).
@@ -125,10 +127,11 @@ Data yang dikirim: outlet, tipe penjualan (dari `integrasi_pos`), nomor meja, it
 2. `SendOrderToPos` mencoba ulang otomatis dengan **jeda bertahap** sampai batas waktu. Selama itu kolom Terkirim ke POS menampilkan **Mengirim…**. Usulan jeda 1, 5, 15 menit, batas 1 jam **[TBD]**.
 3. Batas waktu tercapai dan masih gagal: status sinkron **Gagal** → tab Gagal Terkirim T-02, blok Perlu tindakan T-01, banner B-03 di T-02, notifikasi T-15 (`OrderSyncFailedNotification`), supaya pesanan tidak terlewat dapur.
 4. Owner memperbaiki penyebab (misalnya kredensial di T-04) lalu **Kirim ulang** dari T-02, atau menginput pesanan manual di POS.
-5. **Idempotensi (POS-10):** sistem mencocokkan pesanan yang sama sebelum mengirim ulang; tidak boleh membuat pesanan ganda di POS. Pencocokan memakai `receipt_code` = `kode_pesanan` yang sama di setiap percobaan, dan `id_pesanan_pos` disimpan dari respons `data.id`; bila `id_pesanan_pos` sudah ada, pesanan tidak dikirim lagi. Perilaku Pawoon terhadap `receipt_code` ganda belum diverifikasi.
+5. **Idempotensi (POS-10):** sistem mencocokkan pesanan yang sama sebelum mengirim ulang; tidak boleh membuat pesanan ganda di POS. Pencocokan memakai `receipt_code` = `kode_pesanan` yang sama di setiap percobaan, dan `id_pesanan_pos` disimpan dari respons `data.id`; bila `id_pesanan_pos` sudah ada, pesanan tidak dikirim lagi. Sebelum percobaan kedua dan seterusnya (termasuk kirim ulang manual), `GET /transactions` dibaca dulu pada jendela waktu sejak pesanan dibuat dan dicari `receipt_code`-nya, karena kiriman yang sebenarnya sampai tetapi balasannya hilang (timeout) akan terlihat gagal. Bila ditemukan, `id` itu dipakai tanpa mengirim lagi. Perilaku Pawoon terhadap `receipt_code` ganda belum diverifikasi.
+   - Pengiriman yang masih berstatus Mengirim… padahal tidak ada percobaan baru lewat batas waktu ditambah jeda terpanjang (job hilang karena antrean atau worker mati) ditandai Gagal oleh `PollPosTransactions` supaya bisa dikirim ulang Owner.
 6. Semua percobaan tercatat di `log_sinkronisasi` (status, jumlah percobaan, pesan galat dari Pawoon, waktu) untuk penelusuran pengembang. **Tidak ada halaman log** (T-11 dihapus 10 Nov 2026; kode T-11 tidak dipakai ulang).
 
-Pesanan **tunai** yang Gagal terkirim belum lunas dan kasir belum pernah melihatnya, jadi tampil sebagai pengecualian di tab Gagal Terkirim T-02 (badge "Belum dibayar"), Perlu tindakan T-01, dan notifikasi, tanpa masuk KPI, T-10, dan T-09 (KT-105). Setelah terkirim, pesanan itu hilang lagi dari T-02 sampai kasir mengonfirmasi bayar.
+Pesanan **tunai** yang Gagal terkirim belum lunas dan kasir belum pernah melihatnya, jadi tampil sebagai pengecualian di tab Gagal Terkirim T-02 (badge "Belum dibayar"), Perlu tindakan T-01, dan notifikasi, tanpa masuk KPI dan T-09 (KT-105). Setelah terkirim, pesanan itu hilang lagi dari T-02 sampai kasir mengonfirmasi bayar.
 
 Customer QRIS tetap melihat judul kartu **Pembayaran Berhasil** walau kirim ke POS gagal, karena sudah bayar. Namun langkah pelacak "Pesanan Diterima" belum terisi sampai pengiriman berhasil ([data-dan-status.md](../../data-dan-status.md) 2.6).
 
@@ -139,6 +142,8 @@ Keandalan (NFR): pesanan sah tidak boleh hilang saat POS tidak bisa dihubungi. J
 ## 6. Sinkronisasi dari POS (polling)
 
 - Command terjadwal `PollPosTransactions` men-dispatch Job `SyncOrderStatusFromPos` per tenant yang terhubung; Job membaca `GET /transactions` (interval `config('pawoon.poll_interval')`, **[Usulan]** adaptif, KT-44: 10 detik untuk tenant yang punya pesanan tunai menunggu bayar, 60 detik untuk tenant tanpa pesanan menunggu (hanya menangkap pesanan yang dihapus kasir); angka diverifikasi dengan akun uji Pawoon, termasuk batas request).
+- Pesanan yang dibaca: sudah punya `id_pesanan_pos`, berstatus Belum Dibayar (tunai) atau Pesanan Diterima, dibuat dalam 24 jam terakhir (`pawoon.poll_jendela_jam`). Yang tidak ditemukan di jendela dibiarkan, tidak dianggap dihapus. Perubahan status dicatat di `log_sinkronisasi` (`baca_status`); pembacaan rutin yang tidak mengubah apa pun tidak dicatat.
+- Penanda "dihapus kasir": `deleted_at` terisi atau `void_id` terisi pada transaksi **[Usulan]**, belum diverifikasi. Penanda "selesai": `online_order_status` salah satu nilai di `pawoon.status_selesai` (bawaan `DELIVERED`, `COLLECTED`; ubah lewat `PAWOON_STATUS_SELESAI`) **[Usulan]**, KT-44. Pesanan yang sudah lunas lalu dihapus kasir tidak diubah statusnya (KT-46), hanya dicatat sekali di log aplikasi.
 - Dipakai untuk: konfirmasi pembayaran tunai oleh kasir (→ Pesanan Diterima, tampil di T-02, kirim struk email), pesanan dihapus kasir (→ Dibatalkan untuk Customer, tidak pernah tampil di Owner), dan transaksi ditutup (→ Selesai).
 - Karena `GET /transactions` tidak bisa difilter `receipt_code` atau `id`, Job membaca jendela waktu sejak polling terakhir (`outlet_id` + `start_device_timestamp` / `end_device_timestamp`, semua halaman), lalu mencocokkan `id` dengan `id_pesanan_pos`. **Jendela waktu (KT-106, diputuskan 2 Des 2026; arti `device_timestamp` diverifikasi dengan akun uji):** bila `device_timestamp` adalah waktu pesanan dibuat, membaca "sejak polling terakhir" tidak akan menangkap pesanan lama yang baru dibayar atau dihapus. Jendela dimulai dari waktu pesanan tertua milik tenant yang masih menunggu bayar tunai atau belum Selesai (maksimal 24 jam ke belakang), bukan dari polling terakhir.
 - Konfirmasi bayar tunai: transaksi punya baris di `GET /transactions/{id}/payments` **[Usulan]** (KT-43). Panggilan `payments` hanya untuk transaksi yang masih menunggu bayar, supaya hemat request. Layar C-07 Customer tidak memanggil Pawoon: ia membaca database Ordexa tiap 3 sampai 5 detik **[Usulan]**.

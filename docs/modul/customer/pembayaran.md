@@ -30,7 +30,7 @@ Mobile, aktor Customer. Sprint: 3 (webhook langganan sudah dibuat di Sprint 1). 
 
 ### 2.1 Bayar QRIS (PRD 7.1 langkah 6–12)
 
-1. Pesanan dibuat berstatus **Menunggu Pembayaran**; sistem menampilkan pilihan metode.
+1. Pesanan dibuat berstatus **Belum Dibayar**; sistem menampilkan pilihan metode.
 2. Customer memilih QRIS dan memindai kode QRIS dari payment gateway.
 3. Sistem menerima konfirmasi (webhook), status menjadi **Pesanan Diterima**.
 4. Sistem mengirim struk digital ke email dan mencatat transaksi di riwayat.
@@ -51,7 +51,7 @@ flowchart TD
 ```
 
 1. Customer checkout dan memilih Bayar di Kasir.
-2. Pesanan dibuat berstatus **Menunggu Pembayaran Tunai** dan kode ditampilkan.
+2. Pesanan dibuat berstatus **Belum Dibayar (tunai)** dan kode ditampilkan.
 3. Pesanan langsung diteruskan ke POS sebagai pesanan **belum dibayar**, sehingga kasir bisa melihatnya. Kasir tidak langsung melihatnya bila pengiriman diulang atau gagal; Customer melihat "Meneruskan Pesanan" di C-07 sampai tercatat.
 4. Customer membayar di kasir; pembayaran diproses di POS Pawoon, bukan di Ordexa.
 5. Kasir memproses pesanan di POS. Pencetakan tiket dapur diharapkan otomatis tetapi belum terverifikasi (KT-50).

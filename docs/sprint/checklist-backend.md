@@ -190,7 +190,7 @@ Tambahan 7 Des 2026 (AKN-7). Satu migrasi: kolom `users.email_tertunda` untuk ve
 
 ### 3.1 Menu dari QR · C-01, C-10 · [pemesanan](../modul/customer/pemesanan.md)
 
-Tahap 1 (3.1 s.d. 3.3) selesai 8 Des 2026. Tampilan Customer masih kerangka sementara, slicing sesuai Figma ada di checklist frontend. Dua sambungan webhook menyusul lewat event `PesananLunas`: email struk (3.5) dan `SendOrderToPos` (4.1).
+Tahap 1 (3.1 s.d. 3.3) selesai 8 Des 2026. Tampilan Customer masih kerangka sementara, slicing sesuai Figma ada di checklist frontend. Dua sambungan webhook lewat event `PesananLunas`: email struk (3.5) dan `SendOrderToPos` (4.1, selesai 10 Des 2026).
 
 - [x] **W** Validasi kode meja dan tenant; simpan konteks meja di sesi sampai pesanan dibuat
 - [x] **W** Cek tenant aktif, jam operasional, status langganan → C-10 bila gagal; `GET /{tenant}` tanpa meja → C-10 QR tidak dikenali (KT-100)
@@ -259,52 +259,66 @@ Urutan wajib: **kirim ke POS dan polling dulu**, karena alur bayar di kasir baru
 
 ### 4.1 Kirim pesanan ke POS · [sinkron-pos](../modul/sistem/sinkron-pos.md)
 
-- [ ] **W** Job `SendOrderToPos` lewat `PawoonOrderService`: kirim pesanan lunas / tunai ke Pawoon (meja, item, jumlah, catatan) dengan `receipt_code` = `kode_pesanan`; simpan `data.id` ke `id_pesanan_pos`; `order_accepted_type` QRIS `auto` + `payment`, tunai `manual` (`// TBD:` KT-49)
+Selesai 10 Des 2026, diuji dengan Pawoon tiruan (belum dengan akun Pawoon asli, lihat "Selesai Sprint 4"). Butuh `php artisan queue:work` dan `schedule:work` (atau cron `schedule:run`) berjalan. Pemicu: `KirimPesananKePos` (listener `PesananLunas`) untuk QRIS dan tunai yang dikonfirmasi kasir, `PembuatPesanan` dan `PembayaranPesanan::pindahTunai` untuk tunai.
+
+- [x] **W** Job `SendOrderToPos` lewat `PawoonOrderService`: kirim pesanan lunas / tunai ke Pawoon (meja, item, jumlah, catatan) dengan `receipt_code` = `kode_pesanan`; simpan `data.id` ke `id_pesanan_pos`; `order_accepted_type` QRIS `auto` + `payment`, tunai `manual` (`// TBD:` KT-49)
   - Kait QRIS: listener event `App\Events\PesananLunas`; tunai di-dispatch saat pesanan dibuat atau pindah ke kasir. Pesanan tunai yang ternyata dibayar QRIS (sudah ada di POS) perlu ditangani di sini
-- [ ] **W** Kirim data pembayaran digital ke POS (blok `payment` `others` + `company_payment_method_id` dari `integrasi_pos`); opsi menu dikirim sebagai `notes` item (`// TBD:` sinkron-pos 8)
-- [ ] **W** Perbarui `integrasi_pos.terakhir_sinkron` setiap kirim atau baca berhasil (untuk blok Status sistem T-01)
-- [ ] **W** Log setiap aksi di `log_sinkronisasi` dengan `jenis_aksi` (`kirim_pesanan`, `kirim_pembayaran`, `baca_status`)
-- [ ] **W** Retry berjeda dari `config('pawoon.retry_delays')` sampai `retry_deadline`, lalu status Gagal (`// TBD:` KT-42, usulan 1, 5, 15 menit, batas 1 jam); galat kredensial tidak diulang
-- [ ] **W** Cegah pesanan terkirim ganda (idempotensi): tidak kirim bila `id_pesanan_pos` sudah ada, `receipt_code` sama di setiap percobaan
-- [ ] **W** Pesanan tunai Gagal terkirim (KT-105): tampil di tab Gagal Terkirim, Perlu tindakan, dan notifikasi tanpa masuk KPI, T-10, T-09
+- [x] **W** Kirim data pembayaran digital ke POS (blok `payment` `others` + `company_payment_method_id` dari `integrasi_pos`); opsi menu dikirim sebagai `notes` item (`// TBD:` sinkron-pos 8)
+- [x] **W** Perbarui `integrasi_pos.terakhir_sinkron` setiap kirim atau baca berhasil (untuk blok Status sistem T-01)
+- [x] **W** Log setiap aksi di `log_sinkronisasi` dengan `jenis_aksi` (`kirim_pesanan`, `kirim_pembayaran`, `baca_status`)
+- [x] **W** Retry berjeda dari `config('pawoon.retry_delays')` sampai `retry_deadline`, lalu status Gagal (`// TBD:` KT-42, usulan 1, 5, 15 menit, batas 1 jam); galat kredensial tidak diulang
+- [x] **W** Cegah pesanan terkirim ganda (idempotensi): tidak kirim bila `id_pesanan_pos` sudah ada, `receipt_code` sama di setiap percobaan
+- [x] **W** Pesanan tunai Gagal terkirim (KT-105): tampil di tab Gagal Terkirim, Perlu tindakan, dan notifikasi tanpa masuk KPI, T-10, T-09
+  - Sisi data selesai: status tunai tetap Menunggu Pembayaran Tunai dengan `status_sinkron_pos` Gagal, hanya tampil di tab Gagal Terkirim (Sprint 3.7). Blok Perlu tindakan T-01 dikerjakan di 4.4, notifikasi di 4.3
 
 ### 4.2 Baca data dari POS · [sinkron-pos](../modul/sistem/sinkron-pos.md)
 
-- [ ] **P** Command terjadwal `PollPosTransactions` (interval `config('pawoon.poll_interval')`, `// TBD:` KT-44, usulan adaptif: 10 detik bila tenant punya pesanan tunai menunggu bayar, 60 detik bila tidak) men-dispatch Job `SyncOrderStatusFromPos` per tenant yang terhubung; Job membaca `GET /transactions` per jendela waktu (`outlet_id` + `start/end_device_timestamp`, semua halaman) lewat `PawoonTransactionService`, cocokkan `id` dengan `id_pesanan_pos`; konfirmasi tunai lewat `GET /transactions/{id}/payments`, dipanggil hanya untuk transaksi yang masih menunggu bayar (`// TBD:` KT-43)
-- [ ] **P** Jendela waktu polling mulai dari pesanan tertua yang masih menunggu bayar atau belum Selesai, maks. 24 jam (KT-106; arti `device_timestamp` diverifikasi dengan akun uji)
-- [ ] **P** Konfirmasi bayar tunai → `payments` Dibayar, Pesanan Diterima, kirim struk, notifikasi pesanan baru; pesanan dihapus kasir → Dibatalkan (KT-41); transaksi ditutup → Selesai (`// TBD:` KT-44)
+Selesai 10 Des 2026, diuji dengan Pawoon tiruan. Command: `ordexa:baca-transaksi-pos` (`PollPosTransactions`, dijadwalkan tiap 10 detik; interval per tenant diatur di dalamnya). Arti `device_timestamp`, bentuk transaksi dihapus, dan field Selesai masih menunggu verifikasi akun uji.
+
+- [x] **P** Command terjadwal `PollPosTransactions` (interval `config('pawoon.poll_interval')`, `// TBD:` KT-44, usulan adaptif: 10 detik bila tenant punya pesanan tunai menunggu bayar, 60 detik bila tidak) men-dispatch Job `SyncOrderStatusFromPos` per tenant yang terhubung; Job membaca `GET /transactions` per jendela waktu (`outlet_id` + `start/end_device_timestamp`, semua halaman) lewat `PawoonTransactionService`, cocokkan `id` dengan `id_pesanan_pos`; konfirmasi tunai lewat `GET /transactions/{id}/payments`, dipanggil hanya untuk transaksi yang masih menunggu bayar (`// TBD:` KT-43)
+- [x] **P** Jendela waktu polling mulai dari pesanan tertua yang masih menunggu bayar atau belum Selesai, maks. 24 jam (KT-106; arti `device_timestamp` diverifikasi dengan akun uji)
+- [x] **P** Konfirmasi bayar tunai → `payments` Dibayar, Pesanan Diterima, kirim struk, notifikasi pesanan baru; pesanan dihapus kasir → Dibatalkan (KT-41); transaksi ditutup → Selesai (`// TBD:` KT-44)
+  - Konfirmasi tunai mengirim event `PesananLunas` yang sama dengan webhook QRIS, jadi struk terkirim sekarang; `NewOrderNotification` tinggal dipasang sebagai pendengarnya di 4.3
 
 ### 4.3 Pemantauan pesanan · T-02, T-03, T-15 · [pesanan](../modul/owner/pesanan.md)
 
-- [ ] **W** Kirim ulang manual untuk baris Gagal Terkirim: status jadi Mengirim…, satu kali kirim lewat `SendOrderToPos` dengan aturan idempotensi yang sama; galat kredensial menyarankan T-04
-- [ ] **W** Endpoint pembaruan otomatis tabel pesanan dan jumlah tab (polling, KT-52); simpan `users.terakhir_buka_pesanan` saat T-02 dibuka
-- [ ] **P** Notifikasi (`notifications` Laravel): `NewOrderNotification` saat pesanan lunas (webhook QRIS atau konfirmasi tunai), `OrderSyncFailedNotification` saat Gagal, `SubscriptionReminderNotification` dari `CheckSubscriptionStatus`, `MenuUnmappedNotification` sekali sehari selama ada menu tanpa produk POS setelah setup tuntas; panel mengambil 5 terbaru (KT-53)
-- [ ] **P** Tandai notifikasi sudah dibaca
+Selesai 10 Des 2026. Kirim ulang: `POST /dashboard/pesanan/{id}/kirim-ulang` (satu percobaan, baris diambil atomik Gagal → Mengirim). Pembaruan otomatis: `GET /dashboard/pesanan/pembaruan` (JSON, tidak mengubah penanda dilihat). Panel T-15: `GET /dashboard/notifikasi` (JSON 5 terbaru), `GET /dashboard/notifikasi/{id}` (tandai dibaca lalu menuju halaman terkait), `POST /dashboard/notifikasi/baca`. Command `ordexa:ingatkan-menu-belum-terhubung` harian 09:00. Teks notifikasi ditulis sendiri, belum dicocokkan dengan Figma.
+
+- [x] **W** Kirim ulang manual untuk baris Gagal Terkirim: status jadi Mengirim…, satu kali kirim lewat `SendOrderToPos` dengan aturan idempotensi yang sama; galat kredensial menyarankan T-04
+- [x] **W** Endpoint pembaruan otomatis tabel pesanan dan jumlah tab (polling, KT-52); simpan `users.terakhir_buka_pesanan` saat T-02 dibuka
+- [x] **P** Notifikasi (`notifications` Laravel): `NewOrderNotification` saat pesanan lunas (webhook QRIS atau konfirmasi tunai), `OrderSyncFailedNotification` saat Gagal, `SubscriptionReminderNotification` dari `CheckSubscriptionStatus`, `MenuUnmappedNotification` sekali sehari selama ada menu tanpa produk POS setelah setup tuntas; panel mengambil 5 terbaru (KT-53)
+- [x] **P** Tandai notifikasi sudah dibaca
 
 ### 4.4 Laporan dan dashboard · T-01, T-09 · [ringkasan-laporan](../modul/owner/ringkasan-laporan.md)
 
-- [ ] **W** Ringkasan harian, mingguan, bulanan dari pesanan lunas saja (jumlah pesanan dengan rincian QRIS dan tunai, pendapatan, rata-rata, item terjual), zona waktu Asia/Jakarta, tanggal dari pemilih tanggal
-- [ ] **P** Menu terlaris per periode
-- [ ] **P** Ekspor CSV / Excel T-09 dan Ekspor CSV T-10 (seluruh hasil filter) lewat `SalesReportExporter` (library Excel `// TBD:` ringkasan-laporan 5)
-- [ ] **P** Gerbang fitur paket dari `batas_fitur`: tanpa `laporan_penjualan` rute T-09 404, tanpa `ekspor` rute ekspor T-09 dan T-10 404 (KT-10); kirim penanda fitur ke layout untuk sidebar
-- [ ] **W** Dashboard T-01: perlu tindakan, 4 KPI, 5 pesanan terbaru, 5 menu terlaris, pendapatan 7 hari, status sistem (`limit(5)`)
+Selesai 10 Des 2026. Dasar waktu laporan adalah `waktu_dibuat` (`// TBD:`). Excel ditulis langsung dengan ZipArchive, belum dibuka di aplikasi Excel sungguhan. View `owner/dashboard` dan `owner/reports/index` masih halaman sementara; data sudah dikirim controller.
+
+- [x] **W** Ringkasan harian, mingguan, bulanan dari pesanan lunas saja (jumlah pesanan dengan rincian QRIS dan tunai, pendapatan, rata-rata, item terjual), zona waktu Asia/Jakarta, tanggal dari pemilih tanggal
+- [x] **P** Menu terlaris per periode
+- [x] **P** Ekspor CSV / Excel T-09 dan Ekspor CSV T-10 (seluruh hasil filter) lewat `SalesReportExporter` (library Excel `// TBD:` ringkasan-laporan 5)
+- [x] **P** Gerbang fitur paket dari `batas_fitur`: tanpa `laporan_penjualan` rute T-09 404, tanpa `ekspor` rute ekspor T-09 dan T-10 404 (KT-10); kirim penanda fitur ke layout untuk sidebar
+- [x] **W** Dashboard T-01: perlu tindakan, 4 KPI, 5 pesanan terbaru, 5 menu terlaris, pendapatan 7 hari, status sistem (`limit(5)`)
 
 ### 4.5 Masa tenggang langganan · [langganan](../modul/owner/langganan.md)
 
-- [ ] **P** Command terjadwal `CheckSubscriptionStatus` (harian 01.00): pengingat T-15 + email 7 hari sebelum jatuh tempo (KT-12) dan saat masuk masa tenggang
-- [ ] **P** Transisi Aktif → Masa Tenggang (3 hari, KT-11) → Berakhir; data untuk blok Perlu tindakan T-01 dan banner B-08
-- [ ] **P** Saat Berakhir: Owner hanya bisa membuka T-13, Customer melihat C-10
+Selesai 10 Des 2026. Command `ordexa:periksa-langganan` (`CheckSubscriptionStatus`); `tanggal_berakhir` adalah hari terakhir yang masih tercakup, tenggang 3 hari sesudahnya (`config('ordexa.langganan')`). Middleware `subscription.active` membungkus seluruh rute dasbor kecuali T-13 dan notifikasi.
+
+- [x] **P** Command terjadwal `CheckSubscriptionStatus` (harian 01.00): pengingat T-15 + email 7 hari sebelum jatuh tempo (KT-12) dan saat masuk masa tenggang
+- [x] **P** Transisi Aktif → Masa Tenggang (3 hari, KT-11) → Berakhir; data untuk blok Perlu tindakan T-01 dan banner B-08
+- [x] **P** Saat Berakhir: Owner hanya bisa membuka T-13, Customer melihat C-10
 
 ### 4.6 Super Admin · S-01 s.d. S-04 · [tenant](../modul/super-admin/tenant.md), [paket](../modul/super-admin/paket.md)
 
-- [ ] **W** S-02: daftar tenant dan status langganan, `paginate(7)`
-- [ ] **W** S-03: detail tenant (tanpa status integrasi POS, tanpa ganti paket)
-- [ ] **W** Aktifkan, tangguhkan, nonaktifkan tenant; alasan disimpan di `tenants.catatan` (`// TBD:` KT-16, opsional); aksi per status sesuai tabel tenant.md
-- [ ] **W** S-04: buat dan ubah paket (nama, harga, durasi, deskripsi, `batas_fitur` JSON termasuk "Tanpa batas" = `null`, `integrasi_pos` selalu `true`); jumlah tenant pemakai per paket; perubahan berlaku pada pembayaran berikutnya (`// TBD:` KT-08); batas di bawah pemakaian tenant tidak menghapus data
-- [ ] **W** S-04: nonaktifkan dan aktifkan kembali paket (`status_paket`); paket Nonaktif disaring dari P-01, P-03, dan Ubah Paket T-13, tenant pemakainya tetap bisa memperpanjang
-- [ ] **P** S-01: tenant aktif, tenant baru, pendapatan langganan, pesanan per periode (`limit(4)`)
+Selesai 10 Des 2026. View `super-admin/*` masih halaman sementara; data sudah dikirim controller. Tenant yang belum membayar (Menunggu Pembayaran) tidak punya aksi.
+
+- [x] **W** S-02: daftar tenant dan status langganan, `paginate(7)`
+- [x] **W** S-03: detail tenant (tanpa status integrasi POS, tanpa ganti paket)
+- [x] **W** Aktifkan, tangguhkan, nonaktifkan tenant; alasan disimpan di `tenants.catatan` (`// TBD:` KT-16, opsional); aksi per status sesuai tabel tenant.md
+- [x] **W** S-04: buat dan ubah paket (nama, harga, durasi, deskripsi, `batas_fitur` JSON termasuk "Tanpa batas" = `null`, `integrasi_pos` selalu `true`); jumlah tenant pemakai per paket; perubahan berlaku pada pembayaran berikutnya (`// TBD:` KT-08); batas di bawah pemakaian tenant tidak menghapus data
+- [x] **W** S-04: nonaktifkan dan aktifkan kembali paket (`status_paket`); paket Nonaktif disaring dari P-01, P-03, dan Ubah Paket T-13, tenant pemakainya tetap bisa memperpanjang
+- [x] **P** S-01: tenant aktif, tenant baru, pendapatan langganan, pesanan per periode (`limit(4)`)
 
 ### Selesai Sprint 4
 
-- [ ] Uji alur: pesanan QRIS → terkirim ke POS; pesanan tunai → dikonfirmasi kasir lewat polling; POS mati → retry → Gagal → kirim ulang manual
+- [x] Uji alur: pesanan QRIS → terkirim ke POS; pesanan tunai → dikonfirmasi kasir lewat polling; POS mati → retry → Gagal → kirim ulang manual (diuji otomatis dengan Pawoon tiruan, 10 Des 2026)
 - [ ] Verifikasi dengan akun Pawoon uji dan catat hasilnya di keputusan-terbuka: interval dan batas request polling serta munculnya baris `payments` (KT-44); tiket tercetak otomatis di printer kasir (KT-50, termasuk meninjau ulang klaim "dapur" di Landing, T-01, T-02); metode bayar kustom tercatat sebagai QRIS di laporan Pawoon (KT-98)
