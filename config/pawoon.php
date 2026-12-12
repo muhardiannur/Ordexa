@@ -15,8 +15,18 @@ return [
     // Batas waktu total percobaan ulang dalam menit sebelum status Gagal. TBD: KT-42.
     'retry_deadline' => (int) env('PAWOON_RETRY_DEADLINE', 60),
 
-    // Interval polling GET /transactions dalam menit. TBD: KT-44.
+    // Interval polling GET /transactions dalam menit untuk tenant tanpa pesanan tunai menunggu bayar. TBD: KT-44.
     'poll_interval' => (int) env('PAWOON_POLL_INTERVAL', 1),
+
+    // Interval polling dalam detik untuk tenant yang punya pesanan tunai menunggu bayar. TBD: KT-44.
+    'poll_interval_aktif' => (int) env('PAWOON_POLL_INTERVAL_AKTIF', 10),
+
+    // Pesanan lebih tua dari ini (jam) tidak dibaca lagi dari POS, dan jendela polling tidak mundur lebih jauh. KT-106.
+    'poll_jendela_jam' => (int) env('PAWOON_POLL_JENDELA_JAM', 24),
+
+    // Nilai online_order_status yang berarti transaksi sudah selesai di POS. Belum terverifikasi, jadi
+    // ubah lewat .env bila akun uji menunjukkan nilai lain. TBD: KT-44.
+    'status_selesai' => array_values(array_filter(array_map('trim', explode(',', (string) env('PAWOON_STATUS_SELESAI', 'DELIVERED,COLLECTED'))))),
 
     // Token diperpanjang bila sisa masa berlakunya tinggal sekian hari. TBD: KT-110.
     'token_refresh_days' => (int) env('PAWOON_TOKEN_REFRESH_DAYS', 30),
