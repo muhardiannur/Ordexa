@@ -113,7 +113,7 @@ class TableTest extends Sprint2TestCase
     public function test_cetak_pdf_semua_atau_pilihan_dengan_isi_kartu(): void
     {
         $owner = $this->owner(pos: false);
-        $this->tambah(5);
+        $this->tambah(8);
         $meja = $this->meja($owner);
         $this->put("/dashboard/meja/{$meja[0]->id_meja}", ['nomor_meja' => 'Teras (A)']);
 
