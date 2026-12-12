@@ -2,7 +2,7 @@
     T-13 Langganan & Tagihan + Ubah Paket + modal QRIS.
     Data:
     - businessName
-    - subscription: ['status', 'nama_paket', 'harga', 'tanggal_berakhir', 'sisa_hari', 'akhir_tenggang']
+    - subscription: ['status', 'nama_paket', 'harga', 'tanggal_berakhir', 'sisa_hari', 'akhir_tenggang', 'masa_coba']
     - usage: [['label', 'used', 'max' (null = tanpa batas), 'unit']], usageNote, usageNoteTone (default, warning, danger)
     - invoices: paginator (paginate(7)->withQueryString()) berisi ['tanggal_bayar', 'periode_mulai',
       'periode_selesai', 'nama_paket', 'nominal', 'metode', 'status_label', 'status_color', 'unduh_url' (opsional)]
@@ -27,6 +27,7 @@
 
     // B-08: banner peringatan selama masa tenggang.
     $pageBanners = $banners ?? [];
+    $coba = (bool) ($subscription['masa_coba'] ?? false);
     if ($subscription['status'] === 'masa_tenggang') {
         $pageBanners[] = [
             'jenis' => 'warning',
@@ -40,6 +41,13 @@
     $currentPlan = collect($plans)->firstWhere('saat_ini', true);
     $selected = (string) old('id_paket', $currentPlan['id_paket'] ?? '');
     $currentId = (string) ($currentPlan['id_paket'] ?? '');
+
+    // Masa coba: belum ada paket yang dibeli, jadi tombolnya Pilih Paket. teks sendiri: tidak ada di Figma
+    $catatanPaket = match (true) {
+        $subscription['status'] !== 'aktif' => null,
+        $coba => 'Bisa dibayar kapan saja. Sisa masa coba ditambahkan ke masa aktif paketmu.',
+        default => 'Perpanjangan tidak otomatis. Tagihan dan pengingat muncul '.$reminderDays.' hari sebelum berakhir.',
+    };
 @endphp
 @extends('layouts.dashboard', ['banners' => $pageBanners])
 
@@ -68,9 +76,10 @@
             :ends-at="$subscription['tanggal_berakhir']"
             :days-left="$subscription['sisa_hari'] ?? null"
             :grace-ends-at="$subscription['akhir_tenggang'] ?? null"
-            :note="$subscription['status'] === 'aktif' ? 'Perpanjangan tidak otomatis. Tagihan dan pengingat muncul '.$reminderDays.' hari sebelum berakhir.' : null"
+            :note="$catatanPaket"
             renew-form="form-perpanjang"
             change-modal="ubah-paket"
+            :trial="$coba"
         />
 
         <x-owner.plan-usage-card :items="$usage" :note="$usageNote ?? null" :tone="$usageNoteTone ?? 'default'" />
@@ -160,10 +169,10 @@
     @if ($plans)
         <x-overlay.modal
             name="ubah-paket"
-            title="Ubah Paket"
+            :title="$coba ? 'Pilih Paket' : 'Ubah Paket'"
             :description="'Pilih paket baru untuk '.$businessName.'.'"
             :size="600"
-            :show="$errors->has('id_paket')"
+            :show="$errors->has('id_paket') || (request()->boolean('pilih') && ! $payment && ! $success)"
         >
             <form
                 method="POST"
@@ -200,7 +209,7 @@
                 </fieldset>
 
                 {{-- TBD: KT-09 masa aktif setelah ganti paket (prorata atau periode baru). --}}
-                <p class="text-caption text-text-muted">Paket baru langsung aktif setelah pembayaran berhasil. Masa aktif dihitung 1 bulan sejak tanggal bayar.</p>
+                <p class="text-caption text-text-muted">Paket baru langsung aktif setelah pembayaran berhasil. Masa aktif dihitung 1 bulan sejak tanggal bayar{{ $coba ? ', ditambah sisa masa coba' : '' }}.</p>
 
                 {{-- Tombol batal dan lanjut bayar. --}}
                 <div class="flex flex-wrap justify-end gap-3 pt-2">

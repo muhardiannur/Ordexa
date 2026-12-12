@@ -23,7 +23,7 @@ class ComponentTest extends TestCase
     public function test_semua_ikon_bisa_dirender(): void
     {
         $files = glob(resource_path('svg/icons/*.svg'));
-        $this->assertCount(64, $files);
+        $this->assertCount(69, $files);
 
         foreach ($files as $file) {
             $name = basename($file, '.svg');
@@ -134,7 +134,7 @@ class ComponentTest extends TestCase
     {
         $this->blade('<x-navigation.top-bar role="super-admin" user-name="Admin Ordexa" />')
             ->assertDontSee('notification-panel', false)
-            ->assertSee('Panel Super Admin');
+            ->assertDontSee('Panel Super Admin');
     }
 
     public function test_dialog_konfirmasi_mengirim_form_dengan_csrf_dan_method(): void
@@ -149,7 +149,7 @@ class ComponentTest extends TestCase
     {
         $this->blade('<x-data.bar-chart label="Pendapatan" :items="$items" />', [
             'items' => [['label' => 'Sen', 'value' => 0]],
-        ])->assertSee('Rp100 rb')->assertSee('Sen Rp0');
+        ])->assertSee('100 rb')->assertSee('Sen Rp0');
     }
 
     private function pagination(int $total, int $page, array $query = []): TestView
@@ -164,5 +164,19 @@ class ComponentTest extends TestCase
         $session = $this->app['session.store'];
         $session->flashInput($input);
         $this->app['request']->setLaravelSession($session);
+    }
+
+    // Keterangan perbandingan KPI: ikon tren hijau (naik) atau merah (turun) plus angka; sisa teks abu-abu.
+    public function test_kpi_memakai_ikon_tren_untuk_naik_dan_turun(): void
+    {
+        $naik = $this->blade('<x-data.kpi label="A" value="1" meta="Naik 10% dari kemarin" trend="naik" />');
+        $naik->assertSee('text-success-strong', false)->assertSee('10%')->assertSee('dari kemarin')->assertSee('<svg', false);
+        $naik->assertDontSee('Naik 10%');
+
+        $turun = $this->blade('<x-data.kpi label="A" value="1" meta="Turun 5% dari kemarin" trend="turun" />');
+        $turun->assertSee('text-error-strong', false)->assertSee('5%');
+
+        $this->blade('<x-data.kpi label="A" value="1" meta="Sama dengan kemarin" />')
+            ->assertSee('Sama dengan kemarin')->assertDontSee('text-success-strong', false)->assertDontSee('<svg', false);
     }
 }

@@ -7,7 +7,7 @@
     - hasNewNotification, markAllNotificationsAction (Owner)
     - banners: daftar banner, lihat App\Support\Banners (diisi dari data oleh controller)
 
-    Section: title, subtitle, actions, content, notifications (isi panel T-15).
+    Section: title, subtitle, actions, breadcrumb (jalur kembali di atas judul), content, notifications (isi panel T-15).
     Urutan isi: banner setup, page header, banner lain, lalu content (tab, toolbar, tabel).
 --}}
 @extends('layouts.base')
@@ -25,6 +25,9 @@
         'role' => $role,
         'info-name' => $infoName ?? null,
         'info-description' => $infoDescription ?? null,
+        // Hanya teks ini yang berwarna primary di kartu nama usaha, selama masa coba berjalan.
+        'highlight-info' => isset($penandaLangganan) && $penandaLangganan['coba'] && $penandaLangganan['warna'] !== 'error' ? 'Masa coba gratis' : null,
+        'show-reports' => $fiturLaporan ?? true,
     ];
 @endphp
 
@@ -36,6 +39,8 @@
                 :role="$sidebar['role']"
                 :info-name="$sidebar['info-name']"
                 :info-description="$sidebar['info-description']"
+                :highlight-info="$sidebar['highlight-info']"
+                    :show-reports="$sidebar['show-reports']"
             />
         </div>
 
@@ -56,6 +61,8 @@
                     :role="$sidebar['role']"
                     :info-name="$sidebar['info-name']"
                     :info-description="$sidebar['info-description']"
+                    :highlight-info="$sidebar['highlight-info']"
+                    :show-reports="$sidebar['show-reports']"
                 />
                 {{-- teks sendiri: tidak ada di Figma. Dibungkus karena komponen tombol memakai "relative". --}}
                 <div class="absolute top-5 right-3">
@@ -66,11 +73,16 @@
 
         <div class="flex min-w-0 flex-1 flex-col">
             {{-- Bar atas berisi nama pengguna dan lonceng notifikasi. --}}
-            <x-navigation.top-bar :role="$role" :user-name="$userName" :has-new-notification="$hasNewNotification ?? false">
+            <x-navigation.top-bar :role="$role" :user-name="$userName" :has-new-notification="$hasNewNotification ?? false" :penanda="$penandaLangganan ?? null">
                 @if ($role !== 'super-admin')
                     <x-slot:notifications>
-                        <x-overlay.notification-panel :mark-all-action="$markAllNotificationsAction ?? null">
-                            @yield('notifications')
+                        <x-overlay.notification-panel :mark-all-action="$markAllNotificationsAction ?? null" :poll-url="isset($notifikasi) ? route('notifications.index') : null" :count="count($notifikasi ?? [])">
+                            {{-- Isi panel dari DashboardComposer; halaman boleh menggantinya lewat section. --}}
+                            @if (! empty($notifikasi))
+                                @include('owner.partials.notifikasi-daftar', ['notifikasi' => $notifikasi])
+                            @else
+                                @yield('notifications')
+                            @endif
                         </x-overlay.notification-panel>
                     </x-slot:notifications>
                 @endif
@@ -94,10 +106,16 @@
                         />
                     @endforeach
 
+                    {{-- Jalur kembali ke halaman induk (misalnya T-10 ke T-02), tepat di atas judul. --}}
+                    @hasSection('breadcrumb')
+                        <nav aria-label="Jalur halaman" class="-mb-4 flex items-center gap-1 text-body-sm text-text-muted">@yield('breadcrumb')</nav>
+                    @endif
+
                     {{-- Judul, subjudul, dan tombol aksi halaman. --}}
                     @hasSection('title')
                         <div class="flex flex-wrap items-start justify-between gap-4">
-                            <div class="flex min-w-0 flex-col gap-1">
+                            {{-- Jarak judul ke subjudul dibuat lega (8px). --}}
+                            <div class="flex min-w-0 flex-col gap-2">
                                 <h1 class="text-h2 text-text-primary">@yield('title')</h1>
                                 @hasSection('subtitle')
                                     <p class="text-body-sm text-text-secondary">@yield('subtitle')</p>

@@ -15,6 +15,19 @@
         get dicetak() {
             return this.cakupan === 'semua' ? this.semua : this.semua.filter((m) => this.terpilih.includes(String(m.id)));
         },
+        // Lembar pratinjau; empat kartu per lembar, sama dengan PDF. Lembar aktif menyesuaikan bila meja dikurangi.
+        lembar: 1,
+        get jumlahLembar() {
+            return Math.ceil(this.dicetak.length / 4);
+        },
+        get lembarAktif() {
+            return Math.max(1, Math.min(this.lembar, this.jumlahLembar));
+        },
+        // Empat kotak satu lembar, null untuk kotak yang kosong.
+        get kartuLembar() {
+            const awal = (this.lembarAktif - 1) * 4;
+            return [0, 1, 2, 3].map((i) => this.dicetak[awal + i] ?? null);
+        },
         // Pemberitahuan sesudah unduhan dimulai, lalu modal ditutup.
         diunduh() {
             const jumlah = this.dicetak.length;
@@ -52,19 +65,30 @@
                 </fieldset>
             </div>
 
-            {{-- Contoh kartu pertama yang akan tercetak. --}}
+            {{-- Pratinjau per lembar A4, susunannya sama dengan PDF: 2 x 2 kartu dengan garis potong. --}}
             <div class="flex min-h-75 flex-col items-center gap-3 rounded-lg bg-bg-surface-hover p-3">
                 <p class="self-start text-caption text-text-muted">Pratinjau</p>
-                <template x-if="dicetak.length > 0">
-                    <div class="flex w-45 flex-col items-center gap-2 rounded-lg border border-border-default bg-bg-surface p-4 text-center">
-                        <p x-show="isi.nama_usaha" class="w-full truncate text-body-sm-strong text-text-primary">{{ $namaUsaha }}</p>
-                        <img x-bind:src="alamatQr.replace('__id__', dicetak[0].id)" alt="" class="size-30">
-                        <p x-show="isi.nomor_meja" class="w-full truncate text-h4 text-text-primary" x-text="dicetak[0].nama"></p>
-                        <p x-show="isi.petunjuk" class="text-caption text-text-muted">Scan untuk lihat menu &amp; pesan</p>
-                    </div>
-                </template>
-                <p class="text-caption text-text-muted tabular-nums" x-show="dicetak.length > 0" x-text="`1 dari ${dicetak.length} kartu`"></p>
-                {{-- teks sendiri: tidak ada di Figma --}}
+                <div class="grid aspect-210/297 w-64 grid-cols-2 grid-rows-2 border border-border-default bg-bg-surface" x-show="dicetak.length > 0">
+                    <template x-for="(m, i) in kartuLembar" x-bind:key="i">
+                        <div class="flex min-w-0 flex-col items-center justify-center gap-1 border-border-strong px-2 text-center" x-bind:class="{ 'border-r': i % 2 === 0, 'border-b': i < 2 }">
+                            <template x-if="m">
+                                <div class="contents">
+                                    <p x-show="isi.nama_usaha" class="w-full truncate text-caption-strong text-text-primary">{{ $namaUsaha }}</p>
+                                    <img x-bind:src="alamatQr.replace('__id__', m.id)" x-bind:alt="`Kode QR ${m.nama}`" class="size-18">
+                                    <p x-show="isi.nomor_meja" class="w-full truncate text-body-sm-strong text-text-primary" x-text="m.nama"></p>
+                                    <p x-show="isi.petunjuk" class="text-caption text-text-muted">Scan untuk lihat menu &amp; pesan</p>
+                                </div>
+                            </template>
+                        </div>
+                    </template>
+                </div>
+                {{-- Pindah lembar, hanya bila lebih dari satu. teks sendiri: tidak ada di Figma --}}
+                <div class="flex items-center gap-3" x-show="jumlahLembar > 1">
+                    <x-action.icon-button icon="chevron-left" label="Lembar sebelumnya" x-on:click="lembar = lembarAktif - 1" x-bind:disabled="lembarAktif === 1" />
+                    <p class="text-body-sm text-text-primary tabular-nums" aria-live="polite" x-text="`Lembar ${lembarAktif} dari ${jumlahLembar}`"></p>
+                    <x-action.icon-button icon="chevron-right" label="Lembar berikutnya" x-on:click="lembar = lembarAktif + 1" x-bind:disabled="lembarAktif === jumlahLembar" />
+                </div>
+                <p class="text-caption text-text-muted tabular-nums" x-show="dicetak.length > 0" x-text="`${dicetak.length} kartu · ${jumlahLembar} lembar A4`"></p>
                 <p class="my-auto text-body-sm text-text-secondary" x-show="dicetak.length === 0" x-cloak>Pilih minimal satu meja.</p>
             </div>
         </form>

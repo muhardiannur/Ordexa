@@ -1,5 +1,5 @@
 {{--
-    DS/12 Kartu Paket Aktif (T-13). status: nilai langganan.status.
+    DS/12 Kartu Paket Aktif (T-13). status: nilai langganan.status. trial: masa coba gratis, belum ada paket yang dibeli.
     renew-form: id form perpanjangan. "Ubah Paket" membuka modal change-modal.
 --}}
 @props([
@@ -12,6 +12,7 @@
     'note' => null,
     'renewForm',
     'changeModal',
+    'trial' => false,
 ])
 
 @php
@@ -24,10 +25,14 @@
     $period = match ($status) {
         // Pembelian yang belum dibayar bukan "paket saat ini".
         SubscriptionStatus::Menunggu => throw new InvalidArgumentException('Kartu paket aktif tidak menerima langganan yang belum dibayar.'),
-        SubscriptionStatus::Aktif => 'Aktif sampai '.Format::tanggal($endsAt).($daysLeft === null ? '' : ' · '.Format::angka($daysLeft).' hari lagi'),
+        SubscriptionStatus::Aktif => 'Aktif sampai '.Format::tanggal($endsAt).match (true) {
+            $daysLeft === null => '',
+            (int) $daysLeft === 0 => ' · berakhir hari ini',
+            default => ' · '.Format::angka($daysLeft).' hari lagi',
+        },
         // Masa tenggang 3 hari (KT-11); tanggal batasnya dikirim backend.
         SubscriptionStatus::MasaTenggang => 'Berakhir '.Format::tanggal($endsAt).($graceEndsAt ? ' · masa tenggang sampai '.Format::tanggal($graceEndsAt) : ''),
-        SubscriptionStatus::Berakhir => 'Berakhir '.Format::tanggal($endsAt).'. Dasbor dibatasi sampai langganan diperpanjang.',
+        SubscriptionStatus::Berakhir => 'Berakhir '.Format::tanggal($endsAt).($trial ? '. Dasbor dibatasi sampai kamu memilih paket.' : '. Dasbor dibatasi sampai langganan diperpanjang.'),
     };
 @endphp
 
@@ -40,8 +45,8 @@
 
     {{-- Nama paket dan harga. --}}
     <div class="flex flex-wrap items-center gap-x-3">
-        <h2 class="text-h3 text-text-primary">{{ $planName }}</h2>
-        <p class="text-body-sm text-text-secondary tabular-nums">{{ Format::rupiah($price) }} / bulan</p>
+        <h2 class="text-h3 text-text-primary">{{ $trial ? 'Masa coba gratis' : $planName }}</h2>
+        <p class="text-body-sm text-text-secondary tabular-nums">{{ $trial ? 'Fitur paket '.$planName : Format::rupiah($price).' / bulan' }}</p>
     </div>
 
     <p @class([
@@ -57,10 +62,10 @@
 
     {{-- Tombol perpanjang dan ubah paket. --}}
     <div class="flex flex-wrap items-center gap-3">
-        <x-action.button type="submit" form="{{ $renewForm }}">{{ $status === SubscriptionStatus::Aktif ? 'Perpanjang' : 'Perpanjang Sekarang' }}</x-action.button>
-        {{-- TBD: KT-80 DS hanya menampilkan Perpanjang Sekarang saat tenggang; wireframe tetap menampilkan Ubah Paket. --}}
-        @if ($status !== SubscriptionStatus::Berakhir)
-            <x-action.button variant="secondary" x-data x-on:click="$dispatch('open-modal', '{{ $changeModal }}')">Ubah Paket</x-action.button>
-        @endif
+        @unless ($trial)
+            <x-action.button type="submit" form="{{ $renewForm }}">{{ $status === SubscriptionStatus::Aktif ? 'Perpanjang' : 'Perpanjang Sekarang' }}</x-action.button>
+        @endunless
+        {{-- Tampil juga saat Berakhir, supaya Owner bisa memilih paket lain (KT-80). --}}
+        <x-action.button :variant="$trial ? 'primary' : 'secondary'" x-data x-on:click="$dispatch('open-modal', '{{ $changeModal }}')">{{ $trial ? 'Pilih Paket' : 'Ubah Paket' }}</x-action.button>
     </div>
 </section>

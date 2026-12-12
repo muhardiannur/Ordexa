@@ -8,7 +8,7 @@
     [$badge, $warna] = match (true) {
         $struk['lunas'] => ['Lunas', 'success'],
         $order->status_pesanan === \App\Enums\OrderStatus::Dibatalkan => ['Dibatalkan', 'error'],
-        default => ['Menunggu Pembayaran', 'warning'],
+        default => ['Belum Dibayar', 'warning'],
     };
 @endphp
 

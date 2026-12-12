@@ -96,7 +96,7 @@ class MiddlewareTest extends TestCase
     public function test_dasbor_super_admin(): void
     {
         $this->actingAs(User::query()->where('email', 'admin@ordexa.test')->firstOrFail())->get('/admin')
-            ->assertOk()->assertSee('Panel Super Admin')->assertDontSee('notification-panel', false);
+            ->assertOk()->assertDontSee('Panel Super Admin')->assertDontSee('notification-panel', false);
     }
 
     public function test_toast_dari_flash_tampil_sekali(): void

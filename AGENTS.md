@@ -29,7 +29,7 @@ Aturan ini berlaku di semua modul. Bila dokumen modul tampak bertentangan dengan
 2. **Tidak ada layar kasir, dapur, atau akun staf.** Dapur bekerja dari struk cetak POS. Platform tidak punya status Diproses atau Siap Disajikan.
 3. **Tab Pesanan Owner murni pemantauan.** Aksi Owner hanya **Lihat detail** dan **Kirim ulang ke POS** (khusus baris Gagal Terkirim). Tidak ada ubah status, batalkan, atau tandai dibayar.
 4. **Pembatalan hanya oleh kasir** (menghapus pesanan di POS sebelum dibayar). Pesanan QRIS yang sudah lunas tidak bisa dibatalkan dari platform.
-5. **Semua pesanan yang tampil di sisi Owner sudah lunas** (QRIS berhasil, atau tunai yang sudah dikonfirmasi kasir di POS). Satu pengecualian (KT-105, 2 Des 2026): pesanan tunai yang Gagal terkirim ke POS tampil hanya di tab Gagal Terkirim T-02 (badge "Belum dibayar"), blok Perlu tindakan T-01, dan notifikasi, supaya bisa dikirim ulang; tidak dihitung di KPI, T-10, dan T-09.
+5. **Semua pesanan yang tampil di sisi Owner sudah lunas** (QRIS berhasil, atau tunai yang sudah dikonfirmasi kasir di POS). Satu pengecualian (KT-105, 2 Des 2026): pesanan tunai yang Gagal terkirim ke POS tampil hanya di tab Gagal Terkirim T-02 (badge "Belum dibayar"), blok Perlu tindakan T-01, dan notifikasi, supaya bisa dikirim ulang; tidak dihitung di KPI dan T-09.
 6. **Metode bayar:** Customer hanya **QRIS** dan **Bayar di Kasir (tunai)**. Langganan tenant hanya **QRIS**. Tidak ada Virtual Account, e-wallet terpisah, atau auto-debit di MVP.
 7. **Transisi pembayaran sukses selalu dari webhook Midtrans.** Tidak ada tombol "Simulasi" di produk.
 8. **Customer tidak punya akun.** Identitasnya: kode QR meja, kode pesanan, dan email (wajib) saat checkout.
@@ -58,7 +58,7 @@ File Figma "Ordexa", `fileKey` = `2EoaEXCcuTK32QX1dPUOKM`:
 
 | Page Figma | Isi | Node ID | Tautan |
 | --- | --- | --- | --- |
-| Design System | Variables, text style, ikon, 117 komponen (DS/00 s.d. DS/14) | `263:2` | [buka](https://www.figma.com/design/2EoaEXCcuTK32QX1dPUOKM/Ordexa?node-id=263-2) |
+| Design System | Variables, text style, ikon, 118 komponen (DS/00 s.d. DS/14) | `263:2` | [buka](https://www.figma.com/design/2EoaEXCcuTK32QX1dPUOKM/Ordexa?node-id=263-2) |
 | Super Admin | Halaman S-, login Super Admin | `88:2` | [buka](https://www.figma.com/design/2EoaEXCcuTK32QX1dPUOKM/Ordexa?node-id=88-2) |
 | Admin Tenant / Owner | Halaman T-, onboarding P-06, login Owner | `0:1` | [buka](https://www.figma.com/design/2EoaEXCcuTK32QX1dPUOKM/Ordexa?node-id=0-1) |
 | Customer | Halaman C- (mobile 390x844) | `12:2` | [buka](https://www.figma.com/design/2EoaEXCcuTK32QX1dPUOKM/Ordexa?node-id=12-2) |
@@ -119,7 +119,7 @@ Setiap file modul berisi: kode halaman, kebutuhan fungsional (ID PRD), alur, tab
 | | [modul/owner/meja-qr.md](docs/modul/owner/meja-qr.md) | T-07 Meja & QR, T-08 Cetak QR |
 | | [modul/owner/menu.md](docs/modul/owner/menu.md) | T-05 Menu, T-06 Form Menu, modal Impor dari Pawoon |
 | | [modul/owner/pengaturan-pos.md](docs/modul/owner/pengaturan-pos.md) | T-04 Koneksi POS, T-14 Pemetaan Menu |
-| | [modul/owner/pesanan.md](docs/modul/owner/pesanan.md) | T-02 Pesanan, T-03 Detail, T-10 Riwayat, T-15 Notifikasi |
+| | [modul/owner/pesanan.md](docs/modul/owner/pesanan.md) | T-02 Pesanan (sudah memuat fungsi bekas T-10 Riwayat), T-03 Detail, T-15 Notifikasi |
 | | [modul/owner/ringkasan-laporan.md](docs/modul/owner/ringkasan-laporan.md) | T-01 Ringkasan, T-09 Laporan |
 | | [modul/owner/langganan.md](docs/modul/owner/langganan.md) | T-13 Langganan & Tagihan, masa tenggang |
 | Customer | [modul/customer/pemesanan.md](docs/modul/customer/pemesanan.md) | C-01 s.d. C-04, C-07, C-09, C-10 s.d. C-13 |
@@ -133,7 +133,7 @@ Setiap file modul berisi: kode halaman, kebutuhan fungsional (ID PRD), alur, tab
 | Awalan | Arti |
 | --- | --- |
 | **P-** | Publik dan bersama (landing, registrasi, login, onboarding) |
-| **T-** | Dasbor Owner / Admin Tenant. **T-11 tidak dipakai** (Log Sinkronisasi dihapus 10 Nov 2026); jangan dipakai ulang |
+| **T-** | Dasbor Owner / Admin Tenant. **T-11 tidak dipakai** (Log Sinkronisasi dihapus 10 Nov 2026) dan **T-10 tidak dipakai** (Riwayat Pesanan digabung ke T-02 pada 10 Des 2026); keduanya jangan dipakai ulang |
 | **C-** | Customer (mobile, tanpa akun) |
 | **S-** | Super Admin |
 

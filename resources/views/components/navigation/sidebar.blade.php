@@ -7,7 +7,11 @@
     'role' => 'owner',
     'infoName' => null,
     'infoDescription' => null,
+    // Bagian awal keterangan yang diberi warna primary, dipakai selama masa coba gratis.
+    'highlightInfo' => null,
     'logoutAction' => null,
+    // Menu Laporan disembunyikan bila paket tidak punya laporan_penjualan (KT-10).
+    'showReports' => true,
 ])
 
 @php
@@ -32,6 +36,10 @@
             ['Langganan', 'credit-card', '/dashboard/langganan', ['dashboard/langganan', 'dashboard/langganan/*']],
         ];
 
+    if (! $showReports) {
+        $items = array_values(array_filter($items, fn (array $item): bool => $item[2] !== '/dashboard/laporan'));
+    }
+
     if ($isSuperAdmin) {
         $infoName ??= 'Super Admin';
         $infoDescription ??= 'Pengelola platform';
@@ -48,7 +56,7 @@
         <div class="flex min-h-14 flex-col justify-center gap-0.5 rounded-md bg-bg-surface-hover px-3 py-2">
             <p class="truncate text-body-sm-strong text-text-primary">{{ $infoName }}</p>
             @if ($infoDescription)
-                <p class="truncate text-caption text-text-muted">{{ $infoDescription }}</p>
+                <p class="truncate text-caption text-text-muted">@if ($highlightInfo)<span class="text-primary-strong">{{ $highlightInfo }}</span>@endif{{ $highlightInfo ? Str::after($infoDescription, $highlightInfo) : $infoDescription }}</p>
             @endif
         </div>
     @endif

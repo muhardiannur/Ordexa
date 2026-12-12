@@ -42,7 +42,9 @@
             {{-- Harga. --}}
             <span class="ml-auto flex shrink-0 flex-col items-end sm:flex-row sm:items-center sm:gap-1">
                 <span @class(['text-h4 tabular-nums', 'text-text-muted' => $disabled, 'text-text-primary' => ! $disabled])>{{ \App\Support\Format::rupiah($price) }}</span>
-                <span class="text-caption text-text-muted">/ bulan</span>
+                @if ($price > 0)
+                    <span class="text-caption text-text-muted">/ bulan</span>
+                @endif
             </span>
         </span>
     </x-form.radio>

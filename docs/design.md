@@ -43,7 +43,7 @@ Kapan sebuah state halaman muncul ada di file modul masing-masing. Dokumen ini m
 
 Whitespace lapang, card putih dengan hairline border, satu warna merek orange `#d4450c` (tanpa secondary) dengan skala shade 50–950, latar putih hangat, tipografi Manrope.
 
-Halaman **Design System** di Figma sudah berisi library lengkap: Variables 7 koleksi (180 token), 17 text style, 6 effect style, 64 ikon, 117 komponen beserta variannya. Layar wireframe (grayscale, font Inter) **belum** memakai library ini. Wireframe menjadi acuan **struktur, ukuran, spacing, nama menu, dan isi layar**; dokumen ini dan library menjadi **lapisan visual** (warna, font, semantic, komponen). Lihat bagian 13.
+Halaman **Design System** di Figma sudah berisi library lengkap: Variables 7 koleksi (180 token), 17 text style, 6 effect style, 64 ikon, 118 komponen beserta variannya. Layar wireframe (grayscale, font Inter) **belum** memakai library ini. Wireframe menjadi acuan **struktur, ukuran, spacing, nama menu, dan isi layar**; dokumen ini dan library menjadi **lapisan visual** (warna, font, semantic, komponen). Lihat bagian 13.
 
 Customer hanya punya tampilan mobile; di desktop tampil di tengah dalam frame ponsel. Dasbor Owner dan Super Admin responsif. Kasir, struk dapur, dan alur dapur ditangani POS (MVP: Pawoon Open API).
 
@@ -168,7 +168,7 @@ Font **Manrope** (display dan body), **JetBrains Mono** untuk kode pesanan (`ODX
 
 | Token | Size | Weight | Line-height | Dipakai untuk |
 |---|---|---|---|---|
-| `display` | 56 | 700 | 1.05 | Hero landing |
+| `display` | 48 | 700 | 1.05 | Hero landing |
 | `h1` | 36 | 700 | 1.15 | Hero section, countdown QRIS, kode pesanan instruksi tunai |
 | `h2` | 28 | 700 | 32px | Judul halaman dasbor |
 | `kpi` | 28 | 700 | 36px | Angka KPI |
@@ -223,7 +223,7 @@ Base grid **4px**. Nilai: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96 (2px hany
 - **Page header:** judul h2 kiri, subjudul body-sm `text-secondary`, aksi utama (button-primary 40px) atau pemilih periode di kanan. Urutan: banner setup (hanya saat onboarding) → header → banner lain → tabs → toolbar → konten.
 - **Toolbar:** search 320x40, select 160–200x40 (gap 12), ringkasan rata kanan ("12 menu · 1 habis").
 - **Sidebar:** logo Ordexa (Lockup ikon + nama, tinggi 32; sama di navbar publik, footer, dan panel auth); kartu info 216x56 (Owner: nama usaha + "Paket Basic · aktif"; Super Admin: "Super Admin / Pengelola platform"); nav item 40px (gap 4); di dasar: (Owner) nav item **Akun Saya**, garis, lalu tombol **Keluar** (jarak 12 di atas dan bawah garis).
-- **Topbar Owner:** tanpa pill status POS; kanan: tombol notifikasi 40px (dot bila ada baru), pemisah, avatar inisial 32px + nama + peran "Pemilik". **Topbar Super Admin:** teks "Panel Super Admin" kiri; avatar + "Admin Ordexa / Super Admin" kanan; tanpa lonceng. Top bar keduanya tanpa dropdown.
+- **Topbar Owner:** tanpa pill status POS; kanan: tombol notifikasi 40px (dot bila ada baru), pemisah, avatar inisial 32px + nama + peran "Pemilik". **Topbar Super Admin:** sisi kiri kosong (teks "Panel Super Admin" dihapus 10 Des 2026); avatar + "Admin Ordexa / Super Admin" kanan; tanpa lonceng. Top bar keduanya tanpa dropdown.
 
 **Customer:** satu kolom, tanpa breakpoint, padding 20. Urutan: app bar / customer-header → konten → bar bawah sticky. Frame `max-w-customer-max-width mx-auto min-h-dvh bg-bg-surface`, border-x hanya saat viewport lebih lebar; di luar frame `bg-bg-background`. Elemen fixed (bar bawah, toast, sheet) dibatasi selebar frame (`fixed left-1/2 -translate-x-1/2 w-full max-w-customer-max-width`).
 
@@ -407,16 +407,16 @@ order-status-hero:      # C-07
   radius: lg
   padding: 16
   content: "ikon status 48 | pill kode (mono) kanan-atas | judul (h3 'Pesanan Diterima') | deskripsi"
-  status-icon: "lingkaran 48 latar {status}-subtle + ikon 24 outline (Lucide, tanpa solid) warna icon-{status}, stroke 2: Menunggu Pembayaran (QRIS dan tunai, judul sama) = clock (warning), Meneruskan Pesanan (tunai belum tercatat di kasir) = tanpa lingkaran latar, hanya ikon loader-circle 32 netral (icon/secondary) berputar (class `animate-spinner`, `motion-reduce:animate-none`), Pembayaran Berhasil = circle-check (success), Pesanan Diterima = receipt (info); tanpa Selesai"
-  figma: "Status Pesanan Hero punya 4 varian (Menunggu Pembayaran, Meneruskan Pesanan, Pembayaran Berhasil, Pesanan Diterima), properti Kode dan Status; variant disusun 2x2 agar blok 1280 px. Tunai memakai varian Menunggu Pembayaran dengan deskripsi diganti. Dibatalkan memakai instance Alert Warna=Error (order-tracker)"
+  status-icon: "lingkaran 48 latar {status}-subtle + ikon 24 outline (Lucide, tanpa solid) warna icon-{status}, stroke 2: Belum Dibayar (QRIS dan tunai, judul sama) = clock (warning), Meneruskan Pesanan (tunai belum tercatat di kasir) = tanpa lingkaran latar, hanya ikon loader-circle 32 netral (icon/secondary) berputar (class `animate-spinner`, `motion-reduce:animate-none`), Pembayaran Berhasil = circle-check (success), Pesanan Diterima = receipt (info); tanpa Selesai"
+  figma: "Status Pesanan Hero punya 4 varian (Belum Dibayar, Meneruskan Pesanan, Pembayaran Berhasil, Pesanan Diterima), properti Kode dan Status; variant disusun 2x2 agar blok 1280 px. Tunai memakai varian Belum Dibayar dengan deskripsi diganti. Dibatalkan memakai instance Alert Warna=Error (order-tracker)"
 order-tracker:          # 3 langkah vertikal
-  steps: "QRIS dan tunai sama: Menunggu Pembayaran, Pembayaran Berhasil, Pesanan Diterima (tanpa kata Tunai; beda hanya deskripsi kartu). Penanda langkah hanya titik, tanpa ikon centang"   # tanpa Selesai, tanpa Diproses / Siap Disajikan; turunan data (data-dan-status 2.6)
+  steps: "QRIS dan tunai sama: Belum Dibayar, Pembayaran Berhasil, Pesanan Diterima (tanpa kata Tunai; beda hanya deskripsi kartu). Penanda langkah hanya titik, tanpa ikon centang"   # tanpa Selesai, tanpa Diproses / Siap Disajikan; turunan data (data-dan-status 2.6)
   done: "titik terisi success + garis terisi; label 14/500 + jam 12 muted"
   current: "titik bercincin info, label 600"
   upcoming: "lingkaran kosong border-strong, label muted"
   cancelled: "diganti alert error 'Pesanan Dibatalkan'"
   figma: "Order Tracker = component set, properti Langkah aktif 0/1/2/3 (0 = tidak ada langkah aktif, dipakai tunai belum tercatat di kasir; ketiga langkah Belum dan tanpa jam), 3 instance Langkah Tracker diekspos (properti Label, Waktu, Tampilkan waktu, Status Selesai/Sekarang/Belum, Langkah terakhir). Jam hanya untuk langkah yang sudah tercapai"
-  summary-row: "kartu border lg: '4 item · Rp108.000' | 'Lihat Struk >'; properti Ringkasan, Label, Tampilkan tautan. Hanya tampil setelah pembayaran berhasil (Pembayaran Berhasil dan Pesanan Diterima), bersama baris 'Struk dikirim ke {email}'; tidak ada saat Menunggu Pembayaran"
+  summary-row: "kartu border lg: '4 item · Rp108.000' | 'Lihat Struk >'; properti Ringkasan, Label, Tampilkan tautan. Hanya tampil setelah pembayaran berhasil (Pembayaran Berhasil dan Pesanan Diterima), bersama baris 'Struk dikirim ke {email}'; tidak ada saat Belum Dibayar"
   bottom-bar: "button-secondary 'Tambah Pesanan' (ORD-9)"
 receipt-card:           # C-09
   bg: surface
@@ -431,7 +431,7 @@ receipt-card:           # C-09
   email-status: "di luar card: check + 'Struk terkirim ke …'; gagal → alert error + kirim ulang"
   bottom-bar: "button-secondary 'Kirim Ulang Struk ke Email'"
 history:                # C-11, C-12
-  item: "kode (mono) + tanggal, jam, dan metode + total + badge Lunas (success) atau Dibatalkan (error), terbaru di atas; Filter → bottom sheet dengan chip status Semua, Lunas, Dibatalkan. Tidak ada badge Pesanan Diterima, Selesai, atau Menunggu Pembayaran"
+  item: "kode (mono) + tanggal, jam, dan metode + total + badge Lunas (success) atau Dibatalkan (error), terbaru di atas; Filter → bottom sheet dengan chip status Semua, Lunas, Dibatalkan. Tidak ada badge Pesanan Diterima, Selesai, atau Belum Dibayar"
   access: "email-field + button-primary 'Kirim Tautan Akses' (kedaluwarsa: 'Kirim Tautan Baru'); sukses: alert 'Tautan akses sudah dikirim ke {email}. Buka tautan itu untuk melihat riwayat di {nama tenant}.' + Buka Gmail + 'Kirim ulang dalam 00:45' (KT-104)"
 ```
 
@@ -439,11 +439,11 @@ history:                # C-11, C-12
 
 ```yaml
 orders-page:
-  header-right: "button-secondary 'Riwayat Pesanan' saja; subjudul 'Pantau pesanan hari ini. Pesanan dikelola oleh kasir.' (tanpa pill 'Langsung')"
+  header-right: "tanpa tombol; subjudul 'Pantau pesanan yang masuk. Pesanan dikelola oleh kasir.' (tanpa pill 'Langsung'). Toolbar: pencarian, meja, status POS, tanggal dari dan sampai"
   banner: "B-03 error bila ada gagal terkirim + 'Lihat pesanan >'"
   tabs: "Semua · Aktif · Gagal Terkirim · Selesai (count pill); tidak ada tab Dibatalkan"
   toolbar: "search 'Cari kode pesanan' + select 'Semua meja' + select 'Semua status POS'"
-  columns: "Pesanan (kode mono + jam) | Meja | Item | Total (rata kanan) | Metode | Status (badge) | Terkirim ke POS (teks) | Aksi"   # tanpa kolom Pembayaran; T-10: Waktu menggantikan Item, chevron menggantikan Aksi
+  columns: "Pesanan (kode mono + jam) | Meja | Item | Total (rata kanan) | Metode | Status (badge) | Terkirim ke POS (teks) | Aksi"   # tanpa kolom Pembayaran; baris hari lain menambah tanggal di bawah kode; chevron menggantikan Aksi
   row: "64px; kolom Aksi seragam: icon button titik tiga (32x32) di setiap baris"
   actions-menu: "semua baris: 'Lihat detail'; baris Gagal Terkirim: + 'Kirim ulang ke POS'"
   new-order: "border-left 3px primary + bg primary-subtle"
@@ -462,13 +462,13 @@ order-actions-menu:    # PSN-3, popover titik tiga di T-02
 
 | Jenis | Nilai |
 |---|---|
-| Status pesanan | Menunggu Pembayaran / Menunggu Pembayaran Tunai: warning · Pesanan Diterima: info · Selesai: text-secondary + surface-hover · Dibatalkan: error. Dipakai juga di kolom Status T-02 dan T-10 (wireframe: Pesanan Diterima badge outline, Selesai badge abu) |
+| Status pesanan | Belum Dibayar (juga untuk status tunai, labelnya sama): warning · Pesanan Diterima: info · Selesai: success · Dibatalkan: error. Dipakai di kolom Status T-02 (wireframe: Pesanan Diterima badge outline, Selesai badge abu) |
 | Pembayaran (Customer dan langganan) | Menunggu: warning · Dibayar: success · Gagal / Kedaluwarsa: error · Dikembalikan: netral (tidak dipakai alur MVP) |
 | Langganan tenant | Aktif: success · Masa Tenggang: warning · Berakhir: error |
 | Tenant (S-02) | Aktif: success · Ditangguhkan: warning · Nonaktif: netral |
 | Koneksi POS | Terhubung: success · Gagal: error · Belum terhubung / Nonaktif: netral |
 | Pemetaan | Terhubung: success · Tidak dihubungkan: netral outline putus-putus · Belum terhubung: warning (badge putus-putus di wireframe) |
-| Terkirim ke POS (tabel T-02 dan T-10) | **Teks, tanpa badge**: Berhasil text-secondary · Gagal teks 600 warna error, tanpa ikon · Mengirim… info (sementara). Tidak ada "-" karena pesanan batal tidak tampil. Daftar Pesanan terbaru di T-01 tetap **badge** dengan teks lengkap ("Terkirim ke POS" / "Gagal terkirim") karena tanpa header kolom dan tanpa kolom Status |
+| Terkirim ke POS (tabel T-02) | **Teks, tanpa badge**: Berhasil text-secondary · Gagal teks 600 warna error, tanpa ikon · Mengirim… info (sementara). Tidak ada "-" karena pesanan batal tidak tampil. Daftar Pesanan terbaru di T-01 tidak memuat kolom ini: ujung kanannya **badge status pesanan** ("Pesanan Diterima" info, "Selesai" netral) seperti kolom Status T-02 |
 
 ### 8.7 Pengaturan POS Kasir (Owner)
 
@@ -499,7 +499,7 @@ mapping-table:    # T-14
 card: "surface, border, lg, padding 20; header h4 + tautan 'Lihat semua … >' kanan"
 kpi-card: "270x112; label 14 text-secondary, nilai kpi 28/700, meta caption muted"
 dashboard:
-  owner: "'Perlu tindakan' (maks 3 baris + tautan; setup belum selesai: kartu progres) → 4 KPI → [Pesanan terbaru 5 baris | Menu terlaris 5 + catatan menu habis] → [Pendapatan 7 hari | Status sistem: POS + Langganan]; frame boleh lebih tinggi dari 960"
+  owner: "'Perlu tindakan' (maks 3 baris + tautan; setup belum selesai: kartu progres) → 4 KPI → [Pesanan terbaru 5 baris | Menu terlaris 5 + catatan menu habis] → [Pendapatan (per jam atau per hari, mengikuti filter periode) | Status sistem: POS + Langganan]; frame boleh lebih tinggi dari 960"
   super-admin: "4 KPI (Tenant aktif · Tenant baru · Pendapatan langganan · Pesanan; label tanpa nama bulan) → [Pesanan per hari (bar chart) | Daftar tenant (maks 4 item 344x72 dua baris; item → S-03)] → Pendaftaran terbaru (maks 4 baris); tanpa count pill; 'Lihat semua >' pojok kanan atas kartu → S-02; frame 976"
   period: "select 40px di kanan header ('Hari ini' / 'Oktober 2026')"
 bar-chart: "non-aktif neutral-300, hari ini / periode berjalan primary-500 (Figma: Batang Grafik, Hari ini = Ya), grid hairline, label caption muted"
@@ -670,7 +670,6 @@ Tidak berlaku di sisi Customer.
 | S-02 Daftar Tenant | Baris tenant | Tab dan pencarian difilter dulu |
 | S-04 Paket Langganan | Daftar paket | Biasanya sedikit; pagination hanya bila > 7 |
 | T-02 Pesanan Masuk | Baris pesanan | Jumlah tab mengikuti total; pindah tab ke halaman 1 |
-| T-10 Riwayat Pesanan | Baris pesanan | Ekspor CSV mengekspor **seluruh hasil filter** |
 | T-05 Manajemen Menu | Item menu | Tetap berurutan kategori lalu nama. Judul kategori ("Kopi · 4 menu") tampil lagi di tiap halaman **[Usulan]**. Ringkasan "menu" dan "habis" mengikuti total |
 | Modal Impor Menu (T-05) | **Tidak dipaginasi** | Digulir; pencarian dan filter kategori untuk mempersempit; pilihan tetap tersimpan saat mencari atau memfilter **[Usulan]** |
 | T-07 Meja & QR | Kartu meja | **12 kartu per halaman** (4x3). T-08 mencetak semua meja |
@@ -683,7 +682,7 @@ Di wireframe Figma:
 - Tabel > 7 data menampilkan 7 baris pertama + komponen `Pagination`; tombol di halaman pertama/terakhir redup.
 - Frame sesudah aksi menampilkan **halaman tempat data berubah** (setelah tambah 3 meja, T-07 halaman 1 "Menampilkan 1-12 dari 15 meja", Meja 13-15 di halaman 2; setelah Warung Bu Tini ditangguhkan, S-02 halaman 2).
 - Frame tambahan: `S-02 · Daftar Tenant (halaman 2)` dan `T-07 · Meja & QR (halaman 2)`; tombol halaman dan Berikutnya sudah terhubung di prototype.
-- Halaman lain T-05, T-10, T-14 tidak dibuat frame terpisah (ilustrasi saja). T-02 (5 pesanan), T-13 (3–4 tagihan), S-04 tidak menampilkan pagination.
+- Halaman lain T-05, T-14 tidak dibuat frame terpisah (ilustrasi saja). T-02 (5 pesanan), T-13 (3–4 tagihan), S-04 tidak menampilkan pagination.
 
 ### 9.4 Banner
 
@@ -700,7 +699,7 @@ Pesan lebar penuh satu baris di bawah page header, di atas tab, toolbar, atau ko
 | B-06 | Koneksi berhasil | T-04 | Sukses | Belum ada menu: "Pawoon terhubung ke outlet nama outlet. Lanjutkan dengan mengimpor produk Pawoon sebagai menu." Sudah ada menu belum terhubung: "... Lanjutkan dengan memetakan menu ke produk Pawoon." | Setelah Simpan dan Mulai Sinkron berhasil. Tidak tampil selama banner setup tampil | Pindah tab atau muat ulang | Impor Menu: T-05 (modal). Atau Petakan Menu: T-14 |
 | B-07 | Integrasi nonaktif | T-04 | Peringatan | "Integrasi dinonaktifkan. Pesanan baru tidak dikirim ke POS sampai dihubungkan lagi." | Integrasi Nonaktif | Otomatis setelah dihubungkan lagi. Tidak bisa ditutup | Hubungkan Lagi |
 | B-08 | Tagihan belum dibayar | T-13 | Peringatan | **[TBD]** | Langganan Masa Tenggang | Otomatis setelah bayar | Perpanjang Sekarang |
-| B-09 | Pesanan aktif | C-01 | Info | "Pesanan aktif · ODX-0427 · Pesanan Diterima" (label terakhir mengikuti judul kartu C-07: Menunggu Pembayaran, Meneruskan Pesanan, Pembayaran Berhasil, atau Pesanan Diterima) | Customer punya pesanan dari perangkat atau sesi yang sama di tenant itu berstatus Menunggu Pembayaran, Menunggu Pembayaran Tunai, atau Pesanan Diterima; bila > 1, yang terbaru | Pesanan Selesai atau Dibatalkan | Lihat status: C-07 |
+| B-09 | Pesanan aktif | C-01 | Info | "ODX-0427 · 5 menit lalu" di baris atas dan "Pesanan Diterima" di baris bawah (baris atas: kode pesanan dan sudah berapa lama pesanan dibuat, format Baru saja, N menit lalu, N jam lalu, N hari lalu; label bawah mengikuti judul kartu C-07: Belum Dibayar, Meneruskan Pesanan, Pembayaran Berhasil, atau Pesanan Diterima) | Customer punya pesanan dari perangkat atau sesi yang sama di tenant itu berstatus Belum Dibayar, Belum Dibayar (tunai), atau Pesanan Diterima (yang Diterima hanya tampil 30 menit sejak dibayar, KT-122); bila > 1, yang terbaru | Pesanan Selesai atau Dibatalkan, atau 30 menit sesudah Pesanan Diterima | Lihat status: C-07 |
 
 Varian B-05 (T-14):
 
@@ -722,7 +721,7 @@ Aturan banner:
 ## 10. Ikon dan imagery
 
 - **Lucide** outline, `stroke-width: 1.5`. Ukuran 20 default, 16 (stepper, chevron, badge), 24 (back, radio).
-- Layer Figma `ikon/…` → Lucide: plus, minus, search, `chevD` chevron-down, `chevR` chevron-right, `back` arrow-left, `keluar` log-out, trash → trash-2, info, check, close → x, notifikasi → bell, riwayat → history, edit → pencil.
+- Layer Figma `ikon/…` → Lucide: plus, minus, search, `chevD` chevron-down, `chevR` chevron-right, `back` arrow-left, `keluar` log-out, trash → trash-2, info, check, close → x, notifikasi → bell, riwayat → history, edit → pencil. Ikon tambahan 10 Des 2026 (juga di Figma DS/04): pause, play, power (aksi tenant dan paket), trending-up, trending-down (indikator naik/turun di keterangan KPI).
 - Ikon nav: Ringkasan `layout-dashboard`, Pesanan `receipt`, Menu `utensils`, Meja & QR `qr-code`, Laporan `chart-column`, Pengaturan POS Kasir `plug`, Profil Usaha `store`, Langganan `credit-card`; Super Admin: Tenant `building-2`, Paket Langganan `layers`.
 - Library: 64 komponen `Ikon/<nama lucide>` (20×20, stroke 1,5, warna `color/icon/*`) di section DS/04; pakai nama yang sama di kode.
 - Imagery: foto makanan asli, thumbnail persegi (64–80, radius 12), hero sheet 4:3, tanpa filter gelap. Placeholder wireframe (kotak silang abu) diganti foto. Empty state: line-art monokrom.
@@ -976,3 +975,19 @@ Urutan penerapan ke layar: shell dulu (Sidebar, Top Bar, Customer Header/App Bar
 | 1.17.93 | 8 Des 2026 | C-01: chip kategori memuat jumlah menu dalam kurung. Frame menu dan Customer Header di Figma disamakan |
 | 1.17.94 | 8 Des 2026 | Banner halaman (kuota penuh di T-05 dan T-07) satu tumpukan dengan banner lain, jarak 12 |
 | 1.17.95 | 8 Des 2026 | P-01 untuk pengunjung yang sudah masuk: navbar, hero, dan CTA gelap menampilkan "Buka Dasbor"; kartu harga menuju halaman langganan. Navbar Publik di Figma ditambah keadaan sudah masuk |
+| 1.17.96 | 10 Des 2026 | Baris Ringkasan Status (DS/11): lebar penuh, ringkasan item di kiri dan tautan "Lihat Struk" didorong ke tepi kanan (`justify-between`). Figma DS/11 disamakan. |
+| 1.17.97 | 10 Des 2026 | Banner B-09 di C-01: baris atas berisi kode pesanan dan waktu relatif sejak dibuat ("ODX-0427 · 5 menit lalu", bukan jam), tanpa kata "Pesanan aktif"; baris bawah tetap label pelacak C-07. Frame Figma disamakan. |
+| 1.17.98 | 10 Des 2026 | Banner B-09: pesanan Pesanan Diterima hanya tampil 30 menit sejak dibayar lalu hilang sendiri (KT-122). Tidak ada perubahan komponen atau frame Figma. |
+| 1.17.99 | 10 Des 2026 | T-03 Detail Pesanan (panel): bagian "Riwayat status" dihapus; panel berhenti di Total. Figma T-03 disamakan. |
+| 1.17.100 | 10 Des 2026 | T-03 Detail Pesanan (panel): baris "Pembayaran" dipecah jadi "Pembayaran" (QRIS atau Tunai) dan "Status" (Lunas atau Belum dibayar). Figma T-03 disamakan. |
+| 1.17.101 | 10 Des 2026 | T-03 Detail Pesanan (panel): baris "Terkirim ke POS" hanya menampilkan hasilnya (Berhasil, Gagal, Mengirim…), tanpa kode transaksi POS. Figma T-03 disamakan. |
+| 1.17.102 | 10 Des 2026 | T-10 Riwayat Pesanan digabung ke T-02: toolbar T-02 mendapat tanggal Dari dan Sampai, header halaman mendapat tombol Ekspor CSV (menggantikan tombol Riwayat Pesanan), subjudul "Pantau pesanan yang masuk. Pesanan dikelola oleh kasir.", teks kosong tanpa kata "hari ini". Figma T-02 disamakan; tiga frame T-10 dihapus dari Figma (disetujui pemilik). |
+| 1.17.103 | 10 Des 2026 | T-02: tombol Ekspor CSV dihapus (ekspor hanya di Laporan T-09). Figma T-02 disamakan. |
+| 1.17.104 | 11 Des 2026 | T-01 Ringkasan, kartu Pesanan terbaru: badge "Terkirim ke POS" / "Gagal terkirim" diganti badge status pesanan ("Pesanan Diterima" / "Selesai"), sama dengan kolom Status T-02. Figma T-01 disamakan. |
+| 1.17.105 | 11 Des 2026 | Badge status pesanan: Selesai memakai warna success (sebelumnya netral); label status tunai di UI sama dengan QRIS ("Menunggu Pembayaran"). Wireframe tetap grayscale (badge abu), warna hanya di Design System. |
+| 1.17.106 | 11 Des 2026 | Label status "Menunggu Pembayaran" diganti "Belum Dibayar" di semua tempat yang dilihat pengguna (judul kartu C-07, langkah 1 pelacak, banner B-09, badge struk, label enum). Status tunai memakai label yang sama; deskripsi kartu yang membedakan. Frame dan komponen Figma C-07 disamakan. |
+| 1.17.107 | 11 Des 2026 | Tautan "lihat selengkapnya" di dasbor Owner dan Super Admin (Lihat semua, Kelola, Pengaturan, kepala kartu) memakai nada netral: teks `text-secondary`, chevron `icon-secondary`, tetap bergaris bawah saat hover; komponen Tautan Figma dapat varian `Nada=Netral`. Item Perlu Tindakan: ikon dan kalimat mengikuti tingkat (warning, atau error untuk langganan akan berakhir dan masa tenggang), tautan aksi netral. Tautan inline di dalam kalimat dan halaman Customer/publik tidak berubah. |
+| 1.17.108 | 11 Des 2026 | Ukuran `display` turun dari 56 ke 48 dan tombol hero P-01 dari 52 ke 44 (permintaan pemilik) supaya teks hero berjarak lega dari gambar di kanannya. Text style Figma `Teks/display` disamakan. |
+| 1.17.109 | 11 Des 2026 | Top bar Owner memuat penanda masa coba gratis di sisi kiri: satu kartu abu muda (`bg-hover`, garis `border-default`, teks `text-primary`, bagian penting seperti sisa hari ditebalkan) berisi teks dan tombol kecil secondary (Pilih paket); kartu menjadi warning mulai sisa 3 hari dan error setelah berakhir. Di ponsel hanya badge singkat. Selama masa coba, hanya teks "Masa coba gratis" di kartu nama usaha sidebar memakai `primary-strong`. |
+| 1.17.110 | 11 Des 2026 | Komponen baru DS/14 **Poin Ikon** (`public/icon-point`): lingkaran 32 `surface-hover` bergaris `border-default` (netral) berisi ikon 16 `icon-primary` di kiri teks, dipakai blok Fitur ketiga P-01. Item Nomor ikut netral (`surface-hover`, garis `border-default`, angka `text-primary`). Tiga blok Fitur kini memakai gaya poin berbeda: Poin Check (daftar kemampuan), Item Nomor (urutan alur), Poin Ikon (hal yang berbeda). |
+| 1.17.111 | 12 Des 2026 | Penanda sisa masa aktif di top bar Owner diperluas dari masa coba ke paket berbayar, memakai kartu yang sama (tanpa komponen baru): abu saat sisa lama dan tanpa tombol, kuning dengan tombol Perpanjang saat sisa 7 hari atau kurang, merah saat Masa Tenggang atau Berakhir. Frame T-01 di Figma disamakan. |

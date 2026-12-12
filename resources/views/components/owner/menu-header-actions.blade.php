@@ -19,7 +19,7 @@
         {{-- teks sendiri: tidak ada di Figma --}}
         <p class="text-caption text-text-muted">
             Impor butuh POS terhubung.
-            <a href="{{ $posHref }}" class="rounded-sm text-caption-strong text-text-link hover:underline">Hubungkan POS Kasir</a>
+            <a href="{{ $posHref }}" class="rounded-sm text-caption-strong text-text-secondary hover:text-text-primary hover:underline">Hubungkan POS Kasir</a>
         </p>
     @endunless
 </div>

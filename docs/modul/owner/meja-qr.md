@@ -48,7 +48,7 @@ Tiap meja punya kode QR unik yang membuka `/{tenant}/meja/{kode_meja}` (C-01). Q
 | Setelah ubah | `T-07 · Meja & QR (setelah ubah)` | Setelah simpan | Perubahan tampil, toast Meja diubah | |
 | Konfirmasi hapus | `T-07 · Hapus Meja (konfirmasi)` | Hapus pada meja | Dialog konfirmasi | Hapus: setelah hapus |
 | Setelah hapus | `T-07 · Meja & QR (setelah hapus)` | Dikonfirmasi | Meja hilang, toast Meja dihapus | |
-| Cetak QR | `T-08 · Cetak Kode QR` | Cetak QR | Modal pilih layout dan pratinjau | Unduh PDF atau Cetak: toast QR diunduh (PDF) |
+| Cetak QR | `T-08 · Cetak Kode QR` | Cetak QR | Modal pilih layout dan pratinjau per lembar A4 (2 x 2 kartu, sama dengan PDF) berisi hanya meja yang akan dicetak; panah pindah lembar muncul bila lebih dari satu | Unduh PDF atau Cetak: toast QR diunduh (PDF) |
 | Unduh satu QR | `Toast · QR meja diunduh` | Unduh pada satu meja | Toast | |
 | Setup (meja pertama) | `T-07 · Tambah Meja (form kosong, meja pertama)`, `T-07 · Tambah Meja (meja pertama terisi)`, `T-07 · Meja & QR (meja pertama ditambahkan)`, `T-08 · Cetak Kode QR (1 meja)`, `Toast · Meja pertama ditambahkan`, `Toast · QR 1 meja diunduh (PDF)` | Onboarding langkah 5 | Versi satu meja, banner "Langkah 5 selesai · Semua langkah setup selesai" | Buka Ringkasan: T-01 |
 

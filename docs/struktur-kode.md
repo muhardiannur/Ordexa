@@ -2,7 +2,7 @@
 
 Letak controller, service, job, middleware, route, dan view untuk implementasi Ordexa di Laravel 12. Struktur mengikuti konvensi Laravel standar, ditambah **pengelompokan per aktor** (Auth, SuperAdmin, Owner, Customer) supaya kode tiga POV tidak tercampur.
 
-Status saat ini (27 Nov 2026): skeleton Laravel 12 ditambah hasil checklist frontend 1.1 s.d. 1.7 (`resources/css/`, `resources/svg/icons/`, 80 file di `resources/views/components/` termasuk `icon.blade.php`, `resources/views/{layouts,errors,auth,owner}/`, `app/Support/{Format,Banners}.php`, `app/Enums/SubscriptionStatus.php`, `resources/views/{emails,vendor/mail}/`, `lang/id/{auth,passwords}.php`, `public/images/logo-*.png`). View P-01 s.d. P-05, P-07, dan T-13 sudah tersambung. Dari backend 1.1 sudah ada: migrasi, model, enum, isolasi tenant, seeder, `config/{midtrans,pawoon,ordexa}.php`, `lang/id/`, penyaring log, `app/Services/Pawoon/{PawoonClient,PawoonException}.php` (dasar; OAuth2, pagination, klasifikasi galat, dan respons tiruan menyusul di 2.2). Dari backend 1.2 s.d. 1.5: middleware `IdentifyTenant`, `EnsureRole`, `EnsureTenantIsActive`; `Auth\{Login,PasswordReset}Controller` beserta FormRequest; `Owner\RegistrationController@landing`; `Mail\PasswordResetMail`; `Support\LoginAccess`; `View\Composers\DashboardComposer`; `routes/{auth,owner,super_admin,customer}.php`; `resources/views/placeholder.blade.php` (sementara untuk `/dashboard` dan `/admin`). Dari backend 1.6 dan 1.7: `Owner\{Registration,Subscription}Controller`, `WebhookController`, `PaymentStatusController`, `Requests\Owner\RegisterRequest`, `Mail\ActivationMail`, `app/Services/{Billing,Midtrans,QrCode/QrisQrRenderer,Report/InvoicePdf}`, command `ordexa:midtrans`, `tests/Fixtures/midtrans/`. Dari backend 2.1 dan 2.2 (5 Des 2026): `Owner\{BusinessProfile,PosConnection}Controller`, `Requests\Owner\{UpdateBusinessProfile,StorePosCredentials,StorePosSettings}Request`, `app/Services/Pawoon/{PawoonAuth,PawoonOutlet,PawoonSalesType,PawoonPaymentMethod,PawoonProduct}Service.php` dan `PawoonFake.php`, `Support\JamOperasional`, command `ordexa:perpanjang-token-pos` (`RefreshPosTokens`), `tests/Fixtures/pawoon/`, serta view `owner/profile` dan `owner/pos/connection`. Dari backend 2.3 s.d. 2.7 (5 Des 2026): `Owner\{Menu,MenuImport,PosMapping,Table,Onboarding}Controller`, middleware `EnsurePosConnected`, `Requests\Owner\{SaveMenu,ImportMenu,SaveMapping,StoreTables,UpdateTable,PrintTables}Request`, `app/Services/Menu/`, `Services/QrCode/TableQrGenerator`, `Support\{KuotaPaket,SetupAwal}`, serta view Sprint 2. Perbaikan animasi (5 Des 2026): `Support\GerakHalaman`. T-16 Akun Saya (7 Des 2026): `Owner\AccountController`, `Requests\Owner\{UpdateAccount,UpdatePassword}Request`, `Requests\Concerns\ChecksCurrentPassword` (cek kata sandi saat ini dengan batas percobaan), `Mail\{AccountEmailChanged,PasswordChanged}Mail`, view `owner/account` dan `emails/{account-email-changed,password-changed}`. Dari frontend 2.1 s.d. 2.7 (5 Des 2026): view `owner/{onboarding,profile}`, `owner/pos/{connection,mapping}`, `owner/menu/{index,form,import-modal}`, `owner/tables/{index,print-qr}` sudah diiris dari Figma beserta 11 komponen `owner/` baru (setup-progress-card, setup-step-card, pos-connection-header, credentials-card, order-recording-card, mapping-row, table-qr-card, table-add-preview, import-product-row, menu-header-actions, menu-empty-state; plan-usage-card dan active-plan-card sudah ada sejak T-13). File lain di bawah **belum dibuat**.
+Status saat ini (27 Nov 2026): skeleton Laravel 12 ditambah hasil checklist frontend 1.1 s.d. 1.7 (`resources/css/`, `resources/svg/icons/`, 80 file di `resources/views/components/` termasuk `icon.blade.php`, `resources/views/{layouts,errors,auth,owner}/`, `app/Support/{Format,Banners}.php`, `app/Enums/SubscriptionStatus.php`, `resources/views/{emails,vendor/mail}/`, `lang/id/{auth,passwords}.php`, `public/images/logo-*.png`). View P-01 s.d. P-05, P-07, dan T-13 sudah tersambung. Dari backend 1.1 sudah ada: migrasi, model, enum, isolasi tenant, seeder, `config/{midtrans,pawoon,ordexa}.php`, `lang/id/`, penyaring log, `app/Services/Pawoon/{PawoonClient,PawoonException}.php` (dasar; OAuth2, pagination, klasifikasi galat, dan respons tiruan menyusul di 2.2). Dari backend 1.2 s.d. 1.5: middleware `IdentifyTenant`, `EnsureRole`, `EnsureTenantIsActive`; `Auth\{Login,PasswordReset}Controller` beserta FormRequest; `Owner\RegistrationController@landing`; `Mail\PasswordResetMail`; `Support\LoginAccess`; `View\Composers\DashboardComposer`; `routes/{auth,owner,super_admin,customer}.php`; `resources/views/placeholder.blade.php` (sementara untuk `/dashboard` dan `/admin`). Dari backend 1.6 dan 1.7: `Owner\{Registration,Subscription}Controller`, `WebhookController`, `PaymentStatusController`, `Requests\Owner\RegisterRequest`, `Mail\ActivationMail`, `app/Services/{Billing,Midtrans,QrCode/QrisQrRenderer,Report/InvoicePdf}`, command `ordexa:midtrans`, `tests/Fixtures/midtrans/`. Dari backend 2.1 dan 2.2 (5 Des 2026): `Owner\{BusinessProfile,PosConnection}Controller`, `Requests\Owner\{UpdateBusinessProfile,StorePosCredentials,StorePosSettings}Request`, `app/Services/Pawoon/{PawoonAuth,PawoonOutlet,PawoonSalesType,PawoonPaymentMethod,PawoonProduct}Service.php` dan `PawoonFake.php`, `Support\JamOperasional`, command `ordexa:perpanjang-token-pos` (`RefreshPosTokens`), `tests/Fixtures/pawoon/`, serta view `owner/profile` dan `owner/pos/connection`. Dari backend 2.3 s.d. 2.7 (5 Des 2026): `Owner\{Menu,MenuImport,PosMapping,Table,Onboarding}Controller`, middleware `EnsurePosConnected`, `Requests\Owner\{SaveMenu,ImportMenu,SaveMapping,StoreTables,UpdateTable,PrintTables}Request`, `app/Services/Menu/`, `Services/QrCode/TableQrGenerator`, `Support\{KuotaPaket,SetupAwal}`, serta view Sprint 2. Perbaikan animasi (5 Des 2026): `Support\GerakHalaman`. T-16 Akun Saya (7 Des 2026): `Owner\AccountController`, `Requests\Owner\{UpdateAccount,UpdatePassword}Request`, `Requests\Concerns\ChecksCurrentPassword` (cek kata sandi saat ini dengan batas percobaan), `Mail\{AccountEmailChanged,PasswordChanged}Mail`, view `owner/account` dan `emails/{account-email-changed,password-changed}`. Dari frontend 2.1 s.d. 2.7 (5 Des 2026): view `owner/{onboarding,profile}`, `owner/pos/{connection,mapping}`, `owner/menu/{index,form,import-modal}`, `owner/tables/{index,print-qr}` sudah diiris dari Figma beserta 11 komponen `owner/` baru (setup-progress-card, setup-step-card, pos-connection-header, credentials-card, order-recording-card, mapping-row, table-qr-card, table-add-preview, import-product-row, menu-header-actions, menu-empty-state; plan-usage-card dan active-plan-card sudah ada sejak T-13). Dari frontend Sprint 4 (10 Des 2026): view `owner/{dashboard,reports/index}`, `owner/orders/{index,detail,history,_banner,_tab,_tabel}`, `owner/partials/notifikasi-daftar`, `super-admin/{dashboard,tenants/{index,show},plans/{index,_form}}`, komponen `owner/{action-item,action-block}` dan `super-admin/{tenant-row,tenant-attention-item,plan-row}`, ikon `pause`, `power`, `play`, `trending-up`, `trending-down` (juga sudah ditambahkan ke DS/04 Ikon di Figma, 10 Des 2026). File lain di bawah **belum dibuat**.
 
 ---
 
@@ -20,7 +20,7 @@ ordexa/
 │   │   ├── Requests/
 │   │   └── Resources/
 │   ├── Jobs/
-│   ├── Listeners/           # SisipkanLogoEmail (logo email sebagai gambar sisipan), KirimStrukPesanan (antrekan struk saat PesananLunas)
+│   ├── Listeners/           # SisipkanLogoEmail (logo email sebagai gambar sisipan), KirimStrukPesanan (antrekan struk saat PesananLunas), KirimPesananKePos (antrekan SendOrderToPos saat PesananLunas)
 │   ├── Mail/
 │   ├── Models/
 │   ├── Notifications/
@@ -29,7 +29,7 @@ ordexa/
 │   ├── Services/{Pawoon,Midtrans,Billing,Menu,Order,QrCode,Report}/
 │   ├── Enums/               # enum status (nilai database, label(), color()), lihat data-dan-status 2
 │   ├── Logging/             # SaringRahasia: menyamarkan kredensial dan token di semua channel log
-│   └── Support/             # Format.php (Rupiah, jam, tanggal; dipakai semua view), Banners.php (urutan dan batas banner dasbor), PemberitahuanHarga.php (nama menu yang harganya berubah, untuk banner T-05 dan T-14), GerakHalaman.php (kapan isi halaman dianimasikan), StatusToko.php (boleh memesan atau C-10), SesiPelanggan.php (meja, keranjang, dan pesanan di sesi per tenant), AksesPesanan.php (hak buka pesanan, KT-102), PelacakPesanan.php (pelacak 3 langkah C-07 dan label B-09), StrukPesanan.php (isi struk untuk C-09, email, dan PDF)
+│   └── Support/             # Format.php (Rupiah, jam, tanggal; dipakai semua view), Banners.php (urutan dan batas banner dasbor), PemberitahuanHarga.php (nama menu yang harganya berubah, untuk banner T-05 dan T-14), GerakHalaman.php (kapan isi halaman dianimasikan), StatusToko.php (boleh memesan atau C-10), SesiPelanggan.php (meja, keranjang, dan pesanan di sesi per tenant), AksesPesanan.php (hak buka pesanan, KT-102), PelacakPesanan.php (pelacak 3 langkah C-07 dan label B-09), StrukPesanan.php (isi struk untuk C-09, email, dan PDF), FiturPaket.php (fitur paket tenant aktif), MasaLangganan.php (tanggal tenggang, sisa hari, status menurut tanggal), PenandaLangganan.php (penanda sisa masa aktif, masa coba atau paket berbayar, di top bar), NotifikasiOwner.php (kirim notifikasi T-15 ke Owner tenant aktif, cegah pengingat ganda)
 ├── config/                 # + pawoon.php, midtrans.php
 ├── database/{factories,migrations,seeders}/
 ├── docs/
@@ -63,7 +63,6 @@ Rute adalah **usulan**. Format identitas tenant di URL (path atau subdomain) mas
 | T-07 | Meja & QR | Halaman penuh | `/dashboard/meja` | `Owner\TableController` | `owner/tables/index` | [meja-qr](modul/owner/meja-qr.md) |
 | T-08 | Cetak Kode QR | Modal di atas T-07 | tanpa rute sendiri | `Owner\TableController` | `owner/tables/print-qr` | [meja-qr](modul/owner/meja-qr.md) |
 | T-09 | Laporan Penjualan | Halaman penuh | `/dashboard/laporan` | `Owner\ReportController` | `owner/reports/index` | [ringkasan-laporan](modul/owner/ringkasan-laporan.md) |
-| T-10 | Riwayat Pesanan | Halaman (anak Pesanan) | `/dashboard/pesanan/riwayat` | `Owner\OrderController@history` | `owner/orders/history` | [pesanan](modul/owner/pesanan.md) |
 | T-11 | *(tidak dipakai)* | — | — | — | — | Log Sinkronisasi dihapus 10 Nov 2026 |
 | T-12 | Profil Usaha | Halaman penuh | `/dashboard/profil` | `Owner\BusinessProfileController` | `owner/profile` | [onboarding-profil](modul/owner/onboarding-profil.md) |
 | T-13 | Langganan & Tagihan | Halaman + modal QRIS | `/dashboard/langganan` | `Owner\SubscriptionController` | `owner/subscription` | [langganan](modul/owner/langganan.md) |
@@ -120,7 +119,7 @@ Sidebar bawah: tombol Keluar
 ```text
 Sebelum login: / (P-01) → /daftar (P-02) → /daftar/paket (P-03, modal QRIS) → /dashboard (P-06)
 
-Sidebar: Ringkasan (T-01 atau P-06) · Pesanan (T-02 → panel T-03; Riwayat T-10)
+Sidebar: Ringkasan (T-01 atau P-06) · Pesanan (T-02 → panel T-03)
          · Menu (T-05 → drawer T-06, modal Impor) · Meja & QR (T-07 → modal T-08)
          · Laporan (T-09) · Pengaturan POS Kasir (tab T-04 | T-14)
          · Profil Usaha (T-12) · Langganan (T-13, modal QRIS)
@@ -159,7 +158,7 @@ app/Http/Controllers/
 │   ├── RegistrationController.php       # P-01, P-02, P-03
 │   ├── OnboardingController.php         # P-06
 │   ├── DashboardController.php          # T-01
-│   ├── OrderController.php              # T-02, T-03, T-10 (baca + kirim ulang ke POS saja)
+│   ├── OrderController.php              # T-02, T-03 (baca + kirim ulang ke POS saja)
 │   ├── MenuController.php               # T-05, T-06
 │   ├── MenuImportController.php         # modal Impor Menu dari Pawoon (MNU-7)
 │   ├── MenuCategoryController.php       # modal Kelola Kategori T-05 (tambah, ubah nama, hapus)
@@ -182,13 +181,13 @@ app/Http/Controllers/
     └── TransactionHistoryController.php # C-11, C-12
 ```
 
-- Satu controller boleh menangani beberapa kode halaman bila alurnya menyatu (`OrderController` untuk T-02, T-03, T-10).
+- Satu controller boleh menangani beberapa kode halaman bila alurnya menyatu (`OrderController` untuk T-02 dan T-03).
 - Nama folder dan controller mengikuti kelompok kebutuhan PRD supaya mudah ditelusuri ke ID (POS-x, MNU-x).
 - `Owner\SubscriptionController` dan `Customer\PaymentController` **sengaja terpisah** walau sama-sama memanggil `app/Services/Midtrans/`: yang pertama untuk QRIS langganan (AKN-4), yang kedua untuk QRIS dan tunai pesanan (PAY-1, PAY-2). `RegistrationController` (P-03) memakai jalur pembayaran langganan yang sama.
 - `app/Http/Controllers/WebhookController.php` tipis, hanya meneruskan ke `MidtransWebhookHandler` (`POST /webhook/midtrans`, nama rute `webhook.midtrans`, tanpa auth dan CSRF) **[Usulan]**.
 - `app/Http/Controllers/PaymentStatusController.php`: status pembayaran langganan untuk modal QRIS (`GET /pembayaran/{payment}/status`), dipakai P-03 dan T-13, hanya untuk pemiliknya.
 - Data yang dikirim controller Customer ke view (kontrak untuk frontend; tenant selalu `$tenant`):
-  - `customer/menu`: `meja`, `kategori` (nama kategori → daftar `id_menu, nama_menu, deskripsi, harga, foto_url, tersedia, grup[id_grup, nama_grup, wajib, min, maks, opsi[id_opsi, nama_opsi, tambahan_harga]]`), `keranjang` (`jumlah_item, total`), `pesananAktif` (`kode, label, url` atau null), `urlRiwayat`, `logoUrl`, `bukaHingga`; tiap menu juga `di_keranjang` dan `kunci_baris` (terisi bila menu itu hanya satu baris di keranjang).
+  - `customer/menu`: `meja`, `kategori` (nama kategori → daftar `id_menu, nama_menu, deskripsi, harga, foto_url, tersedia, grup[id_grup, nama_grup, wajib, min, maks, opsi[id_opsi, nama_opsi, tambahan_harga]]`), `keranjang` (`jumlah_item, total`), `pesananAktif` (`kode, lalu, label, url` atau null), `urlRiwayat`, `logoUrl`, `bukaHingga`; tiap menu juga `di_keranjang` dan `kunci_baris` (terisi bila menu itu hanya satu baris di keranjang).
   - `customer/cart`: `items` (`kunci, nama_menu, foto, jumlah, catatan, opsi, harga_satuan, subtotal, galat`), `ringkasan`, `urlMenu`, `namaMeja`. `customer/checkout`: `items`, `ringkasan`, `email`, `namaMeja`. Ubah dan hapus dengan `dari=menu` kembali ke C-01.
   - `customer/payment/qris`: `order`, `payment` (`total, referensi, sisa_detik, qr_svg, qr_url, status_url, unduh_url`). `status_url` membalas `{status, tujuan}`; bila `tujuan` terisi, pindah ke sana. `cash`: `order`. `failed`: `order`, `jenis` (`gagal` atau `kedaluwarsa`). Ketiganya juga menerima `urlMenu`.
   - `customer/error`: `jenis` (`qr`, `tutup`, `nonaktif`), untuk `tutup` juga `namaUsaha` dan `bukaLagi`.
@@ -196,7 +195,7 @@ app/Http/Controllers/
   - `customer/order-status`: `order`, `pelacak` (`judul, langkah_aktif 0-3 atau null, langkah[label, waktu], metode, status_bayar, tercatat_di_pos, lunas, selesai`), `jumlahItem`, `statusUrl`, `urlBayar`, `urlStruk`, `urlMenu`, `urlRiwayat`. `statusUrl` membalas data yang sama ditambah `jam` per langkah; berhenti memeriksa bila `selesai`. Jeda tampil 5 detik sebelum langkah 3 dikerjakan di controller (waktu pertama tampil disimpan di sesi); halaman hanya memuat ulang saat langkah berubah. `customer/receipt` dengan `?dari=email` tanpa akses diarahkan ke C-12. Email struk menerima `struk` dan `url`.
   - `customer/receipt`: `order`, `struk` (`nama_usaha, alamat, kode_pesanan, meja, waktu, metode, lunas, status_bayar, items[jumlah, nama_menu, opsi, catatan, subtotal], total, catatan`), `statusStruk`, `urlRiwayat`.
   - `customer/history/index`: `transaksi` (`kode_pesanan, waktu, total, metode, status lunas|dibatalkan, url`), `email` (null bila belum lewat tautan), `filter` (`status, periode hari_ini|7|30, dari, sampai`), `urlMenu`, `urlAkses`. `history/access`: `state` (`awal|terkirim|kedaluwarsa`), `email`, `jeda` (detik), `urlMenu`.
-- Data pesanan Owner (`Owner\OrderController`): baris = `id_pesanan, kode_pesanan, waktu, meja, jumlah_item, ringkasan_item, total, metode, lunas, status, sinkron, gagal`, di T-02 ditambah `baru`; T-02 juga `tab, tabs, filter (q, meja, pos), daftarMeja`; T-10 `filter (q, dari, sampai), adaRiwayat`. Penanda baru memakai patokan saat T-02 dibuka tanpa query, jadi tautan ke T-02 dari menu jangan membawa query.
+- Data pesanan Owner (`Owner\OrderController`): baris = `id_pesanan, kode_pesanan, waktu, meja, jumlah_item, ringkasan_item, total, metode, lunas, status, sinkron, gagal`, di T-02 ditambah `baru`; T-02 juga `tab, tabs, filter (q, meja, pos, dari, sampai), daftarMeja`. Penanda baru memakai patokan saat T-02 dibuka tanpa query, jadi tautan ke T-02 dari menu jangan membawa query.
 
 ---
 
@@ -207,11 +206,13 @@ app/Http/Middleware/
 ├── IdentifyTenant.php            # alias tenant: resolve tenant dari sesi Owner atau {tenant} di URL Customer
 ├── EnsureTenantIsActive.php      # tolak / arahkan bila tenant Ditangguhkan atau Nonaktif
 ├── EnsureSubscriptionActive.php  # alias subscription.active
+├── EnsurePlanFeature.php         # alias fitur:<nama>: 404 bila fitur tidak ada di paket tenant (KT-10)
 ├── EnsurePosConnected.php        # alias pos.connected: tolak impor menu bila POS belum terhubung
 └── EnsureRole.php                # alias role:super-admin / role:owner
 ```
 
 - Isolasi tenant tidak hanya dari middleware: model memakai global scope `BelongsToTenant` ([data-dan-status.md](data-dan-status.md) 1.1). Middleware adalah lapisan tambahan di level request.
+- `EnsurePlanFeature` (`fitur:laporan_penjualan`, `fitur:ekspor`) membaca `batas_fitur` paket langganan terkini lewat `Support\FiturPaket`.
 - `EnsureSubscriptionActive` membaca `langganan.status`: `aktif` dan `masa_tenggang` lolos (saat tenggang, dasbor menampilkan pengingat di Perlu tindakan T-01 dan notifikasi); `berakhir` mengalihkan semua rute selain `/dashboard/langganan` ke T-13.
 - Untuk sisi Customer, `EnsureTenantIsActive` + cek langganan menghasilkan C-10 varian tenant nonaktif; cek jam operasional menghasilkan varian tenant tutup.
 
@@ -245,7 +246,7 @@ app/Services/
 │   ├── DaftarMenu.php                 # menu yang dilihat Customer dan aturan pilihannya, harga dari database
 │   ├── Keranjang.php                  # C-02, C-03: keranjang di sesi
 │   ├── PembuatPesanan.php             # C-04: periksa ulang lalu buat pesanan
-│   └── PembayaranPesanan.php          # C-05, C-06, C-08: QRIS, tunai, batal, lunas, batal otomatis
+│   └── PembayaranPesanan.php          # C-05, C-06, C-08: QRIS, tunai, batal, lunas, batal otomatis; dari POS: konfirmasi tunai, dihapus kasir, selesai
 ├── Menu/
 │   ├── MenuImporter.php               # MNU-7: buat menu dari produk Pawoon terpilih, langsung petakan, cek kuota, satu transaksi DB
 │   ├── PelengkapMenu.php              # isi deskripsi, foto, dan grup opsi Pawoon ke menu yang masih kosong (impor dan Perbarui Produk)
@@ -261,7 +262,8 @@ app/Services/
 └── Report/
     ├── InvoicePdf.php                 # bukti pembayaran langganan T-13 (PDF sederhana, KT-92)
     ├── ReceiptPdf.php                 # lampiran PDF struk digital di email Customer (KT-96)
-    └── SalesReportExporter.php        # ekspor CSV/Excel (LAP-4)
+    ├── SalesReport.php                # hitungan penjualan T-09 dan T-01: hanya pesanan lunas, periode harian/mingguan/bulanan, menu terlaris, kategori
+    └── SalesReportExporter.php        # ekspor CSV/Excel (LAP-4), hanya T-09; Excel ditulis langsung dengan ZipArchive tanpa pustaka tambahan
 ```
 
 Dipisah per penyedia supaya fase lanjutan (POS lain, metode bayar tambahan) cukup menambah folder atau service baru tanpa membongkar Pawoon atau jalur QRIS yang sudah berjalan.
@@ -301,7 +303,7 @@ Field dan status: [data-dan-status.md](data-dan-status.md).
 ```text
 app/Jobs/
 ├── Middleware/UseTenant.php    # memasang tenant aktif selama job (Job menyimpan id_tenant)
-├── SendOrderToPos.php          # POS-6, POS-7; retry berjeda bertahap sampai batas waktu (POS-9); idempoten (POS-10)
+├── SendOrderToPos.php          # POS-6, POS-7; retry berjeda bertahap sampai batas waktu (POS-9); idempoten (POS-10). `antrekan()` menandai Mengirim lalu dispatch; `sekali` untuk kirim ulang manual
 ├── ResendDigitalReceipt.php    # PAY-6, PAY-7: kirim struk pertama, ulangan otomatis, dan permintaan dari C-09
 └── SyncOrderStatusFromPos.php  # POS-12: per tenant, di-dispatch PollPosTransactions; GET /transactions (konfirmasi tunai, dihapus kasir, selesai)
 
@@ -315,15 +317,16 @@ app/Console/Commands/
 ├── UjiEmail.php                 # ordexa:uji-email, memeriksa pengaturan MAIL_*
 ├── UjiMidtrans.php              # ordexa:midtrans, alat uji sandbox (status, alamat QR, pengganti notifikasi; --tunggu menunggu dibayar di simulator lalu memprosesnya); ditolak di production
 ├── CancelExpiredOrders.php      # ordexa:batalkan-pesanan, tiap menit; pesanan QRIS yang lewat batas menjadi Dibatalkan
-├── CheckSubscriptionStatus.php  # harian; transisi aktif → masa_tenggang → berakhir, memicu SubscriptionReminderNotification
-├── PollPosTransactions.php      # terjadwal (config pawoon.poll_interval); dispatch SyncOrderStatusFromPos per tenant terhubung
+├── CheckSubscriptionStatus.php  # ordexa:periksa-langganan, harian 01:00; transisi aktif → masa_tenggang → berakhir, memicu SubscriptionReminderNotification (satu kali per langganan dan tahap)
+├── NotifyUnmappedMenus.php      # ordexa:ingatkan-menu-belum-terhubung, harian 09:00; MenuUnmappedNotification bila ada menu tanpa produk POS
+├── PollPosTransactions.php      # ordexa:baca-transaksi-pos, terjadwal tiap 10 detik; dispatch SyncOrderStatusFromPos per tenant terhubung sesuai interval adaptif; menandai pengiriman POS yang terhenti Gagal
 └── RefreshPosTokens.php         # harian; perpanjang token Pawoon yang mendekati kedaluwarsa; gagal → status koneksi Gagal
 ```
 
 - **Job** untuk apa pun yang harus bisa diulang otomatis, supaya gagal kirim tidak memblokir respons ke Customer.
 - **Notification** untuk mengisi T-15 (dan email bila perlu).
 - **Command terjadwal** untuk evaluasi berkala yang bukan retry.
-- Interval `PollPosTransactions` dari `config('pawoon.poll_interval')`, **[Usulan]** adaptif 10 detik (ada pesanan tunai menunggu bayar) / 60 detik (tidak ada), KT-44.
+- Interval `PollPosTransactions`: jadwal tiap 10 detik, lalu per tenant `config('pawoon.poll_interval_aktif')` (10 detik, ada pesanan tunai menunggu bayar) atau `config('pawoon.poll_interval')` (1 menit, tidak ada), KT-44. Butuh `schedule:work` atau cron `schedule:run` tiap menit.
 - Job dan Command yang terikat tenant memasang konteks tenant sendiri karena tidak ada sesi; aturannya di [data-dan-status.md](data-dan-status.md) 1.1.
 - Mailable (`app/Mail/`) untuk email aktivasi, reset kata sandi, konfirmasi email baru serta pemberitahuan ganti email dan ganti kata sandi (T-16), struk digital (juga kirim ulang), tautan akses riwayat, dan pengingat langganan; templatenya di `resources/views/emails/` memakai Markdown Mail dengan tema tunggal (10.2 aturan 12).
 
@@ -335,7 +338,7 @@ app/Console/Commands/
 routes/
 ├── web.php          # require file di bawah + rute publik (P-01, P-02, P-03)
 ├── auth.php         # P-04, P-05, P-07
-├── console.php      # Schedule::command(CheckSubscriptionStatus::class)->dailyAt('01:00');
+├── console.php      # jadwal: ordexa:periksa-langganan (01:00), ordexa:ingatkan-menu-belum-terhubung (09:00), polling POS, dan lainnya
 ├── super_admin.php  # S-01..S-04, prefix /admin, middleware ['auth','role:super-admin']
 ├── owner.php        # P-06, T-01..T-16, prefix /dashboard, middleware ['auth','role:owner']
 └── customer.php     # C-01..C-13, prefix /{tenant}, middleware ['tenant']; GET /{tenant} tanpa meja → C-10 QR tidak dikenali (KT-100)
@@ -363,7 +366,6 @@ Route::prefix('dashboard')->middleware(['auth', 'role:owner'])->group(function (
     Route::middleware(['subscription.active'])->group(function () {
         Route::get('/', [DashboardController::class, 'index']);                       // T-01 / P-06
         Route::get('/pesanan', [OrderController::class, 'index']);                    // T-02
-        Route::get('/pesanan/riwayat', [OrderController::class, 'history']);          // T-10
         Route::post('/pesanan/{id}/kirim-ulang', [OrderController::class, 'resend']); // PSN-3, POS-9
         Route::prefix('pos')->group(function () {
             Route::get('/', [PosConnectionController::class, 'index']);      // T-04
@@ -412,7 +414,7 @@ resources/views/
 │   ├── register/{account,plan}.blade.php  # P-02, P-03
 │   ├── onboarding.blade.php       # P-06
 │   ├── dashboard.blade.php        # T-01
-│   ├── orders/{index,detail,history}.blade.php  # T-02, T-03, T-10
+│   ├── orders/{index,detail}.blade.php  # T-02, T-03 (partial _banner, _tab, _tabel)
 │   ├── menu/{index,form,import-modal,category-modal}.blade.php # T-05, T-06, modal impor, modal Kelola Kategori
 │   ├── tables/{index,print-qr}.blade.php        # T-07, T-08
 │   ├── reports/index.blade.php    # T-09
@@ -441,7 +443,7 @@ SVG ikon Lucide (64 buah) disimpan di `resources/svg/icons/` (lihat 10.3).
 
 ### 10.1 `resources/views/components/`
 
-Diputuskan 23 Nov 2026. Daftar ini dicocokkan dengan **117 set komponen + 64 ikon** di page Design System Figma (DS/04 s.d. DS/14) dan spesifikasi [design.md](design.md) bagian 8. Visual tiap komponen tetap mengikuti design.md; bagian ini hanya mengatur **letak file, nama tag, dan padanan Figma**.
+Diputuskan 23 Nov 2026. Daftar ini dicocokkan dengan **118 set komponen + 64 ikon** di page Design System Figma (DS/04 s.d. DS/14) dan spesifikasi [design.md](design.md) bagian 8. Visual tiap komponen tetap mengikuti design.md; bagian ini hanya mengatur **letak file, nama tag, dan padanan Figma**.
 
 **Struktur folder**
 
@@ -458,7 +460,7 @@ resources/views/components/
 ├── customer/     18    # DS/11
 ├── owner/        17    # DS/12
 ├── super-admin/   3    # DS/13
-└── public/       13    # DS/14
+└── public/       14    # DS/14
 ```
 
 Angka = jumlah file di folder itu. Isi tiap folder ada di tabel "Daftar komponen" di bawah.
@@ -473,7 +475,7 @@ Angka = jumlah file di folder itu. Isi tiap folder ada di tabel "Daftar komponen
 6. **Nama file bahasa Inggris, kebab-case** (konvensi Laravel); nama Figma dicatat di tabel.
 7. **Semua komponen anonymous** (tanpa class di `app/View/Components/`). Komponen tidak memanggil service atau query: QR dibuat di `app/Services/QrCode/` lalu dikirim sebagai prop `svg`; pemetaan status → warna badge ada di enum status (metode `label()` dan `color()`), bukan di Blade.
 8. **Pola satu halaman yang tidak ada di Figma sebagai komponen** (misalnya option sheet C-02, form kredensial T-04, panel detail T-03, modal impor menu) tetap di file view halamannya, disusun dari komponen di bawah.
-9. **Ikon:** 64 SVG Lucide disimpan di `resources/svg/icons/<nama-lucide>.svg` (nama sama dengan `Ikon/<nama>` di Figma), dirender `<x-icon name="plus" />`. Tanpa paket tambahan.
+9. **Ikon:** 69 SVG Lucide disimpan di `resources/svg/icons/<nama-lucide>.svg` (nama sama dengan `Ikon/<nama>` di Figma), dirender `<x-icon name="plus" />`. Tanpa paket tambahan.
 
 **Pemetaan properti varian Figma → prop Blade**
 
@@ -537,7 +539,7 @@ Angka = jumlah file di folder itu. Isi tiap folder ada di tabel "Daftar komponen
 | `navigation/dropdown/item.blade.php` | `<x-navigation.dropdown.item>` | Dropdown Item | `variant` danger |
 | `navigation/notification-button.blade.php` | `<x-navigation.notification-button>` | Tombol Notifikasi | Dot bila ada baru |
 | `navigation/sidebar.blade.php` | `<x-navigation.sidebar>` | Sidebar | `role` owner / super-admin; bagian bawah Owner: Akun Saya (T-16), garis, lalu Keluar |
-| `navigation/top-bar.blade.php` | `<x-navigation.top-bar>` | Top Bar | `role` owner / super-admin |
+| `navigation/top-bar.blade.php` | `<x-navigation.top-bar>` | Top Bar | `role` owner / super-admin; `penanda` sisa masa aktif langganan di sisi kiri (Owner) |
 | `navigation/public-navbar.blade.php` | `<x-navigation.public-navbar>` | Navbar Publik | |
 | **`data/` (DS/09)** | | | |
 | `data/avatar.blade.php` | `<x-data.avatar>` | Avatar | `variant` inisial / logo; `size` 32 / 40 / 48 |
@@ -578,7 +580,7 @@ Angka = jumlah file di folder itu. Isi tiap folder ada di tabel "Daftar komponen
 | `customer/order-summary.blade.php` | `<x-customer.order-summary>` | Ringkasan Pesanan | |
 | `customer/payment-method-option.blade.php` | `<x-customer.payment-method-option>` | Opsi Metode Bayar | QRIS / Bayar di Kasir |
 | `customer/cash-instruction.blade.php` | `<x-customer.cash-instruction>` | Instruksi Tunai | C-06, hanya kartu kode pesanan (label, kode, meja) |
-| `customer/order-status-hero.blade.php` | `<x-customer.order-status-hero>` | Status Pesanan Hero | Figma: 4 varian Status (Menunggu Pembayaran, Meneruskan Pesanan, Pembayaran Berhasil, Pesanan Diterima), tanpa Selesai |
+| `customer/order-status-hero.blade.php` | `<x-customer.order-status-hero>` | Status Pesanan Hero | Figma: 4 varian Status (Belum Dibayar, Meneruskan Pesanan, Pembayaran Berhasil, Pesanan Diterima), tanpa Selesai |
 | `customer/order-tracker/index.blade.php` | `<x-customer.order-tracker>` | Order Tracker | Figma: component set Langkah aktif 0/1/2/3 |
 | `customer/order-tracker/step.blade.php` | `<x-customer.order-tracker.step>` | Langkah Tracker | Figma: Status Selesai/Sekarang/Belum, Langkah terakhir, Label, Waktu, Tampilkan waktu |
 | `customer/status-summary-row.blade.php` | `<x-customer.status-summary-row>` | Baris Ringkasan Status | |
@@ -612,7 +614,8 @@ Angka = jumlah file di folder itu. Isi tiap folder ada di tabel "Daftar komponen
 | `public/check-point.blade.php` | `<x-public.check-point>` | Poin Check | P-01 dan panel auth |
 | `public/section-header.blade.php` | `<x-public.section-header>` | Header Section | |
 | `public/how-it-works-card.blade.php` | `<x-public.how-it-works-card>` | Kartu Cara Kerja | |
-| `public/numbered-item.blade.php` | `<x-public.numbered-item>` | Item Nomor | |
+| `public/numbered-item.blade.php` | `<x-public.numbered-item>` | Item Nomor | P-01 Integrasi POS dan blok Fitur kedua |
+| `public/icon-point.blade.php` | `<x-public.icon-point>` | Poin Ikon | P-01 blok Fitur ketiga; `icon`, lingkaran 32 `surface-hover` bergaris `border-default`, ikon 16 `icon-primary` |
 | `public/flow-node.blade.php` | `<x-public.flow-node>` | Node Alur | Bagian Integrasi POS |
 | `public/pricing-card.blade.php` | `<x-public.pricing-card>` | Kartu Harga | Populer / biasa |
 | `public/faq-item.blade.php` | `<x-public.faq-item>` | Item FAQ | Terbuka / tertutup |
@@ -767,7 +770,7 @@ Unduh bukti (T-13): `invoices[].unduh_url` membalas berkas dengan `Content-Dispo
 ```text
 config/
 ├── ordexa.php     # akun awal seeder (SEED_ADMIN_EMAIL, SEED_PASSWORD)
-├── pawoon.php     # base_url (PAWOON_BASE_URL = https://open-api.pawoon.com; tanpa sandbox), timeout (PAWOON_TIMEOUT), retry_delays dan retry_deadline (PAWOON_RETRY_DELAYS, PAWOON_RETRY_DEADLINE, TBD KT-42), poll_interval (PAWOON_POLL_INTERVAL, TBD KT-44), fake (PAWOON_FAKE: pakai respons tiruan tests/Fixtures/pawoon/); kredensial dan token tenant ada di tabel integrasi_pos, bukan di sini
+├── pawoon.php     # base_url (PAWOON_BASE_URL = https://open-api.pawoon.com; tanpa sandbox), timeout (PAWOON_TIMEOUT), retry_delays dan retry_deadline (PAWOON_RETRY_DELAYS, PAWOON_RETRY_DEADLINE, TBD KT-42), poll_interval, poll_interval_aktif, poll_jendela_jam, dan status_selesai (PAWOON_POLL_INTERVAL, PAWOON_POLL_INTERVAL_AKTIF, PAWOON_POLL_JENDELA_JAM, PAWOON_STATUS_SELESAI, TBD KT-44), fake (PAWOON_FAKE: pakai respons tiruan tests/Fixtures/pawoon/); kredensial dan token tenant ada di tabel integrasi_pos, bukan di sini
 └── midtrans.php   # server_key, client_key, is_production (MIDTRANS_SERVER_KEY, MIDTRANS_CLIENT_KEY, MIDTRANS_IS_PRODUCTION; false = sandbox), qris_expiry dalam menit (MIDTRANS_QRIS_EXPIRY, TBD KT-31), fake (MIDTRANS_FAKE: respons tiruan tests/Fixtures/midtrans/)
 ```
 

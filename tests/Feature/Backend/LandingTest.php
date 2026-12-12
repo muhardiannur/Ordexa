@@ -30,7 +30,7 @@ class LandingTest extends TestCase
         $this->seed(PlanSeeder::class);
 
         $this->get('/')
-            ->assertSeeInOrder(['Rp99.000', 'Rp149.000', 'Rp299.000'])
+            ->assertSeeInOrder(['Coba Gratis 14 Hari', 'Nikmati fitur paket Basic tanpa bayar', 'Rp99.000', 'Rp149.000', 'Rp299.000'])
             ->assertSee('Menu tanpa batas')
             ->assertSee('Rekomendasi')
             ->assertSee('Untuk kedai kecil yang mulai menerima pesanan lewat QR.');

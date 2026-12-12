@@ -73,9 +73,9 @@ Alur detail "di balik layar" (pesanan, pembayaran, POS, email) ada di [modul/sis
 1. **Ordexa tidak menggantikan POS.** POS Pawoon tetap sistem utama untuk kasir dan pencetakan struk. Ordexa meneruskan pesanan ke POS dan memantaunya.
 2. **Dapur bekerja dari struk cetak POS**, bukan dari layar Ordexa. Tidak ada layar kasir atau dapur.
 3. **Tab Pesanan Owner murni pemantauan.** Hanya dua aksi: Lihat detail dan Kirim ulang ke POS (khusus baris Gagal Terkirim).
-4. **Pembatalan hanya oleh kasir**, dengan menghapus pesanan di POS sebelum pembayaran. Pesanan yang dihapus kasir tidak tampil di rekap Owner (T-02, T-10). Tidak ada tab Dibatalkan di sisi Owner.
+4. **Pembatalan hanya oleh kasir**, dengan menghapus pesanan di POS sebelum pembayaran. Pesanan yang dihapus kasir tidak tampil di rekap Owner (T-02). Tidak ada tab Dibatalkan di sisi Owner.
 5. **Pesanan QRIS yang sudah dibayar tidak dapat dibatalkan dari platform.** Pengembalian dana mengikuti kebijakan tenant **[TBD]**.
-6. **Semua pesanan yang tampil di Owner sudah lunas.** Karena itu tidak ada kolom Pembayaran maupun status "menunggu" di tab Pesanan. Satu pengecualian (KT-105, 2 Des 2026): pesanan tunai yang Gagal terkirim ke POS tampil hanya di tab Gagal Terkirim T-02 (badge "Belum dibayar"), blok Perlu tindakan T-01, dan notifikasi, supaya bisa dikirim ulang; tidak dihitung di KPI, T-10, dan T-09.
+6. **Semua pesanan yang tampil di Owner sudah lunas.** Karena itu tidak ada kolom Pembayaran maupun status "menunggu" di tab Pesanan. Satu pengecualian (KT-105, 2 Des 2026): pesanan tunai yang Gagal terkirim ke POS tampil hanya di tab Gagal Terkirim T-02 (badge "Belum dibayar"), blok Perlu tindakan T-01, dan notifikasi, supaya bisa dikirim ulang; tidak dihitung di KPI dan T-09.
 7. **Pembayaran Customer hanya QRIS dan Bayar di Kasir.** Langganan tenant hanya QRIS (Midtrans), tanpa Virtual Account. Perpanjangan manual, tanpa auto-debit.
 8. **Customer tidak punya akun.** Identitasnya: nomor meja, kode pesanan, dan email (wajib) saat checkout.
 9. **Satu tenant satu usaha** (bukan multi-outlet). Data antartenant terpisah penuh.
@@ -238,7 +238,7 @@ Teks lengkap tiap ID ada di file modul. Label **sistem** berarti dikerjakan di b
 | RIW Riwayat | RIW-1 s.d. RIW-6 | Wajib (RIW-5, 6 Penting) | C-01, C-07, C-09, C-11, C-12 | [pemesanan](modul/customer/pemesanan.md) |
 | PSN Pesanan | PSN-1 s.d. PSN-5 | Wajib (PSN-4, 5 Penting) | T-02, T-03, T-15 | [pesanan](modul/owner/pesanan.md) |
 | LAP Laporan | LAP-1, LAP-2, LAP-4 | Wajib (LAP-2, 4 Penting) | T-01, T-09 | [ringkasan-laporan](modul/owner/ringkasan-laporan.md) |
-| | LAP-3 | Wajib | T-10 | [pesanan](modul/owner/pesanan.md) |
+| | LAP-3 | Wajib | T-02 | [pesanan](modul/owner/pesanan.md) |
 | POS Integrasi | POS-1 s.d. POS-5, POS-11, POS-13 | Wajib (POS-11, 13 Penting) | T-04, T-14, T-06 | [pengaturan-pos](modul/owner/pengaturan-pos.md) |
 | | POS-6 s.d. POS-10, POS-12 | Wajib (POS-12 Penting) | sistem; terlihat di T-02, T-03, C-07 | [sinkron-pos](modul/sistem/sinkron-pos.md) |
 
