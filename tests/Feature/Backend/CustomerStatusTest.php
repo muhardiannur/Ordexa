@@ -44,7 +44,7 @@ class CustomerStatusTest extends CustomerTestCase
         $this->pesan();
 
         $status = $this->lacak();
-        $this->assertSame(['Menunggu Pembayaran', 1, false, false], [$status['judul'], $status['langkah_aktif'], $status['tercatat_di_pos'], $status['selesai']]);
+        $this->assertSame(['Belum Dibayar', 1, false, false], [$status['judul'], $status['langkah_aktif'], $status['tercatat_di_pos'], $status['selesai']]);
         $this->assertNull($status['langkah'][1]['waktu']);
         $this->get($this->halaman('pesanan'))->assertOk()->assertSee('Kembali ke Pembayaran')->assertDontSee('Struk dikirim ke');
 
@@ -90,7 +90,7 @@ class CustomerStatusTest extends CustomerTestCase
         $this->assertNull($status['langkah'][0]['waktu']);
 
         $this->ubahPesanan(['status_sinkron_pos' => PosSyncStatus::Berhasil]);
-        $this->assertSame(['Menunggu Pembayaran', 1], [$this->lacak()['judul'], $this->lacak()['langkah_aktif']]);
+        $this->assertSame(['Belum Dibayar', 1], [$this->lacak()['judul'], $this->lacak()['langkah_aktif']]);
 
         $this->ubahPesanan(['status_pesanan' => OrderStatus::Dibatalkan]);
         $status = $this->lacak();
@@ -99,6 +99,24 @@ class CustomerStatusTest extends CustomerTestCase
 
         $this->perangkatBaru();
         $this->get($this->halaman('pesanan', '/status'))->assertNotFound();
+    }
+
+    // KT-122: banner B-09 untuk pesanan Diterima hilang 30 menit sesudah dibayar; menunggu bayar tetap tampil.
+    public function test_banner_pesanan_diterima_hilang_setelah_30_menit(): void
+    {
+        $this->freezeTime();
+        Mail::fake();
+        $kode = $this->pesan()->kode_pesanan;
+
+        // Belum dibayar: banner tampil dengan waktu relatif.
+        $this->pindai()->assertSee($kode)->assertSee('Lihat status')->assertSee('Baru saja');
+
+        $this->lunasi();
+        $this->travel(29)->minutes();
+        $this->pindai()->assertSee('Lihat status')->assertSee('29 menit lalu');
+
+        $this->travel(1)->minutes();
+        $this->pindai()->assertDontSee('Lihat status');
     }
 
     public function test_pesanan_susulan_mendapat_kode_baru_di_meja_yang_sama(): void

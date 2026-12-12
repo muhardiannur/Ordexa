@@ -9,4 +9,17 @@ return [
         'password' => env('SEED_PASSWORD'),
     ],
 
+    // Banner B-09 di menu Customer: berapa menit tampil sesudah pesanan diterima (dihitung dari waktu bayar). KT-122.
+    'banner_diterima_menit' => (int) env('BANNER_DITERIMA_MENIT', 30),
+
+    // Masa langganan Owner. tanggal_berakhir adalah hari terakhir yang masih tercakup.
+    'langganan' => [
+        // Lama masa coba gratis, dihitung sejak akun aktif.
+        'coba_hari' => (int) env('LANGGANAN_COBA_HARI', 14),
+        // Hari masa tenggang sesudah tanggal berakhir. KT-11.
+        'tenggang_hari' => (int) env('LANGGANAN_TENGGANG_HARI', 3),
+        // Pengingat dikirim ini hari sebelum tanggal berakhir. KT-12.
+        'pengingat_hari' => (int) env('LANGGANAN_PENGINGAT_HARI', 7),
+    ],
+
 ];

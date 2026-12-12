@@ -65,6 +65,20 @@ class FormatTest extends TestCase
         $this->assertSame('75:00', Format::hitungMundur(4500));
     }
 
+    // Waktu relatif banner B-09: baru saja, menit, jam, hari.
+    public function test_selisih_lalu(): void
+    {
+        Carbon::setTestNow('2026-12-10 17:00:00');
+
+        $this->assertSame('Baru saja', Format::selisihLalu(now()->subSeconds(30)));
+        $this->assertSame('5 menit lalu', Format::selisihLalu(now()->subMinutes(5)));
+        $this->assertSame('2 jam lalu', Format::selisihLalu(now()->subMinutes(125)));
+        $this->assertSame('3 hari lalu', Format::selisihLalu(now()->subDays(3)));
+        $this->assertSame('Baru saja', Format::selisihLalu(now()->addMinutes(2)));
+
+        Carbon::setTestNow();
+    }
+
     public function test_nama_bulan_indonesia(): void
     {
         $bulan = array_map(

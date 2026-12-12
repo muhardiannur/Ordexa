@@ -14,8 +14,9 @@ enum OrderStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::MenungguPembayaran => 'Menunggu Pembayaran',
-            self::MenungguPembayaranTunai => 'Menunggu Pembayaran Tunai',
+            self::MenungguPembayaran => 'Belum Dibayar',
+            // Label sama dengan QRIS: di layar tidak ada beda, hanya nilai di database yang membedakan saluran bayar.
+            self::MenungguPembayaranTunai => 'Belum Dibayar',
             self::PesananDiterima => 'Pesanan Diterima',
             self::Selesai => 'Selesai',
             self::Dibatalkan => 'Dibatalkan',
@@ -29,7 +30,7 @@ enum OrderStatus: string
             self::MenungguPembayaran => 'warning',
             self::MenungguPembayaranTunai => 'warning',
             self::PesananDiterima => 'info',
-            self::Selesai => 'neutral',
+            self::Selesai => 'success',
             self::Dibatalkan => 'error',
         };
     }
