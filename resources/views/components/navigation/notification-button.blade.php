@@ -9,7 +9,6 @@
     {{ $attributes->class('relative inline-flex size-10 shrink-0 items-center justify-center rounded-md text-icon-secondary transition-colors hover:bg-bg-hover') }}
 >
     <x-icon name="bell" />
-    @if ($hasNew)
-        <span class="absolute top-2 right-1.5 size-2.5 rounded-full border-2 border-bg-surface bg-primary-default"></span>
-    @endif
+    {{-- Titik selalu ada di markup supaya pembaruan berkala bisa menampilkan atau menyembunyikannya. --}}
+    <span data-titik-notifikasi @class(['absolute top-2 right-1.5 size-2.5 rounded-full border-2 border-bg-surface bg-primary-default', 'hidden' => ! $hasNew])></span>
 </button>
