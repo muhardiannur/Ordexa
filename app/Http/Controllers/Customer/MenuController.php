@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
 use App\Models\Menu;
 use App\Models\Order;
 use App\Models\Table;
@@ -97,17 +98,33 @@ class MenuController extends CustomerController
     }
 
     // B-09: pesanan terbaru dari perangkat ini yang belum Selesai atau Dibatalkan.
-    /** @return array{kode: string, label: string, url: string}|null */
+    // KT-122: pesanan Diterima hanya tampil di banner beberapa menit (config ordexa.banner_diterima_menit) sejak dibayar,
+    // supaya banner tidak menempel selama kasir belum menutup transaksi di POS. Status lain tidak dibatasi.
+    private function bannerLewat(Order $pesanan): bool
+    {
+        if ($pesanan->status_pesanan !== OrderStatus::PesananDiterima) {
+            return false;
+        }
+
+        $dibayar = $pesanan->pembayaran()->where('status_pembayaran', PaymentStatus::Dibayar)->latest('id_pembayaran')->first();
+        $sejak = $dibayar?->waktu_bayar ?? $pesanan->waktu_dibuat;
+
+        return $sejak->diffInMinutes(now(), false) >= (int) config('ordexa.banner_diterima_menit');
+    }
+
+    // 'lalu' dipakai baris atas banner: kode pesanan lalu sudah berapa menit pesanan dibuat.
+    /** @return array{kode: string, lalu: string, label: string, url: string}|null */
     private function pesananAktif(Request $request): ?array
     {
         $pesanan = Order::query()->whereKey($this->sesi($request)->pesanan())
             ->whereNotIn('status_pesanan', [OrderStatus::Selesai, OrderStatus::Dibatalkan])
             ->latest('id_pesanan')->get()
             // Yang sudah lewat batas bayar dibatalkan dulu supaya tidak tampil sebagai aktif.
-            ->first(fn (Order $p): bool => ! $this->pembayaran->batalkanBilaLewat($p));
+            ->first(fn (Order $p): bool => ! $this->pembayaran->batalkanBilaLewat($p) && ! $this->bannerLewat($p));
 
         return $pesanan === null ? null : [
             'kode' => $pesanan->kode_pesanan,
+            'lalu' => Format::selisihLalu($pesanan->waktu_dibuat),
             'label' => PelacakPesanan::label($pesanan),
             'url' => route('customer.order.status', [$this->tenant($request)->slug, $pesanan->kode_pesanan]),
         ];

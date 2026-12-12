@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Owner;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentType;
 use App\Enums\PlanStatus;
+use App\Enums\SubscriptionStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Menu;
 use App\Models\Payment;
@@ -16,6 +17,7 @@ use App\Services\Billing\SubscriptionBilling;
 use App\Services\Midtrans\MidtransException;
 use App\Services\Report\InvoicePdf;
 use App\Support\Format;
+use App\Support\MasaLangganan;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -51,14 +53,16 @@ class SubscriptionController extends Controller
         // Semua data halaman disusun di sini.
         return view('owner.subscription', [
             'businessName' => $tenant->nama_usaha,
+            'reminderDays' => (int) config('ordexa.langganan.pengingat_hari'),
             'subscription' => [
                 'status' => $langganan->status->value,
+                'masa_coba' => $langganan->masa_coba,
                 'nama_paket' => $langganan->paket->nama_paket,
                 'harga' => $langganan->paket->harga,
                 'tanggal_berakhir' => $langganan->tanggal_berakhir,
-                'sisa_hari' => max(0, (int) today()->diffInDays($langganan->tanggal_berakhir, false)),
-                // Masa tenggang 3 hari (KT-11), diisi saat status Masa Tenggang dikerjakan.
-                'akhir_tenggang' => null,
+                'sisa_hari' => ($sisa = MasaLangganan::sisaHari($langganan)) === null ? null : max(0, $sisa),
+                // Hari terakhir masa tenggang (KT-11); hanya tampil saat status Masa Tenggang.
+                'akhir_tenggang' => $langganan->status === SubscriptionStatus::MasaTenggang ? MasaLangganan::akhirTenggang($langganan) : null,
             ],
             'usage' => [
                 ['label' => 'Menu aktif', 'used' => $pemakaian['menu'], 'max' => $langganan->paket->maksMenu(), 'unit' => 'menu'],
@@ -69,7 +73,7 @@ class SubscriptionController extends Controller
             'usageNoteTone' => $this->catatanKuota($langganan->paket, $pemakaian) === null ? 'default'
                 : ($this->kuotaPenuh($langganan->paket, $pemakaian) ? 'danger' : 'warning'),
             'invoices' => $this->tagihan($request),
-            'plans' => $this->pilihanPaket($langganan->paket, $pemakaian),
+            'plans' => $this->pilihanPaket($langganan->paket, $pemakaian, $langganan->masa_coba),
             'payment' => $this->pembayaranBerjalan($request, $tenant),
             'success' => $this->berhasil($request),
         ]);
@@ -86,11 +90,12 @@ class SubscriptionController extends Controller
 
         /** @var Tenant $tenant */
         $tenant = $request->attributes->get('tenant');
-        $sekarang = Subscription::terkini()?->paket;
+        $langganan = Subscription::terkini();
+        $sekarang = $langganan?->paket;
         abort_if($sekarang === null, 404);
 
         // Perpanjang memakai paket sekarang; ganti memakai paket pilihan yang sudah diperiksa.
-        $paket = $data['aksi'] === 'perpanjang' ? $sekarang : $this->paketBaru((int) $data['id_paket'], $sekarang);
+        $paket = $data['aksi'] === 'perpanjang' ? $sekarang : $this->paketBaru((int) $data['id_paket'], $langganan->masa_coba ? null : $sekarang);
 
         // Buat tagihan QRIS, lalu kembali ke T-13 untuk menampilkan modalnya.
         try {
@@ -151,7 +156,7 @@ class SubscriptionController extends Controller
             ->orderByDesc('waktu_bayar')->orderByDesc('id_pembayaran')
             ->paginate(7)
             // "lunas" tidak ikut, supaya dialog berhasil tidak muncul lagi saat pindah halaman.
-            ->appends($request->except(['page', 'lunas']))
+            ->appends($request->except(['page', 'lunas', 'pilih']))
             ->through(fn (Payment $bayar): array => [
                 'tanggal_bayar' => $bayar->waktu_bayar,
                 'periode_mulai' => $bayar->langganan->tanggal_mulai,
@@ -232,12 +237,13 @@ class SubscriptionController extends Controller
     }
 
     /**
-     * Paket Aktif, ditambah paket saat ini walaupun sudah Nonaktif.
+     * Paket Aktif, ditambah paket saat ini walaupun sudah Nonaktif. Selama masa coba belum ada paket yang dibeli,
+     * jadi semuanya bisa dipilih.
      *
      * @param  array{menu: int, meja: int}  $pemakaian
      * @return list<array<string, mixed>>
      */
-    private function pilihanPaket(SubscriptionPlan $sekarang, array $pemakaian): array
+    private function pilihanPaket(SubscriptionPlan $sekarang, array $pemakaian, bool $coba): array
     {
         return SubscriptionPlan::query()
             ->where(fn (Builder $q) => $q->where('status_paket', PlanStatus::Aktif)->orWhere('id_paket', $sekarang->id_paket))
@@ -247,8 +253,8 @@ class SubscriptionController extends Controller
                 'nama_paket' => $paket->nama_paket,
                 'harga' => $paket->harga,
                 'ringkasan' => $paket->ringkasan('integrasi POS Pawoon'),
-                'saat_ini' => $paket->id_paket === $sekarang->id_paket,
-                'alasan_nonaktif' => $paket->id_paket === $sekarang->id_paket ? null : $this->alasanTolak($paket, $pemakaian),
+                'saat_ini' => ! $coba && $paket->id_paket === $sekarang->id_paket,
+                'alasan_nonaktif' => ! $coba && $paket->id_paket === $sekarang->id_paket ? null : $this->alasanTolak($paket, $pemakaian),
             ])->all();
     }
 
@@ -264,14 +270,14 @@ class SubscriptionController extends Controller
             ->first();
     }
 
-    // Paket tujuan ganti paket, ditolak bila sama, tidak dijual, atau kuotanya kurang.
-    private function paketBaru(int $id, SubscriptionPlan $sekarang): SubscriptionPlan
+    // Paket tujuan ganti paket ($sekarang null selama masa coba), ditolak bila sama, tidak dijual, atau kuotanya kurang.
+    private function paketBaru(int $id, ?SubscriptionPlan $sekarang): SubscriptionPlan
     {
         $paket = SubscriptionPlan::query()->aktif()->find($id);
 
         // teks sendiri: tidak ada di Figma
         $galat = match (true) {
-            $id === $sekarang->id_paket => 'Pilih paket yang berbeda dari paket saat ini.',
+            $id === $sekarang?->id_paket => 'Pilih paket yang berbeda dari paket saat ini.',
             $paket === null => 'Paket ini sudah tidak tersedia. Pilih paket lain.',
             default => $this->alasanTolak($paket, $this->pemakaian()),
         };
@@ -316,14 +322,15 @@ class SubscriptionController extends Controller
         $langganan = $bayar->langganan;
         $paket = $langganan->paket;
 
-        // Bandingkan dengan pembelian sebelumnya untuk tahu ini perpanjangan atau ganti paket.
-        $sebelumnya = $this->lunas()
-            ->whereKeyNot($bayar->getKey())->where('waktu_bayar', '<=', $bayar->waktu_bayar)
-            ->orderByDesc('waktu_bayar')->orderByDesc('id_pembayaran')->first()?->langganan->paket;
+        // Bandingkan dengan langganan yang baru ditutup untuk tahu ini perpanjangan, ganti paket, atau pembelian sesudah masa coba.
+        $ditutup = Subscription::query()->with('paket')->whereKeyNot($langganan->getKey())
+            ->where('status', SubscriptionStatus::Berakhir)
+            ->orderByDesc('updated_at')->orderByDesc('id_langganan')->first();
+        $sebelumnya = $ditutup?->masa_coba ? null : $ditutup?->paket;
         $ganti = $sebelumnya !== null && $sebelumnya->id_paket !== $paket->id_paket;
 
         return [
-            'judul' => $ganti ? "Paket {$paket->nama_paket} sudah aktif" : 'Langganan diperpanjang',
+            'judul' => $ganti || $ditutup?->masa_coba ? "Paket {$paket->nama_paket} sudah aktif" : 'Langganan diperpanjang',
             'keterangan' => $ganti
                 ? $this->perubahanBatas($sebelumnya, $paket)
                 : "Paket {$paket->nama_paket} aktif sampai ".Format::tanggal($langganan->tanggal_berakhir).'.',

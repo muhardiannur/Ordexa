@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Backend;
 
+use App\Jobs\SendOrderToPos;
 use App\Models\Menu;
 use App\Models\MenuPosMapping;
 use App\Models\Order;
@@ -11,6 +12,7 @@ use App\Models\Table;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\JamOperasional;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 
 /** Dasar test Customer: toko yang buka 24 jam dengan satu meja dan satu menu terpetakan. */
@@ -28,9 +30,20 @@ abstract class CustomerTestCase extends Sprint2TestCase
     {
         parent::setUp();
 
+        // Pengiriman ke POS ditahan supaya tes Customer tidak ikut berubah; PosSyncTestCase mengirim sungguhan.
+        if ($this->tahanKirimPos()) {
+            Queue::fake(SendOrderToPos::class);
+        }
+
         [$this->pemilik, $this->toko, $this->meja] = $this->bukaToko('dimas@contoh.test', 'mejasatu');
         $this->kopi = $this->menuTerpetakan($this->pemilik, 'Kopi Susu', 20000);
         $this->perangkatBaru();
+    }
+
+    // Tes yang menguji pengiriman ke POS mengganti ini menjadi false.
+    protected function tahanKirimPos(): bool
+    {
+        return true;
     }
 
     // Owner aktif dengan jam buka penuh dan satu meja.

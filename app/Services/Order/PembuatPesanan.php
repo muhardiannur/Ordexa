@@ -7,6 +7,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentType;
 use App\Enums\ReceiptStatus;
+use App\Jobs\SendOrderToPos;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\Table;
@@ -64,7 +65,7 @@ class PembuatPesanan
             $this->tolak($tenant, ['keranjang' => 'Ada menu yang berubah. Cek keranjangmu.'] + $galat);
         }
 
-        return DB::transaction(function () use ($tenant, $meja, $isi, $email, $metode, $catatan): Order {
+        $pesanan = DB::transaction(function () use ($tenant, $meja, $isi, $email, $metode, $catatan): Order {
             $tunai = $metode === PaymentMethod::Tunai;
             $total = array_sum(array_column($isi, 'subtotal'));
 
@@ -105,6 +106,14 @@ class PembuatPesanan
 
             return $pesanan;
         });
+
+        // Tunai langsung diteruskan ke POS sebagai belum dibayar, supaya kasir bisa menerima uangnya.
+        // Gagal mengantrekan tidak membatalkan pesanan; PollPosTransactions menandainya Gagal.
+        if ($metode === PaymentMethod::Tunai) {
+            rescue(fn () => SendOrderToPos::antrekan($pesanan));
+        }
+
+        return $pesanan;
     }
 
     // Galat selalu dibawa kembali ke C-03.

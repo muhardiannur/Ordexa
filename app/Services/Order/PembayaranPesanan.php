@@ -7,6 +7,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\PaymentType;
 use App\Events\PesananLunas;
+use App\Jobs\SendOrderToPos;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Services\Midtrans\MidtransClient;
@@ -70,7 +71,9 @@ class PembayaranPesanan
     // Pindah dari QRIS ke bayar di kasir; QRIS lama dibiarkan kedaluwarsa.
     public function pindahTunai(Order $pesanan): bool
     {
-        return $this->kunci($pesanan, function (Order $baris): bool {
+        $baru = false;
+
+        $bisa = $this->kunci($pesanan, function (Order $baris) use (&$baru): bool {
             if ($baris->status_pesanan === OrderStatus::MenungguPembayaranTunai) {
                 return true;
             }
@@ -79,6 +82,7 @@ class PembayaranPesanan
                 return false;
             }
 
+            $baru = true;
             $baris->update(['status_pesanan' => OrderStatus::MenungguPembayaranTunai]);
             Payment::query()->create([
                 'id_pesanan_atau_langganan' => $baris->getKey(),
@@ -90,6 +94,13 @@ class PembayaranPesanan
 
             return true;
         });
+
+        // Baru sekarang pesanan perlu diteruskan ke POS sebagai belum dibayar.
+        if ($baru) {
+            rescue(fn () => SendOrderToPos::antrekan($pesanan));
+        }
+
+        return $bisa;
     }
 
     // Batal oleh pelanggan, hanya selama masih menunggu QRIS. Tunai hanya dibatalkan kasir.
@@ -148,6 +159,81 @@ class PembayaranPesanan
         }
 
         return $baruLunas;
+    }
+
+    /**
+     * Kasir menerima pembayaran tunai di POS (terbaca lewat polling, POS-12). Idempoten: false bila
+     * pesanan sudah tidak menunggu bayar tunai. PesananLunas dikirim sekali, seperti pelunasan QRIS,
+     * jadi struk terkirim dan pemantauan Owner ikut berjalan.
+     */
+    public function konfirmasiTunai(Order $pesanan, ?Carbon $waktuBayar = null): bool
+    {
+        $baru = $this->kunci($pesanan, function (Order $baris) use ($waktuBayar): bool {
+            if ($baris->status_pesanan !== OrderStatus::MenungguPembayaranTunai) {
+                return false;
+            }
+
+            // Tidak lebih awal dari pesanan dibuat dan tidak di masa depan, apa pun jam di POS.
+            $waktu = $waktuBayar === null || $waktuBayar->lt($baris->waktu_dibuat) || $waktuBayar->isFuture() ? now() : $waktuBayar;
+            $tunai = $baris->pembayaran()->lockForUpdate()->where('metode', PaymentMethod::Tunai)
+                ->where('status_pembayaran', PaymentStatus::Menunggu)->latest('id_pembayaran')->first();
+
+            if ($tunai !== null) {
+                $tunai->update(['status_pembayaran' => PaymentStatus::Dibayar, 'waktu_bayar' => $waktu]);
+            } else {
+                Payment::query()->create([
+                    'id_pesanan_atau_langganan' => $baris->getKey(),
+                    'jenis_pembayaran' => PaymentType::Pesanan,
+                    'metode' => PaymentMethod::Tunai,
+                    'status_pembayaran' => PaymentStatus::Dibayar,
+                    'jumlah' => $baris->total_harga,
+                    'waktu_bayar' => $waktu,
+                ]);
+            }
+
+            // QRIS yang sempat dibuat tidak berlaku lagi; bila tetap dibayar, jadi refund manual di lunas().
+            $baris->pembayaran()->where('metode', PaymentMethod::Qris)->where('status_pembayaran', PaymentStatus::Menunggu)
+                ->update(['status_pembayaran' => PaymentStatus::Kedaluwarsa]);
+            $baris->update(['status_pesanan' => OrderStatus::PesananDiterima]);
+
+            return true;
+        });
+
+        if ($baru) {
+            PesananLunas::dispatch((int) $pesanan->id_tenant, (int) $pesanan->getKey());
+        }
+
+        return $baru;
+    }
+
+    // Kasir menghapus pesanan tunai di POS sebelum dibayar: Dibatalkan (KT-41). Yang sudah lunas tidak disentuh.
+    public function batalkanOlehKasir(Order $pesanan): bool
+    {
+        return $this->kunci($pesanan, function (Order $baris): bool {
+            if ($baris->status_pesanan !== OrderStatus::MenungguPembayaranTunai) {
+                return false;
+            }
+
+            $baris->pembayaran()->where('status_pembayaran', PaymentStatus::Menunggu)
+                ->update(['status_pembayaran' => PaymentStatus::Gagal]);
+            $baris->update(['status_pesanan' => OrderStatus::Dibatalkan]);
+
+            return true;
+        });
+    }
+
+    // Kasir menutup transaksi di POS: Pesanan Diterima menjadi Selesai. TBD: KT-44.
+    public function selesaikan(Order $pesanan): bool
+    {
+        return $this->kunci($pesanan, function (Order $baris): bool {
+            if ($baris->status_pesanan !== OrderStatus::PesananDiterima) {
+                return false;
+            }
+
+            $baris->update(['status_pesanan' => OrderStatus::Selesai]);
+
+            return true;
+        });
     }
 
     /**

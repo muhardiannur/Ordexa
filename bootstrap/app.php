@@ -1,7 +1,9 @@
 <?php
 
+use App\Http\Middleware\EnsurePlanFeature;
 use App\Http\Middleware\EnsurePosConnected;
 use App\Http\Middleware\EnsureRole;
+use App\Http\Middleware\EnsureSubscriptionActive;
 use App\Http\Middleware\EnsureTenantIsActive;
 use App\Http\Middleware\IdentifyTenant;
 use App\Models\Table;
@@ -24,9 +26,11 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
+            'fitur' => EnsurePlanFeature::class,
             'pos.connected' => EnsurePosConnected::class,
             'role' => EnsureRole::class,
             'tenant' => IdentifyTenant::class,
+            'subscription.active' => EnsureSubscriptionActive::class,
             'tenant.active' => EnsureTenantIsActive::class,
         ]);
 

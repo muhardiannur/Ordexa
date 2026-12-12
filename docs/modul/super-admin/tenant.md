@@ -52,7 +52,7 @@ flowchart TD
 | Kosong | `S-01 · Ringkasan Penggunaan (kosong)` | Belum ada tenant | KPI nol (Pendapatan "Rp0 · Belum ada pembayaran"), empty state | — |
 
 Aturan:
-- **Periode:** Tenant baru, Pendapatan langganan, Pesanan, dan grafik mengikuti periode. Tenant aktif selalu kondisi terkini. Label KPI tidak menyebut bulan (bukan "Pesanan bulan ini").
+- **Periode:** satu bulan kalender (frame "Oktober 2026", parameter `bulan`). Tenant baru, Pendapatan langganan, Pesanan, dan grafik mengikuti bulan terpilih, dibandingkan dengan bulan sebelumnya. Tenant aktif selalu kondisi terkini. Label KPI tidak menyebut bulan (bukan "Pesanan bulan ini").
 - Kartu **Daftar tenant** (dulu "Perlu perhatian") hanya tenant yang butuh tindakan: Ditangguhkan, langganan Masa Tenggang, atau akan berakhir dalam 30 hari **[Usulan]**. Urut paling mendesak. **Maksimal 4 item**, tanpa angka di samping judul; "Lihat semua" pojok kanan atas ke S-02. Item dua baris: nama tenant, lalu keterangan dan tanggal. Menekan item membuka S-03 tenant itu (di prototype semua ke satu contoh S-03).
 - Kartu **Pendaftaran terbaru**: maksimal 4 tenant terbaru (tenant, paket, tanggal daftar, status), "Lihat semua" ke S-02.
 - Frame setinggi 976 agar kedua kartu muat.

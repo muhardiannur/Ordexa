@@ -1,0 +1,21 @@
+{
+    "data": [
+        {
+            "id": "d8f91930-ee17-11ec-aed7-35e3bbe1d074",
+            "receipt_code": "POS-CONTOH-0001",
+            "outlet_id": "2143fd70-eac6-11ec-9fec-9ba573866253",
+            "void_id": null,
+            "void_receipt_code": null,
+            "device_timestamp": "2022-06-17T15:24:03+07:00",
+            "online_order_status": null,
+            "total_payment": 85000,
+            "deleted_at": null
+        }
+    ],
+    "meta": {
+        "count": 1,
+        "total": 1,
+        "page": 1,
+        "per_page": 25
+    }
+}

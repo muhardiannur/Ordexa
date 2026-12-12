@@ -11,7 +11,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\User;
 
-/** Sprint 3.7: data pesanan T-02, T-03, T-10. */
+/** Sprint 3.7: data pesanan T-02 (termasuk filter tanggal bekas T-10) dan T-03. */
 class OwnerOrderTest extends CustomerTestCase
 {
     private int $nomor = 0;
@@ -67,12 +67,11 @@ class OwnerOrderTest extends CustomerTestCase
         $this->assertSame(['ODX-0003', 'ODX-0001'], $this->kode('/dashboard/pesanan?tab=aktif'));
         $this->assertSame(['ODX-0002'], $this->kode('/dashboard/pesanan?tab=selesai'));
         $this->assertSame(['ODX-0004', 'ODX-0003'], $this->kode('/dashboard/pesanan?tab=gagal'));
-        $this->assertSame(['ODX-0003', 'ODX-0002', 'ODX-0001'], $this->kode('/dashboard/pesanan/riwayat'));
         // Pesanan tunai yang gagal terkirim ditandai belum lunas (tampilannya menyusul di Sprint 4).
         $baris = collect($this->get('/dashboard/pesanan?tab=gagal')->viewData('pesanan')->items())->firstWhere('id_pesanan', $tunaiGagal->id_pesanan);
         $this->assertFalse($baris['lunas']);
 
-        $this->assertFalse($this->get('/dashboard/pesanan/'.$tunaiGagal->id_pesanan)->assertOk()->viewData('pesanan')['lunas']);
+        $this->assertFalse($this->get('/dashboard/pesanan/'.$tunaiGagal->id_pesanan)->assertOk()->viewData('detail')['lunas']);
         foreach ([$menunggu, $belum, $batal] as $tersembunyi) {
             $this->get('/dashboard/pesanan/'.$tersembunyi->id_pesanan)->assertNotFound();
         }
@@ -93,8 +92,10 @@ class OwnerOrderTest extends CustomerTestCase
         $this->assertSame(['ODX-0003'], $this->kode('/dashboard/pesanan?meja=Meja+07'));
         $this->assertSame(['ODX-0002'], $this->kode('/dashboard/pesanan?pos=gagal'));
         $this->assertSame([], $this->kode('/dashboard/pesanan?q=%25'));
-        $this->assertSame([], $this->kode('/dashboard/pesanan/riwayat?dari=2000-01-01&sampai=2000-01-02'));
-        $this->assertCount(7, $this->kode('/dashboard/pesanan/riwayat?dari='.today()->subDay()->format('Y-m-d').'&sampai='.today()->format('Y-m-d')));
+        $this->assertSame([], $this->kode('/dashboard/pesanan?dari=2000-01-01&sampai=2000-01-02'));
+        $this->assertCount(7, $this->kode('/dashboard/pesanan?dari='.today()->subDay()->format('Y-m-d').'&sampai='.today()->format('Y-m-d')));
+        // Rentang terbalik ditukar otomatis, bukan menghasilkan daftar kosong.
+        $this->assertCount(7, $this->kode('/dashboard/pesanan?dari='.today()->format('Y-m-d').'&sampai='.today()->subDay()->format('Y-m-d')));
     }
 
     public function test_penanda_pesanan_baru(): void
@@ -131,7 +132,6 @@ class OwnerOrderTest extends CustomerTestCase
         $this->sebagaiOwner($lain);
 
         $this->assertSame([], $this->kode());
-        $this->assertSame([], $this->kode('/dashboard/pesanan/riwayat'));
         $this->get('/dashboard/pesanan/'.$milik->id_pesanan)->assertNotFound();
 
         $this->sebagaiOwner();

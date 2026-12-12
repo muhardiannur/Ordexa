@@ -138,16 +138,18 @@ class LoginTest extends TestCase
         }
     }
 
-    public function test_menu_dasbor_yang_belum_dibuat_menampilkan_halaman_sementara(): void
+    public function test_halaman_lintas_peran_dibatasi_dan_halaman_super_admin_terbuka(): void
     {
         // Owner tidak boleh membuka halaman Super Admin, dan sebaliknya.
         $this->actingAs(User::factory()->create());
-        $this->get('/dashboard/laporan')->assertOk()->assertSee('Halaman ini sedang disiapkan');
+        // Laporan kini punya halaman sendiri; owner tanpa paket tidak punya fitur laporan, jadi 404 (KT-10).
+        $this->get('/dashboard/laporan')->assertNotFound();
         $this->get('/admin/tenant')->assertForbidden();
 
         $this->actingAs(User::factory()->superAdmin()->create());
+        // Halaman tenant dan paket Super Admin kini sudah dibuat (S-02, S-04).
         foreach (['/admin/tenant', '/admin/paket'] as $alamat) {
-            $this->get($alamat)->assertOk()->assertSee('Halaman ini sedang disiapkan');
+            $this->get($alamat)->assertOk()->assertDontSee('Halaman ini sedang disiapkan');
         }
     }
 

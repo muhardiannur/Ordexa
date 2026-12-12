@@ -10,6 +10,7 @@ use App\Models\Menu;
 use App\Models\PosIntegration;
 use App\Models\PosProduct;
 use App\Models\Tenant;
+use App\Services\Billing\SubscriptionBilling;
 use App\Services\Pawoon\PawoonAuthService;
 use App\Services\Pawoon\PawoonException;
 use App\Services\Pawoon\PawoonOutletService;
@@ -49,6 +50,7 @@ class PosConnectionController extends Controller
         private readonly PawoonSalesTypeService $tipePenjualan,
         private readonly PawoonPaymentMethodService $metodeBayar,
         private readonly PawoonProductService $produk,
+        private readonly SubscriptionBilling $billing,
     ) {}
 
     // Halaman T-04: form kredensial, pilih outlet, atau ringkasan koneksi.
@@ -133,6 +135,13 @@ class PosConnectionController extends Controller
             || ($this->auth->kredensial($sebelum)['application_id'] ?? null) !== $verifikasi['application_id']);
 
         DB::transaction(function () use ($verifikasi, $outlet, $tipe, $metode): void {
+            // Satu outlet hanya boleh memakai masa coba sekali.
+            if (! $this->billing->catatOutletCoba($outlet['id'])) {
+                // teks sendiri: tidak ada di Figma
+                throw ValidationException::withMessages(['id_outlet' => 'Outlet ini sudah pernah memakai masa coba gratis. Pilih paket di menu Langganan untuk menghubungkannya.'])
+                    ->redirectTo(route('pos.index', ['langkah' => 'outlet']));
+            }
+
             $integrasi = PosIntegration::query()->firstOrCreate([]);
             // Isi lama dikosongkan dulu supaya yang tidak terbaca (APP_KEY berganti) bisa ditimpa.
             $integrasi->kosongkanKolomRahasia(self::RAHASIA);

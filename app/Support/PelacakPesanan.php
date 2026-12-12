@@ -17,7 +17,7 @@ use Illuminate\Support\Carbon;
 final class PelacakPesanan
 {
     /** Label langkah 1 sampai 3, sama untuk QRIS dan tunai. */
-    private const LANGKAH = ['Menunggu Pembayaran', 'Pembayaran Berhasil', 'Pesanan Diterima'];
+    private const LANGKAH = ['Belum Dibayar', 'Pembayaran Berhasil', 'Pesanan Diterima'];
 
     // Judul kartu C-07: label langkah aktif, kecuali tunai yang belum masuk kasir.
     public static function label(Order $pesanan): string

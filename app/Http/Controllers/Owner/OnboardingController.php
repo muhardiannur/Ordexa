@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
-/** P-06 Setup Awal di /dashboard. Sesudah setup tuntas rute ini milik T-01 (Sprint 4). */
+/** P-06 Setup Awal di /dashboard. Sesudah setup tuntas rute ini diteruskan ke T-01 (DashboardController). */
 class OnboardingController extends Controller
 {
     // Panduan lima langkah, atau halaman ringkasan bila setup sudah lama tuntas.
@@ -21,8 +21,8 @@ class OnboardingController extends Controller
 
         // "Lihat panduan awal" di banner terakhir masih boleh membuka panduan.
         if ($sudahTuntas && ! $request->boolean('panduan')) {
-            // Sementara sampai T-01 dibuat di Sprint 4.
-            return view('placeholder', ['title' => 'Ringkasan']);
+            // T-01 Ringkasan.
+            return app(DashboardController::class)($request);
         }
 
         $status = $sudahTuntas ? array_fill(1, 5, true) : SetupAwal::status($tenant);

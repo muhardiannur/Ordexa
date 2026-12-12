@@ -31,7 +31,7 @@ class LoginController extends Controller
         if ($user === null) {
             // teks sendiri: tidak ada di Figma
             return redirect()->route('register.plan')
-                ->with('toast', ['variant' => 'info', 'message' => 'Selesaikan pembayaran untuk mengaktifkan akun.']);
+                ->with('toast', ['variant' => 'info', 'message' => 'Pilih paket untuk mengaktifkan akun.']);
         }
 
         return redirect(LoginAccess::destination($user, $request->session()->pull('url.intended')));

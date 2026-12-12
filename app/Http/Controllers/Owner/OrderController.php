@@ -5,22 +5,26 @@ namespace App\Http\Controllers\Owner;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Enums\PosConnectionStatus;
 use App\Enums\PosSyncStatus;
 use App\Http\Controllers\Controller;
+use App\Jobs\SendOrderToPos;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\PosIntegration;
 use App\Models\Table;
-use App\Support\PelacakPesanan;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 
 /**
- * T-02 Pesanan Masuk, T-03 Detail Pesanan, T-10 Riwayat Pesanan. Hanya membaca: tidak ada ubah
- * status, batal, atau tandai dibayar. Kirim ulang ke POS dan ekspor menyusul di Sprint 4.
+ * T-02 Pesanan (tab, pencarian, filter meja, status POS, rentang tanggal) dan T-03 Detail Pesanan.
+ * T-10 Riwayat Pesanan sudah digabung ke T-02 (10 Des 2026). Hanya membaca: tidak ada ubah
+ * status, batal, atau tandai dibayar. Aksi satu-satunya: Kirim ulang ke POS untuk baris Gagal Terkirim.
  * Query dibatasi ke tenant aktif oleh global scope.
  */
 class OrderController extends Controller
@@ -37,41 +41,101 @@ class OrderController extends Controller
     // T-02: daftar pesanan lunas per tab, dengan pencarian dan filter sebelum dipaginasi.
     public function index(Request $request): View|RedirectResponse
     {
-        $tab = $request->query('tab');
-        $tab = is_string($tab) && isset(self::TAB[$tab]) ? $tab : 'semua';
-        $filter = [
-            'q' => $this->teks($request, 'q'),
-            'meja' => $this->teks($request, 'meja'),
-            'pos' => in_array($pos = $request->query('pos'), ['berhasil', 'gagal'], true) ? $pos : '',
-        ];
+        [$tab, $filter] = $this->saringan($request);
         $patokan = $this->patokanBaru($request);
 
-        $pesanan = $this->cari($this->tab($tab), $filter['q'])
-            ->when($filter['meja'] !== '', fn (Builder $q) => $q->where('nomor_meja', $filter['meja']))
-            ->when($filter['pos'] !== '', fn (Builder $q) => $q->where('status_sinkron_pos', $filter['pos']));
-        $pesanan = $this->halaman($pesanan);
+        $data = $this->dataDaftar($request, $tab, $filter, $patokan);
 
-        if ($pesanan->isEmpty() && $pesanan->total() > 0) {
-            return redirect()->to($pesanan->url($pesanan->lastPage()));
+        if ($data['pesanan']->isEmpty() && $data['pesanan']->total() > 0) {
+            return redirect()->to($data['pesanan']->url($data['pesanan']->lastPage()));
         }
 
-        $dilihat = $request->session()->get(self::SESI_DILIHAT, []);
+        return view('owner.orders.index', $data);
+    }
 
-        return view('owner.orders.index', [
-            'pesanan' => $pesanan->through(fn (Order $p): array => $this->baris($p) + [
-                // Lunas sesudah terakhir kali daftar dibuka, dan detailnya belum dibuka.
-                'baru' => $patokan !== null && ! in_array($p->id_pesanan, $dilihat, true)
-                    && ($this->dibayar($p)?->updated_at?->gt($patokan) ?? false),
-            ]),
+    // Pembaruan otomatis T-02 (KT-52): isi daftar yang sedang dibuka (HTML siap pakai) dan jumlah tab, tanpa
+    // mengubah penanda baru atau waktu terakhir membuka halaman. Halaman memanggilnya berkala.
+    public function updates(Request $request): JsonResponse
+    {
+        [$tab, $filter] = $this->saringan($request);
+        $sesi = $request->session()->get(self::SESI_PATOKAN);
+        $data = $this->dataDaftar($request, $tab, $filter, $sesi === null ? null : Carbon::parse($sesi));
+
+        return response()->json([
+            'tabs' => collect($data['tabs'])->map(fn (array $t): int => $t['jumlah'])->all(),
+            'total' => $data['pesanan']->total(),
+            'halaman' => $data['pesanan']->currentPage(),
+            'koneksi_gagal' => $data['koneksiGagal'],
+            // Tiga bagian yang berubah; toolbar pencarian dan filter tidak ikut diganti supaya isiannya tidak hilang.
+            'html' => [
+                'banner' => view('owner.orders._banner', $data)->render(),
+                'tab' => view('owner.orders._tab', $data)->render(),
+                'tabel' => view('owner.orders._tabel', $data)->render(),
+            ],
+        ])->header('Cache-Control', 'no-store');
+    }
+
+    // Data yang dipakai halaman T-02 dan pembaruan otomatisnya; satu sumber supaya keduanya selalu sama.
+    /**
+     * @param  array{q: string, meja: string, pos: string, dari: string, sampai: string}  $filter
+     * @return array<string, mixed>
+     */
+    private function dataDaftar(Request $request, string $tab, array $filter, ?Carbon $patokan): array
+    {
+        $pesanan = $this->halaman($this->kueri($tab, $filter));
+        $dilihat = $request->session()->get(self::SESI_DILIHAT, []);
+        $tabs = $this->hitungTab();
+
+        return [
+            'pesanan' => $pesanan->through(fn (Order $p): array => $this->baris($p) + ['baru' => $this->baru($p, $patokan, $dilihat)]),
             'tab' => $tab,
             // Angka tab menghitung semuanya, tidak ikut pencarian dan filter.
-            'tabs' => collect(self::TAB)->map(fn (string $label, string $kunci): array => [
-                'label' => $label,
-                'jumlah' => $this->tab($kunci)->count(),
-            ])->all(),
+            'tabs' => $tabs,
             'filter' => $filter,
             'daftarMeja' => Table::query()->orderBy('id_meja')->pluck('nomor_meja'),
-        ]);
+            // Aktif bila Kirim ulang akan langsung gagal karena kredensial; halaman menyarankan T-04.
+            'koneksiGagal' => $this->koneksiGagal(),
+            'bannerGagal' => $this->bannerGagal($tabs['gagal']['jumlah']),
+            'adaPesanan' => $tabs['semua']['jumlah'] > 0 || $tabs['gagal']['jumlah'] > 0,
+        ];
+    }
+
+    // Kirim ulang ke POS untuk baris Gagal Terkirim: satu percobaan, tanpa ulangan otomatis (POS-9).
+    // Baris diambil dulu (Mengirim…) supaya klik ganda tidak mengirim dua kali, lalu dikirim saat itu juga
+    // supaya toast bisa langsung menyebut hasilnya.
+    public function resend(Request $request, int $pesanan): RedirectResponse
+    {
+        $order = Order::query()->whereKey($pesanan)
+            ->where(fn (Builder $q) => $q->whereIn('status_pesanan', [OrderStatus::PesananDiterima, OrderStatus::Selesai])
+                ->orWhere(fn (Builder $atau) => $atau->where('status_pesanan', OrderStatus::MenungguPembayaranTunai)))
+            ->firstOrFail();
+
+        $kembali = redirect()->route('orders.index', array_filter(['tab' => $request->input('tab')]));
+        $integrasi = PosIntegration::query()->first();
+
+        // Tanpa koneksi POS tidak ada yang bisa dikirim; penyebab terbaiknya diperbaiki di T-04.
+        if (! in_array($integrasi?->status_koneksi, [PosConnectionStatus::Terhubung, PosConnectionStatus::Gagal], true)) {
+            // teks sendiri: tidak ada di Figma
+            return $kembali->with('toast', ['variant' => 'error', 'message' => 'POS belum terhubung. Hubungkan dulu di Pengaturan POS Kasir, lalu kirim ulang.']);
+        }
+
+        // Hanya yang benar-benar Gagal yang diambil; permintaan kedua untuk pesanan yang sama tidak mengirim lagi.
+        $diambil = Order::query()->whereKey($order->getKey())->where('status_sinkron_pos', PosSyncStatus::Gagal)
+            ->whereNull('id_pesanan_pos')->update(['status_sinkron_pos' => PosSyncStatus::Mengirim]);
+
+        if ($diambil === 0) {
+            // teks sendiri: tidak ada di Figma
+            return $kembali->with('toast', ['variant' => 'info', 'message' => "{$order->kode_pesanan} tidak perlu dikirim ulang."]);
+        }
+
+        SendOrderToPos::dispatchSync((int) $order->id_tenant, (int) $order->getKey(), true);
+
+        if ($order->fresh()->status_sinkron_pos === PosSyncStatus::Berhasil) {
+            return $kembali->with('toast', ['variant' => 'success', 'message' => "{$order->kode_pesanan} berhasil dikirim ke POS"]);
+        }
+
+        // teks sendiri: tidak ada di Figma
+        return $kembali->with('toast', ['variant' => 'error', 'message' => "{$order->kode_pesanan} masih gagal dikirim ke POS. Periksa koneksi di Pengaturan POS Kasir atau input manual di kasir."]);
     }
 
     // T-03: hanya baca. Pesanan yang belum lunas atau dibatalkan tidak bisa dibuka Owner.
@@ -83,44 +147,117 @@ class OrderController extends Controller
             ->with('item', 'pembayaran')->firstOrFail();
 
         $request->session()->put(self::SESI_DILIHAT, array_values(array_unique([...$request->session()->get(self::SESI_DILIHAT, []), $order->id_pesanan])));
-        $pelacak = PelacakPesanan::data($order);
 
-        return view('owner.orders.detail', [
-            'pesanan' => $this->baris($order) + [
+        // Halaman di belakang panel adalah daftar T-02 dengan tab dan filter yang sama seperti sebelum panel dibuka.
+        [$tab, $filter] = $this->saringan($request);
+        $sesi = $request->session()->get(self::SESI_PATOKAN);
+        $daftar = $this->dataDaftar($request, $tab, $filter, $sesi === null ? null : Carbon::parse($sesi));
+
+        return view('owner.orders.detail', $daftar + [
+            'detail' => $this->baris($order) + [
                 'email' => $order->email_customer,
                 'catatan' => $order->catatan,
                 'id_pesanan_pos' => $order->id_pesanan_pos,
                 'items' => $order->item,
-                // Riwayat status: kapan lunas dan kapan diterima POS.
-                'riwayat' => array_values(array_filter([
-                    $pelacak['langkah'][1]['waktu'] ? ['label' => 'Pesanan Diterima', 'waktu' => $pelacak['langkah'][1]['waktu']] : null,
-                    $pelacak['langkah'][2]['waktu'] ? ['label' => 'Terkirim ke POS', 'waktu' => $pelacak['langkah'][2]['waktu']] : null,
-                ])),
             ],
+            // Menutup panel kembali ke daftar yang sama (tab dan filter terbawa).
+            'tutup' => route('orders.index', array_filter(['tab' => $tab === 'semua' ? null : $tab] + $filter)),
         ]);
     }
 
-    // T-10: semua pesanan lunas dengan rentang tanggal dan pencarian.
-    public function history(Request $request): View|RedirectResponse
+    // Tab, pencarian, dan filter dari URL; isian yang bukan teks dianggap kosong.
+    /** @return array{0: string, 1: array{q: string, meja: string, pos: string, dari: string, sampai: string}} */
+    private function saringan(Request $request): array
     {
-        $dari = $this->tanggal($request, 'dari');
-        $sampai = $this->tanggal($request, 'sampai');
-        $q = $this->teks($request, 'q');
+        $tab = $request->query('tab');
+        $tab = is_string($tab) && isset(self::TAB[$tab]) ? $tab : 'semua';
 
-        $pesanan = $this->cari($this->tab('semua'), $q)
-            ->when($dari, fn (Builder $b, Carbon $t) => $b->where('waktu_dibuat', '>=', $t->startOfDay()))
-            ->when($sampai, fn (Builder $b, Carbon $t) => $b->where('waktu_dibuat', '<=', $t->endOfDay()));
-        $pesanan = $this->halaman($pesanan);
+        // Rentang tanggal pesanan dibuat (Y-m-d); tanggal yang tidak valid dianggap kosong.
+        $dari = $this->tanggal($request, 'dari')?->format('Y-m-d') ?? '';
+        $sampai = $this->tanggal($request, 'sampai')?->format('Y-m-d') ?? '';
 
-        if ($pesanan->isEmpty() && $pesanan->total() > 0) {
-            return redirect()->to($pesanan->url($pesanan->lastPage()));
+        // Rentang terbalik (misalnya lewat URL) ditukar, supaya tidak menghasilkan daftar kosong.
+        if ($dari !== '' && $sampai !== '' && $dari > $sampai) {
+            [$dari, $sampai] = [$sampai, $dari];
         }
 
-        return view('owner.orders.history', [
-            'pesanan' => $pesanan->through(fn (Order $p): array => $this->baris($p)),
-            'filter' => ['q' => $q, 'dari' => $dari?->format('Y-m-d'), 'sampai' => $sampai?->format('Y-m-d')],
-            'adaRiwayat' => $this->tab('semua')->exists(),
-        ]);
+        return [$tab, [
+            'q' => $this->teks($request, 'q'),
+            'meja' => $this->teks($request, 'meja'),
+            'pos' => in_array($pos = $request->query('pos'), ['berhasil', 'gagal'], true) ? $pos : '',
+            'dari' => $dari,
+            'sampai' => $sampai,
+        ]];
+    }
+
+    // Query T-02 untuk satu tab dengan pencarian dan filter; belum dipaginasi.
+    /** @param  array{q: string, meja: string, pos: string, dari: string, sampai: string}  $filter */
+    private function kueri(string $tab, array $filter): Builder
+    {
+        return $this->cari($this->tab($tab), $filter['q'])
+            ->when($filter['meja'] !== '', fn (Builder $q) => $q->where('nomor_meja', $filter['meja']))
+            ->when($filter['pos'] !== '', fn (Builder $q) => $q->where('status_sinkron_pos', $filter['pos']))
+            ->when($filter['dari'] !== '', fn (Builder $q) => $q->where('waktu_dibuat', '>=', Carbon::parse($filter['dari'])->startOfDay()))
+            ->when($filter['sampai'] !== '', fn (Builder $q) => $q->where('waktu_dibuat', '<=', Carbon::parse($filter['sampai'])->endOfDay()));
+    }
+
+    // Jumlah tiap tab (tidak ikut pencarian dan filter).
+    /** @return array<string, array{label: string, jumlah: int}> */
+    private function hitungTab(): array
+    {
+        return collect(self::TAB)->map(fn (string $label, string $kunci): array => [
+            'label' => $label,
+            'jumlah' => $this->tab($kunci)->count(),
+        ])->all();
+    }
+
+    // Lunas sesudah terakhir kali daftar dibuka, dan detailnya belum dibuka.
+    /** @param  list<int>  $dilihat */
+    private function baru(Order $p, ?Carbon $patokan, array $dilihat): bool
+    {
+        return $patokan !== null && ! in_array($p->id_pesanan, $dilihat, true)
+            && ($this->dibayar($p)?->updated_at?->gt($patokan) ?? false);
+    }
+
+    // B-03: ada pesanan Gagal Terkirim. Hilang sendiri saat tidak ada lagi, tidak bisa ditutup.
+    /** @return array<string, mixed>|null */
+    private function bannerGagal(int $jumlah): ?array
+    {
+        return $jumlah > 0 ? [
+            'jenis' => 'error',
+            'message' => "{$jumlah} pesanan gagal terkirim ke POS setelah beberapa kali percobaan otomatis. Kirim ulang atau input manual di kasir.",
+            'actionLabel' => 'Lihat pesanan',
+            'actionHref' => route('orders.index', ['tab' => 'gagal']),
+        ] : null;
+    }
+
+    // Koneksi POS sedang Gagal (kredensial ditolak): kirim ulang akan ditolak sampai T-04 diperbaiki.
+    private function koneksiGagal(): bool
+    {
+        return PosIntegration::query()->first()?->status_koneksi === PosConnectionStatus::Gagal;
+    }
+
+    // Baris T-02 dalam bentuk yang aman untuk JSON.
+    /**
+     * @param  array<string, mixed>  $baris
+     * @return array<string, mixed>
+     */
+    private function barisJson(array $baris): array
+    {
+        return [
+            'id_pesanan' => $baris['id_pesanan'],
+            'kode_pesanan' => $baris['kode_pesanan'],
+            'waktu' => $baris['waktu']->toIso8601String(),
+            'meja' => $baris['meja'],
+            'ringkasan_item' => $baris['ringkasan_item'],
+            'total' => $baris['total'],
+            'metode' => $baris['metode'],
+            'lunas' => $baris['lunas'],
+            'status' => ['nilai' => $baris['status']->value, 'label' => $baris['status']->label(), 'warna' => $baris['status']->color()],
+            'sinkron' => $baris['sinkron'] === null ? null : ['nilai' => $baris['sinkron']->value, 'label' => $baris['sinkron']->label()],
+            'gagal' => $baris['gagal'],
+            'baru' => $baris['baru'],
+        ];
     }
 
     // Isi tiap tab. Tunai yang gagal terkirim hanya ikut di tab Gagal Terkirim (KT-105).

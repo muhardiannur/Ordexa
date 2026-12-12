@@ -44,6 +44,19 @@ final class Format
         return self::waktu($waktu)->format('H.i');
     }
 
+    /** Baru saja, 5 menit lalu, 2 jam lalu, 3 hari lalu (dihitung saat halaman dibuat). */
+    public static function selisihLalu(DateTimeInterface|string $waktu): string
+    {
+        $menit = (int) max(0, self::waktu($waktu)->diffInMinutes(now(), false));
+
+        return match (true) {
+            $menit < 1 => 'Baru saja',
+            $menit < 60 => "{$menit} menit lalu",
+            $menit < 1440 => intdiv($menit, 60).' jam lalu',
+            default => intdiv($menit, 1440).' hari lalu',
+        };
+    }
+
     /** 6 Nov 2026 */
     public static function tanggal(DateTimeInterface|string $waktu): string
     {

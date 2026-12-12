@@ -232,6 +232,41 @@ class RegistrationTest extends BillingTestCase
         $this->get('/daftar/paket')->assertRedirect(route('dashboard'));
     }
 
+    // Masa coba: aktif tanpa QRIS, masuk otomatis, dan dihitung mulai hari itu.
+    public function test_masa_coba_langsung_aktif_tanpa_pembayaran(): void
+    {
+        Mail::fake();
+        $this->daftar();
+        $this->get('/daftar/paket')->assertSee('Coba gratis 14 hari')->assertSee('Mulai Coba Gratis');
+        $this->post('/daftar/paket', ['id_paket' => 'coba'])->assertRedirect(route('register.plan'));
+        // Klik ganda tidak membuat masa coba kedua.
+        $this->post('/daftar/paket', ['id_paket' => 'coba']);
+
+        $this->assertSame(0, Payment::query()->withoutGlobalScope('tenant')->count());
+        $langganan = Subscription::query()->withoutGlobalScopes()->sole();
+        $this->assertTrue($langganan->masa_coba);
+        $this->assertSame(SubscriptionStatus::Aktif, $langganan->status);
+        $this->assertSame($this->paket('Basic')->id_paket, $langganan->id_paket);
+        $this->assertTrue($langganan->tanggal_berakhir->isSameDay(today()->addDays(14)));
+        $this->assertSame(TenantStatus::Aktif, Tenant::query()->sole()->status);
+        Mail::assertQueued(ActivationMail::class, 1);
+
+        $this->get('/daftar/paket')->assertOk()->assertSee('Masa coba gratis aktif')->assertDontSee('Pembayaran berhasil');
+        $this->assertAuthenticatedAs(User::query()->sole());
+        $this->get('/dashboard')->assertOk()->assertSeeText('Masa coba gratis, sisa 14 hari')->assertSeeText('Masa coba gratis · aktif');
+    }
+
+    // Sesi masa coba yang lama juga tidak boleh memasukkan siapa pun.
+    public function test_sesi_masa_coba_lama_tidak_memasukkan_siapa_pun(): void
+    {
+        $this->daftar();
+        $this->post('/daftar/paket', ['id_paket' => 'coba']);
+        $this->travel(31)->minutes();
+
+        $this->get('/daftar/paket')->assertRedirect(route('login'));
+        $this->assertGuest();
+    }
+
     public function test_sesi_pendaftaran_lama_tidak_memasukkan_siapa_pun(): void
     {
         $this->daftar();
@@ -254,7 +289,7 @@ class RegistrationTest extends BillingTestCase
 
         $this->post('/masuk', ['email' => 'dimas@contoh.test', 'password' => 'sandirahasia'])->assertRedirect(route('register.plan'));
         $this->assertGuest();
-        $this->get('/daftar/paket')->assertOk()->assertSee('Pilih paket langganan')->assertSee('Selesaikan pembayaran untuk mengaktifkan akun.');
+        $this->get('/daftar/paket')->assertOk()->assertSee('Pilih paket langganan')->assertSee('Pilih paket untuk mengaktifkan akun.');
         $this->get('/dashboard')->assertRedirect(route('login'));
     }
 
