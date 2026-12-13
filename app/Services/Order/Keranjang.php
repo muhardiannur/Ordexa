@@ -27,9 +27,22 @@ class Keranjang
         $menu = $this->menu->ambil(array_column($baris, 'id_menu'));
         $hasil = [];
 
+        // Jumlah per menu lintas baris, untuk dibandingkan dengan sisa stok di POS (KT-117).
+        $dipesan = [];
+
+        foreach ($baris as $b) {
+            $dipesan[$b['id_menu']] = ($dipesan[$b['id_menu']] ?? 0) + $b['jumlah'];
+        }
+
         foreach ($baris as $kunci => $b) {
             $m = $menu->get($b['id_menu']);
             $cek = $this->menu->periksa($m, $b['opsi']);
+            $sisa = $m?->sisaStok();
+
+            // Stok 0 sudah ditolak periksa() sebagai habis; di sini yang tersisa kurang dari yang dipesan.
+            if ($cek['galat'] === null && $sisa !== null && $dipesan[$b['id_menu']] > $sisa) {
+                $cek['galat'] = "Stok tinggal {$sisa}.";
+            }
 
             $hasil[] = [
                 'kunci' => (string) $kunci,
@@ -37,6 +50,9 @@ class Keranjang
                 'nama_menu' => $m?->nama_menu ?? $b['nama_menu'],
                 'foto' => $m?->foto,
                 'jumlah' => $b['jumlah'],
+                // Batas tombol tambah di baris ini: sisa stok dikurangi porsi menu yang sama di baris lain.
+                'stok' => $sisa,
+                'maks' => $sisa === null ? self::MAKS_JUMLAH : min(self::MAKS_JUMLAH, max(0, $sisa - ($dipesan[$b['id_menu']] - $b['jumlah']))),
                 'catatan' => $b['catatan'],
                 'opsi' => $cek['opsi'],
                 'harga_satuan' => $cek['harga'],
@@ -79,6 +95,18 @@ class Keranjang
         }
 
         $baris = $sesi->keranjang();
+
+        // Tidak boleh melebihi sisa stok di POS, dihitung bersama baris lain untuk menu yang sama (KT-117).
+        $sisa = $menu->sisaStok();
+
+        if ($sisa !== null) {
+            $sudah = array_sum(array_column(array_filter($baris, fn (array $b): bool => $b['id_menu'] === $idMenu), 'jumlah'));
+
+            if ($sudah + $jumlah > $sisa) {
+                $this->tolak("Stok tinggal {$sisa}.");
+            }
+        }
+
         // Dicocokkan dengan isi baris sekarang, bukan dengan catatan saat baris itu dibuat.
         $kunci = null;
 
@@ -115,6 +143,18 @@ class Keranjang
 
         if (! isset($baris[$kunci])) {
             return;
+        }
+
+        // Menambah porsi juga tidak boleh melewati sisa stok; mengurangi selalu boleh (KT-117).
+        if (isset($ubah['jumlah']) && $ubah['jumlah'] > $baris[$kunci]['jumlah']) {
+            $idMenu = $baris[$kunci]['id_menu'];
+            $menu = $this->menu->ambil([$idMenu])->get($idMenu);
+            $sisa = $menu?->sisaStok();
+            $lain = array_sum(array_column(array_filter($baris, fn (array $b): bool => $b['id_menu'] === $idMenu), 'jumlah')) - $baris[$kunci]['jumlah'];
+
+            if ($sisa !== null && $lain + $ubah['jumlah'] > $sisa) {
+                $this->tolak("Stok tinggal {$sisa}.");
+            }
         }
 
         $baris[$kunci] = array_replace($baris[$kunci], $ubah);

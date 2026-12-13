@@ -29,6 +29,16 @@ class MenuKategoriTest extends Sprint2TestCase
         $this->assertSame(['Kopi'], $this->nama($owner));
     }
 
+    // Akun baru tanpa menu tetap bisa membuat kategori, lalu memilihnya saat menambah menu.
+    public function test_kategori_bisa_dibuat_sebelum_ada_menu(): void
+    {
+        $this->owner();
+
+        $this->get('/dashboard/menu')->assertSee('Belum ada menu')->assertSee('Kelola Kategori');
+        $this->post('/dashboard/menu/kategori', ['nama' => 'Kopi', '_buka' => 'tambah'])->assertRedirect('/dashboard/menu');
+        $this->get('/dashboard/menu/baru')->assertSee('<option value="Kopi"', false)->assertDontSee('Buat lewat Kelola Kategori.');
+    }
+
     public function test_tambah_kategori_tampil_di_modal_dan_dropdown_form(): void
     {
         $owner = $this->owner();

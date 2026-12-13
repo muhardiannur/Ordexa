@@ -148,6 +148,9 @@ class SendOrderToPos implements ShouldQueue
             // Untuk blok Status sistem di T-01.
             PosIntegration::query()->whereKey($integrasi->getKey())->update(['terakhir_sinkron' => now()]);
         });
+
+        // Stok di POS berkurang karena pesanan ini; baca ulang supaya menu yang habis langsung terkunci (KT-117).
+        rescue(fn () => SyncProductStockFromPos::dispatch($this->idTenant)->delay(now()->addSeconds(5)));
     }
 
     // QRIS lunas lebih dulu daripada tunai: hanya bila ada pembayaran QRIS yang sudah Dibayar.

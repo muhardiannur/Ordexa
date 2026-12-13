@@ -6,6 +6,7 @@ use App\Models\MenuPosMapping;
 use App\Models\PosIntegration;
 use App\Models\PosProduct;
 use App\Services\Menu\HargaMenu;
+use App\Services\Menu\KategoriMenu;
 use App\Services\Menu\VarianMenu;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -26,6 +27,7 @@ class PawoonProductService
         private readonly PawoonAuthService $auth,
         private readonly VarianMenu $varian,
         private readonly HargaMenu $harga,
+        private readonly KategoriMenu $kategori,
     ) {}
 
     // Ambil produk yang dijual di outlet tenant beserta nama kategorinya, lalu simpan ke cache.
@@ -39,7 +41,8 @@ class PawoonProductService
         $outlet = $integrasi->id_outlet_pos ?? throw new LogicException('Outlet Pawoon belum dipilih.');
 
         [$produk, $kategori] = $this->auth->denganToken($integrasi, function (string $token) use ($outlet): array {
-            $produk = $this->client->semuaHalaman('/products', ['outlet_id' => $outlet, 'is_sellable' => 1], $token);
+            // Tanpa filter is_sellable: produk yang stoknya habis bisa ikut ditandai tidak dijual oleh Pawoon, dan tidak boleh hilang dari cache.
+            $produk = $this->client->semuaHalaman('/products', ['outlet_id' => $outlet], $token);
 
             return [
                 $this->pecahVarian($produk, $outlet, $token),
@@ -61,6 +64,8 @@ class PawoonProductService
             // Baris integrasi dikunci supaya dua pembaruan bersamaan antre, tidak saling menabrak.
             PosIntegration::query()->lockForUpdate()->find($integrasi->getKey());
             $lama = PosProduct::query()->pluck('id_produk_pos')->flip();
+            // Kategori sebelum pembaruan, untuk mendeteksi yang berubah di Pawoon.
+            $kategoriLama = PosProduct::query()->pluck('nama_kategori', 'id_produk_pos');
             $baru = 0;
 
             // Penanda "baru" hanya berlaku untuk pembaruan terakhir.
@@ -85,6 +90,9 @@ class PawoonProductService
             $pengganti = $this->pindahkanPemetaan();
             PosProduct::query()->whereIn('id_produk_pos', $pengganti)->where('produk_baru', true)->update(['produk_baru' => false]);
             $baru = max(0, $baru - $pengganti->intersect($produk->keys()->map(fn ($id): string => (string) $id))->count());
+
+            // Menu ikut pindah kategori bila kategori produknya berubah di Pawoon.
+            $this->kategori->ikutiPos($this->kategoriBerubah($kategoriLama, $produk, $namaKategori));
 
             // Menu tidak lagi terhubung langsung ke varian; yang dipetakan induknya.
             MenuPosMapping::query()->whereIn('id_produk_pos', PosProduct::query()->whereNotNull('id_induk_pos')->select('id_produk_pos'))->delete();
@@ -153,7 +161,7 @@ class PawoonProductService
 
         [$baris, $kategori] = $this->auth->denganToken($integrasi, function (string $token) use ($outlet, $idProduk): array {
             // Pawoon tidak punya alamat untuk satu produk, jadi dicari di daftar outlet.
-            $produk = $this->client->semuaHalaman('/products', ['outlet_id' => $outlet, 'is_sellable' => 1], $token);
+            $produk = $this->client->semuaHalaman('/products', ['outlet_id' => $outlet], $token);
             $dicari = array_values(array_filter($produk, fn (array $p): bool => ($p['id'] ?? null) === $idProduk));
 
             // Daftar kategori hanya diambil bila nama kategori produk ini belum dikenal, supaya form tidak menunggu lama.
@@ -173,6 +181,7 @@ class PawoonProductService
 
         return DB::transaction(function () use ($integrasi, $idProduk, $baris, $namaKategori): array {
             PosIntegration::query()->lockForUpdate()->find($integrasi->getKey());
+            $kategoriLama = PosProduct::query()->pluck('nama_kategori', 'id_produk_pos');
 
             foreach ($baris as $id => $p) {
                 $this->simpan((string) $id, $p, $namaKategori->get($p['product_category_id'] ?? ''));
@@ -184,11 +193,41 @@ class PawoonProductService
                 ->whereNotIn('id_produk_pos', $baris->keys()->map(fn ($id): string => (string) $id))
                 ->update(['hilang_sejak' => now()]);
 
+            $this->kategori->ikutiPos($this->kategoriBerubah($kategoriLama, $baris, $namaKategori));
+
             $menu = MenuPosMapping::query()->where('id_produk_pos', $idProduk)->pluck('id_menu')->map(fn ($id): int => (int) $id)->all();
             $this->varian->selaraskan($menu);
 
             return ['ada' => $baris->has($idProduk), 'harga' => $this->harga->selaraskan($menu)];
         });
+    }
+
+    // Produk yang sudah ada di cache dan kategorinya berbeda dari pembacaan sebelumnya. Kategori kosong dibaca null.
+    /**
+     * @param  Collection<string, ?string>  $lama  nama kategori sebelumnya per id produk
+     * @param  Collection<string, array<string, mixed>>  $produk  produk dari Pawoon per id
+     * @param  Collection<string, string>  $namaKategori  nama kategori per id kategori
+     * @return array<string, array{0: ?string, 1: ?string}>
+     */
+    private function kategoriBerubah(Collection $lama, Collection $produk, Collection $namaKategori): array
+    {
+        $berubah = [];
+
+        foreach ($produk as $id => $p) {
+            $id = (string) $id;
+
+            if (! $lama->has($id) || isset($p['id_induk'])) {
+                continue;
+            }
+
+            $baru = $namaKategori->get($p['product_category_id'] ?? '') ?: null;
+
+            if (mb_strtolower((string) $lama->get($id)) !== mb_strtolower((string) $baru)) {
+                $berubah[$id] = [$lama->get($id), $baru];
+            }
+        }
+
+        return $berubah;
     }
 
     // Satu baris cache produk dari data Pawoon.
@@ -209,6 +248,7 @@ class PawoonProductService
             'nama_kategori' => $namaKategori ?: null,
             'punya_varian' => (bool) ($p['has_variant'] ?? false),
             'punya_opsi' => (bool) ($p['has_modifier'] ?? false),
+            ...$this->kolomStok($p),
             'hilang_sejak' => null,
             'diperbarui_pos' => $this->waktu($p['updated_at'] ?? null),
             'waktu_impor' => now(),
@@ -257,7 +297,64 @@ class PawoonProductService
     /** @param  array<string, mixed>  $p */
     private function dijual(array $p): bool
     {
-        return filled($p['id'] ?? null) && PawoonClient::belumDihapus($p) && ($p['sellable'] ?? false);
+        return filled($p['id'] ?? null) && PawoonClient::belumDihapus($p) && (($p['sellable'] ?? false) || $this->habisStok($p));
+    }
+
+    // Produk yang Pawoon tutup penjualannya karena stok 0 tetap dianggap ada, supaya pemetaan menunya tidak putus.
+    /** @param  array<string, mixed>  $p */
+    private function habisStok(array $p): bool
+    {
+        return ($p['stock_tracked'] ?? false) && ($p['is_sellable_by_stock'] ?? false) && (int) ($p['qty'] ?? 0) <= 0;
+    }
+
+    // Kolom stok dari satu produk Pawoon. Semua produk yang stoknya dicatat dibatasi, walau Pawoon masih mengizinkan dijual (KT-117).
+    /**
+     * @param  array<string, mixed>  $p
+     * @return array{stok_membatasi: bool, stok: ?int, stok_dibaca: Carbon}
+     */
+    private function kolomStok(array $p): array
+    {
+        $lacak = (bool) ($p['stock_tracked'] ?? false);
+
+        return [
+            'stok_membatasi' => $lacak,
+            'stok' => $lacak && isset($p['qty']) ? (int) floor((float) $p['qty']) : null,
+            'stok_dibaca' => now(),
+        ];
+    }
+
+    // Perbarui hanya stok produk yang sudah ada di cache, dengan satu panggilan daftar produk. Murah dipanggil
+    // sering: menu, harga, dan pemetaan tidak disentuh. Mengembalikan jumlah produk yang stoknya berubah.
+    /** @throws PawoonException */
+    public function segarkanStok(PosIntegration $integrasi): int
+    {
+        $outlet = $integrasi->id_outlet_pos ?? throw new LogicException('Outlet Pawoon belum dipilih.');
+
+        $daftar = collect($this->auth->denganToken($integrasi, fn (string $token): array => $this->client->semuaHalaman('/products', ['outlet_id' => $outlet], $token)))
+            ->filter(fn (array $p): bool => filled($p['id'] ?? null))->keyBy(fn (array $p): string => (string) $p['id']);
+
+        // Daftar kosong lebih mungkin gangguan; stok lama dibiarkan.
+        if ($daftar->isEmpty()) {
+            return 0;
+        }
+
+        $berubah = 0;
+
+        foreach (PosProduct::query()->whereNull('hilang_sejak')->get() as $produk) {
+            $p = $daftar->get($produk->id_produk_pos);
+
+            if ($p === null) {
+                continue;
+            }
+
+            $kolom = $this->kolomStok($p);
+            $beda = $produk->stok_membatasi !== $kolom['stok_membatasi'] || $produk->stok !== $kolom['stok'];
+
+            $produk->update($kolom);
+            $berubah += (int) $beda;
+        }
+
+        return $berubah;
     }
 
     // Varian disimpan mencatat induknya; induk mewakili semuanya dengan harga varian termurah.
