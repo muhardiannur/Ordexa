@@ -54,6 +54,11 @@
         display: none;
     }
 
+    /* Ikon mata bawaan Edge disembunyikan supaya tidak dobel dengan tombol mata di komponen isian. */
+    input[type="password"]::-ms-reveal {
+        display: none;
+    }
+
     /* Disembunyikan sampai Alpine siap. */
     [x-cloak] {
         display: none !important;

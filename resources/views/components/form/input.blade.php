@@ -1,6 +1,7 @@
 {{--
     DS/06 Input. platform dashboard (44, teks 14) atau customer (52, teks 16).
     size="40" untuk toolbar. Galat diambil dari $errors berdasarkan name.
+    type="password" otomatis punya tombol mata untuk melihat sandi.
 --}}
 @props([
     'name',
@@ -32,7 +33,8 @@
     $size = (int) ($size ?? ($isCustomer ? 52 : 44));
 
     // Kata sandi tidak pernah diisi ulang ke halaman.
-    $value = $type === 'password' ? null : old($errorKey, $value);
+    $isSandi = $type === 'password';
+    $value = $isSandi ? null : old($errorKey, $value);
 
     // Kolom tanggal, minggu, dan bulan bawaan browser mengikuti bahasa browser dan tidak punya placeholder,
     // jadi teks berbahasa Indonesia (display, atau placeholder selama kosong) digambar menumpang di atasnya.
@@ -43,8 +45,10 @@
 
 {{-- Label dan pesan diurus komponen field. --}}
 <x-form.field :id="$id" :label="$label" :tag="$tag" :helper="$helper" :helper-on-focus="$helperOnFocus" :error="$error" :disabled="$disabled" :action-label="$actionLabel" :action-href="$actionHref">
-    <div @class([
-        'flex items-center gap-2 border bg-bg-surface px-3 transition-shadow',
+    <div @if ($isSandi) x-data="{ lihat: false }" @endif @class([
+        'flex items-center gap-2 border bg-bg-surface transition-shadow',
+        'px-3' => ! $isSandi,
+        'pr-1 pl-3' => $isSandi,
         'focus-within:shadow-focus has-disabled:bg-bg-surface-hover has-aria-invalid:border-error-main',
         'h-10' => $size === 40,
         'h-11' => $size === 44,
@@ -65,6 +69,7 @@
             id="{{ $id }}"
             name="{{ $name }}"
             type="{{ $type }}"
+            @if ($isSandi) x-bind:type="lihat ? 'text' : 'password'" spellcheck="false" autocapitalize="none" @endif
             @if ($value !== null) value="{{ $value }}" @endif
             @disabled($disabled)
             @if ($error) aria-invalid="true" @endif
@@ -82,6 +87,25 @@
             <span @class(['pointer-events-none absolute inset-y-0 left-0 flex items-center whitespace-nowrap peer-focus:hidden', 'text-text-muted' => blank($value), 'text-text-primary' => filled($value), 'text-body' => $isCustomer, 'text-body-sm' => ! $isCustomer]) aria-hidden="true">{{ $teksTanggal }}</span>
         @endif
         </span>
+
+        {{-- Tombol mata: ikonnya menunjukkan aksi saat diklik (mata untuk melihat, mata dicoret untuk menyembunyikan). --}}
+        {{-- teks sendiri: tidak ada di Figma --}}
+        @if ($isSandi)
+            <button
+                type="button"
+                class="relative inline-flex size-8 shrink-0 items-center justify-center rounded-md text-icon-secondary transition-colors hover:bg-bg-hover disabled:pointer-events-none disabled:opacity-50 pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5"
+                aria-controls="{{ $id }}"
+                aria-label="Tampilkan kata sandi"
+                title="Tampilkan kata sandi"
+                x-bind:aria-label="lihat ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+                x-bind:title="lihat ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'"
+                x-on:click="lihat = ! lihat"
+                @disabled($disabled)
+            >
+                <span class="flex" x-show="! lihat"><x-icon name="eye" :size="16" /></span>
+                <span class="flex" x-show="lihat" x-cloak><x-icon name="eye-off" :size="16" /></span>
+            </button>
+        @endif
 
         {{-- Teks akhiran. --}}
         @if ($suffix)

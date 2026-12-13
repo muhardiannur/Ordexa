@@ -1006,3 +1006,4 @@ Urutan penerapan ke layar: shell dulu (Sidebar, Top Bar, Customer Header/App Bar
 | 1.17.124 | 12 Des 2026 | C-07 kartu Status Pesanan Hero diberi garis tepi tipis 1 px `border/default` (permintaan pemilik), di semua status |
 | 1.17.125 | 12 Des 2026 | Input Pencarian di Menu (T-05), Pesanan (T-02), Meja (T-07), dan Tenant (S-02) menyaring daftar sambil mengetik, tanpa Enter (prop `live`). Tampilan tidak berubah |
 | 1.17.118 | 12 Des 2026 | Banner B-09 untuk pesanan lunas yang dibatalkan kasir berlabel "Tidak Bisa Diproses" dan hilang 15 menit sejak dibatalkan (KT-46). C-07 state ini memakai Alert error dan Baris Ringkasan Status; tidak ada komponen baru |
+| 1.17.126 | 13 Des 2026 | DS/06 Input kata sandi punya tombol mata (Tombol Ikon ghost 32): ikon `eye` saat tersembunyi, `eye-off` saat terlihat, label "Tampilkan kata sandi" / "Sembunyikan kata sandi". Input Rahasia (Secret Key) tidak ikut |
