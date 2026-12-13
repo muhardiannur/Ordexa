@@ -51,6 +51,8 @@
     min-height: min(calc(var(--spacing) * 190), 100svh);
 }
 
+/* Layar pendek, misalnya laptop dengan skala Windows 125%: jarak halaman dirapatkan supaya form tidak tenggelam. */
+@custom-variant pendek (@media (max-height: 50rem));
 
 @theme inline {
     --spacing-sidebar-width: var(--layout-sidebar-width);

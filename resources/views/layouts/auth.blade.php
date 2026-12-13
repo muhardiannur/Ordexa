@@ -38,15 +38,15 @@
             </div>
 
             <div class="flex min-w-0 flex-1 flex-col">
-                {{-- Baris atas: logo di layar sempit; di layar lebar hanya jarak atas. --}}
-                <div class="flex min-h-24 items-center px-6 sm:px-16">
+                {{-- Baris atas: logo di layar sempit; di layar lebar hanya jarak atas, dirapatkan bila layarnya pendek. --}}
+                <div class="flex min-h-24 items-center px-6 sm:px-16 lg:pendek:min-h-12">
                     <a href="{{ url('/') }}" class="rounded-sm lg:hidden">
                         <x-navigation.logo />
                     </a>
                 </div>
 
                 {{-- Hanya form yang bergerak, panel kiri tetap diam. --}}
-                <main @class(['mx-auto w-full max-w-152 flex-1 px-6 pb-12', 'animate-page-enter motion-reduce:animate-none' => \App\Support\GerakHalaman::perlu(request())])>
+                <main @class(['mx-auto w-full max-w-152 flex-1 px-6 pb-12 lg:pendek:pb-6', 'animate-page-enter motion-reduce:animate-none' => \App\Support\GerakHalaman::perlu(request())])>
                     @yield('content')
                 </main>
             </div>
