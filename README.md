@@ -97,7 +97,6 @@ Untuk cara kerja pembayaran (QRIS sandbox) dan pengiriman email, ikuti [panduan-
 | Nama | Peran | Email | Kata Sandi |
 | --- | --- | --- | --- |
 | Superadmin | Super Admin | admin@ordexa.test | password |
-| Muhammad Ardian Nurfauzan | Owner Tenant | muhardiannurfauzan@gmail.com | _Tanya sama orangnya_ |
 
 ## Alur Git tim
 
