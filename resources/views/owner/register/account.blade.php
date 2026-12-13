@@ -20,12 +20,12 @@
         </div>
 
         {{-- Form data usaha dan akun Owner. --}}
-        <form method="POST" action="{{ url('/daftar') }}" class="flex flex-col gap-6" novalidate>
+        <form method="POST" action="{{ url('/daftar') }}" class="flex flex-col gap-4 sm:gap-6" novalidate>
             @csrf
 
             {{-- Satu kelompok isian tanpa judul "DATA USAHA" dan "AKUN OWNER" (diputuskan 27 Nov 2026). --}}
-            {{-- pb-2: jarak ke checkbox 32px, memberi napas untuk helper kata sandi yang melayang. --}}
-            <div class="flex flex-col gap-4 pb-2">
+            {{-- sm:pb-2: jarak ke checkbox 32px untuk helper kata sandi yang melayang; di HP lebih rapat. --}}
+            <div class="flex flex-col gap-4 sm:pb-2">
                 <x-form.input name="nama_usaha" label="Nama usaha" placeholder="Contoh: Kedai Rimbun" autocomplete="organization" required />
                 <x-form.input name="nama" label="Nama lengkap" placeholder="Nama pemilik usaha" autocomplete="name" required />
                 <x-form.input name="email" type="email" label="Email Usaha" placeholder="nama@email.com" autocomplete="email" required />
@@ -50,7 +50,7 @@
         </form>
 
         {{-- Di bawah tombol, bukan di kanan atas (diputuskan 27 Nov 2026; jarak 32px dari tombol). --}}
-        <x-action.link :href="url('/masuk')" prompt="Sudah punya akun?" class="pt-2 text-center">Masuk</x-action.link>
+        <x-action.link :href="url('/masuk')" prompt="Sudah punya akun?" class="text-center sm:pt-2">Masuk</x-action.link>
     </div>
 
     {{-- Modal kode verifikasi email; hanya bisa ditutup lewat "Ganti email". --}}

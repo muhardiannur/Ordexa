@@ -10,14 +10,15 @@
     $current = (int) $current;
 @endphp
 
-<ol aria-label="{{ $label }}" {{ $attributes->class('flex flex-wrap items-center gap-3') }}>
+{{-- Selalu satu baris; di HP jarak dan teksnya dikecilkan supaya muat. --}}
+<ol aria-label="{{ $label }}" {{ $attributes->class('flex items-center gap-2 sm:gap-3') }}>
     @foreach ($steps as $number => $label)
         {{-- Garis penghubung antar langkah. --}}
         @if (! $loop->first)
-            <li aria-hidden="true" @class(['h-0.5 w-6 sm:w-26', 'bg-success-main' => $current >= $number, 'bg-border-default' => $current < $number])></li>
+            <li aria-hidden="true" @class(['h-0.5 min-w-2 flex-1 sm:w-26 sm:flex-none', 'bg-success-main' => $current >= $number, 'bg-border-default' => $current < $number])></li>
         @endif
         {{-- Nomor atau centang, lalu nama langkah. --}}
-        <li class="flex items-center gap-2" @if ($current === $number) aria-current="step" @endif>
+        <li class="flex min-w-0 items-center gap-1.5 sm:gap-2" @if ($current === $number) aria-current="step" @endif>
             <span @class([
                 'flex size-7 shrink-0 items-center justify-center rounded-full text-body-sm-strong',
                 'bg-success-main text-text-on-primary' => $current > $number,
@@ -33,7 +34,8 @@
                 @endif
             </span>
             <span @class([
-                'text-body-sm-strong text-text-primary' => $current === $number,
+                'max-sm:text-caption',
+                'text-body-sm-strong text-text-primary max-sm:font-semibold' => $current === $number,
                 'text-label text-text-primary' => $current > $number,
                 'text-label text-text-muted' => $current < $number,
             ])>{{ $label }}</span>
