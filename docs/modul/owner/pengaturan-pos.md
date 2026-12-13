@@ -46,8 +46,8 @@ Alur: belum terhubung → form kredensial → memverifikasi → pilih outlet dan
 | Baru terhubung | `T-04 · Koneksi POS (baru terhubung)` | Setelah Simpan dan Mulai Sinkron | Ringkasan read-only, toast POS terhubung, banner B-06. Onboarding: hanya banner setup "Langkah 2 selesai · Berikutnya: Tambah menu beserta kategorinya", tanpa B-06 | Impor Menu: T-05 (modal). Lanjut ke langkah 3: T-05 |
 | Terhubung | `T-04 · Koneksi POS` | Koneksi aktif | Pill status Terhubung + outlet, "Token akses aktif sampai ...", Application ID dan Secret Key read-only tersamar, ringkasan pencatatan pesanan di Pawoon (tiga baris data: Outlet tujuan, Tipe penjualan, Metode bayar untuk QRIS; tanpa teks petunjuk), tombol Ganti Kredensial dan Putuskan Integrasi | Ganti Kredensial: form. Putuskan: konfirmasi |
 | Konfirmasi putus | `T-04 · Putuskan Integrasi (konfirmasi)` | Putuskan Integrasi | Dialog konfirmasi (tombol danger) | Putuskan: nonaktif, dan Application ID, Secret Key, serta access token **dihapus dari database**. Batal |
-| Nonaktif | `T-04 · Koneksi POS (nonaktif)` | Integrasi diputus | Pill status Nonaktif, banner B-07, ajakan hubungkan ulang; kartu Kredensial hanya menulis "Application ID dan Secret Key tidak tersimpan." | Hubungkan ulang: form |
-| Toast | `Toast · POS terhubung`, `Toast · Integrasi diputus` | Setelah aksi | Pesan singkat | |
+| Nonaktif | `T-04 · Koneksi POS (nonaktif)` | Integrasi diputus | Pill status Nonaktif, banner B-07, ajakan hubungkan ulang; kartu Kredensial berisi isian Application ID dan Secret Key kosong dengan tombol **Hubungkan** | Hubungkan dari kartu: lanjut pilih outlet. Hubungkan Lagi di banner: form |
+| Toast | `Toast · POS terhubung` (memutus integrasi tanpa toast) | Setelah aksi | Pesan singkat | |
 
 Aturan:
 - Verifikasi **otomatis** saat kredensial disimpan (`POST /oauth/token`). **Tidak ada tombol Uji Koneksi.** Hasil langsung Terhubung atau Gagal.
@@ -58,7 +58,7 @@ Aturan:
 - Token akses diperpanjang otomatis oleh Ordexa (lihat [sinkron-pos.md](../sistem/sinkron-pos.md)).
 - Pembayaran QRIS dicatat di Pawoon memakai satu metode bayar kustom (misalnya "QRIS Ordexa") yang dibuat tenant di akun Pawoon-nya. Pilihan di T-04 tidak memuat "Kartu" dan "Tunai" bawaan Pawoon (disaring dari namanya, 6 Des 2026).
 - Memutus integrasi menghentikan pengiriman pesanan ke POS. Selama integrasi Nonaktif atau Belum terhubung, Customer melihat C-10 varian tenant nonaktif; saat Gagal, menu tetap tampil dan pesanan diulang lewat retry (KT-48, diputuskan 2 Des 2026).
-- B-06 teks bergantung kondisi: belum ada menu → ajakan impor; ada menu belum terhubung → ajakan memetakan. Selama banner setup tampil, B-06 disembunyikan.
+- B-06 teks bergantung kondisi: belum ada menu → ajakan impor; ada menu belum terhubung → ajakan memetakan. Selama banner setup tampil, B-06 disembunyikan. Bila semua menu sudah terhubung, B-06 juga tidak tampil; cukup toast.
 - Status koneksi: Belum terhubung, Terhubung, Gagal, Nonaktif ([data-dan-status.md](../../data-dan-status.md) 2.6).
 
 ---

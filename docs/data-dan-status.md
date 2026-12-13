@@ -24,7 +24,7 @@ Nama kolom di migrasi **persis sama** dengan nama field di tabel ini (`id_tenant
 | pembayaran | `Payment` | id_pembayaran, id_pesanan_atau_langganan, jenis_pembayaran, metode, status_pembayaran, jumlah, referensi_gateway, waktu_kedaluwarsa, waktu_bayar | Pembayaran pesanan Customer (`qris` / `tunai`) dan langganan (`qris`). `jenis_pembayaran`: `pesanan` / `langganan`. **Satu baris per percobaan bayar**; `referensi_gateway` = order ID Midtrans (unik) |
 | integrasi_pos | `PosIntegration` | id_integrasi, id_tenant, penyedia_pos, application_id_terenkripsi, secret_key_terenkripsi, access_token_terenkripsi, token_kedaluwarsa, id_outlet_pos, nama_outlet_pos, id_tipe_penjualan_pos, id_metode_bayar_qris_pos, status_koneksi, terakhir_sinkron | Koneksi tenant ke POS. Kredensial dan access token memakai cast `encrypted`; token disimpan di sini (bukan cache) supaya T-04 bisa menampilkan masa berlakunya |
 | kategori_menu | `MenuCategory` | id_kategori, id_tenant, nama, created_at, updated_at | Daftar kategori menu per tenant (unik per tenant). Dibuat saat Owner menambah kategori di modal Kelola Kategori, saat menu disimpan dengan kategori baru, dan lewat impor Pawoon. Menu menyimpan nama kategorinya sebagai teks, jadi ubah nama ikut memperbarui menu. Hapus hanya bila tidak ada menu. TBD: KT-116 |
-| produk_pos (cache) | `PosProduct` | id_produk_pos, id_induk_pos, id_tenant, nama, deskripsi, url_foto, sku, harga, id_kategori_pos, nama_kategori, punya_varian, punya_opsi, produk_baru, diperbarui_pos, waktu_impor | Cache produk Pawoon per tenant (`id_produk_pos` = `id` Pawoon, unik per tenant), dipakai bersama modal Impor Menu (MNU-7) dan T-14. Hanya produk `sellable`. Varian menyimpan `id_induk_pos`; yang tampil dan dipetakan hanya induknya. `sku` tampil sebagai "kode" di T-14; `nama_kategori` dari `GET /products/categories`; `produk_baru` menandai produk yang muncul saat Perbarui Produk |
+| produk_pos (cache) | `PosProduct` | id_produk_pos, id_induk_pos, id_tenant, nama, deskripsi, url_foto, sku, harga, id_kategori_pos, nama_kategori, punya_varian, punya_opsi, stok_membatasi, stok, stok_dibaca, produk_baru, diperbarui_pos, waktu_impor | Cache produk Pawoon per tenant (`id_produk_pos` = `id` Pawoon, unik per tenant), dipakai bersama modal Impor Menu (MNU-7) dan T-14. Hanya produk `sellable`. Varian menyimpan `id_induk_pos`; yang tampil dan dipetakan hanya induknya. `sku` tampil sebagai "kode" di T-14; `nama_kategori` dari `GET /products/categories`; `produk_baru` menandai produk yang muncul saat Perbarui Produk |
 | pemetaan_menu_pos | `MenuPosMapping` | id_pemetaan, id_menu, id_produk_pos | Satu menu ↔ satu produk POS (unik di kedua kolom). Menu hasil impor langsung punya baris pemetaan |
 | log_sinkronisasi | `SyncLog` | id_log, id_pesanan, jenis_aksi, status, jumlah_percobaan, pesan_galat, waktu | Riwayat pengiriman ke POS (POS-8). `jenis_aksi`: `kirim_pesanan`, `kirim_pembayaran`, `baca_status`. Hanya dicatat, tanpa controller atau halaman |
 | [ulasan] | — | [id_ulasan, id_pesanan, rating, komentar] | Fase lanjutan |
@@ -43,6 +43,7 @@ Field dalam [kurung siku] adalah fitur fase lanjutan.
 | tenants | `nomor_pesanan_terakhir` | Penomoran `ODX-NNNN` per tenant |
 | subscription_plans | `deskripsi`, `populer` | Kartu harga P-01 dan S-04 |
 | users | `terakhir_buka_pesanan` | Penanda pesanan baru T-02 |
+| users | `email_terverifikasi_pada` (nullable) | Diisi saat kode verifikasi P-02 benar; kosong berarti P-03 terkunci. Dikosongkan bila email pendaftar diganti. Akun sebelum 12 Des 2026 diisi saat migrasi |
 | menu_option_groups | seluruh tabel (`nama_grup`, `wajib`, `min_pilih`, `maks_pilih`) | Grup opsi T-06 dan C-02; `menu_options` mendapat `id_grup`. `id_grup_pos` dan `id_opsi_pos` (boleh kosong) menyimpan nomor asal Opsi Tambahan Pawoon. `dari_varian` menandai grup Varian (`id_grup_pos` = produk induk), dan `menu_options.id_produk_pos` = produk varian yang diwakili pilihan |
 | order_items | `nama_menu`, `opsi_terpilih` (JSON `{nama_grup, nama_opsi, tambahan_harga}`, ditambah `id_produk_pos` atau `id_opsi_pos` bila opsi berasal dari Pawoon) | Salinan saat dipesan; struk lama tetap benar. `harga_satuan` sudah termasuk tambahan opsi |
 | orders | `nomor_meja` | Salinan nama meja; `id_meja` boleh kosong bila meja dihapus |
@@ -108,8 +109,8 @@ Diputuskan 27 Nov 2026 sebelum migrasi: grup opsi menjadi tabel `menu_option_gro
 | Belum Dibayar (QRIS) | Pesanan QRIS dibuat, belum dibayar | Customer menekan Bayar di C-04 dengan QRIS | C-05, C-07 |
 | Belum Dibayar (tunai) | Pesanan tunai dibuat, menunggu kasir menerima uang. Di layar labelnya "Belum Dibayar", sama dengan QRIS; nilai terpisah di database menandai saluran bayar (11 Des 2026) | Customer memilih Bayar di Kasir | C-06, C-07 |
 | Pesanan Diterima | Pembayaran sudah tercatat | Webhook Midtrans sukses (QRIS), atau kasir mengonfirmasi bayar di POS (tunai) | C-07, C-09, C-11, T-02 (kolom Status), T-03 |
-| Selesai | Pesanan selesai | Kasir menutup transaksi di POS (dibaca lewat polling `GET /transactions`; field pemicu dikonfirmasi saat implementasi) | C-11 (badge Lunas), T-02 (kolom Status dan tab Selesai) |
-| Dibatalkan | Pesanan batal | QRIS: Customer membatalkan di C-08 atau batas waktu habis. Tunai: kasir menghapus pesanan di POS | C-07, C-11. **Tidak tampil di Owner** (tidak masuk T-02, T-09) |
+| Selesai | Pesanan selesai | Transaksi ditutup di POS; untuk QRIS cukup kasir menekan terima (dibaca lewat polling `GET /transactions`, KT-43, KT-44) | C-11 (badge Lunas), T-02 (kolom Status dan tab Selesai) |
+| Dibatalkan | Pesanan batal | QRIS: Customer membatalkan di C-08 atau batas waktu habis. Tunai: kasir membatalkan atau menghapus pesanan di POS sebelum transaksinya selesai, termasuk di layar isi nominal | C-07, C-11. **Tidak tampil di Owner** (tidak masuk T-02, T-09) |
 
 Tidak ada status Diproses dan Siap Disajikan (dihapus 10 Nov 2026).
 
@@ -126,7 +127,7 @@ stateDiagram-v2
   MP --> MT: pindah ke Bayar di Kasir
   MP --> DB: batal atau batas waktu
   MT --> PD: kasir konfirmasi bayar di POS
-  MT --> DB: dihapus kasir di POS
+  MT --> DB: dibatalkan kasir di POS
   PD --> SL: kasir menutup transaksi di POS
   SL --> [*]
   DB --> [*]
@@ -143,7 +144,7 @@ Berlaku untuk pesanan Customer dan langganan tenant.
 | Gagal | Pembayaran gagal | C-08 | P-03, T-13 |
 | Kedaluwarsa | Waktu bayar habis | C-08 | P-03, T-13 |
 
-Badge "Dikembalikan" ada di design system tetapi tidak dipakai oleh alur mana pun di MVP (refund **[TBD]**).
+Badge "Dikembalikan" ada di design system tetapi tidak dipakai oleh alur mana pun di MVP (refund **[TBD]**). Pesanan lunas yang dibatalkan kasir memakai badge **Dibatalkan** (tampilan saja, status database tetap; dibaca dari catatan `log_sinkronisasi`, KT-46).
 
 ### 2.3 Status sinkron ke POS (`pesanan.status_sinkron_pos`, kolom UI "Terkirim ke POS")
 
@@ -157,21 +158,23 @@ Nilai tetap hanya **Berhasil** dan **Gagal**. Nama tab di T-02 untuk status Gaga
 
 ### 2.6 Pelacak C-07 (turunan, bukan status baru)
 
-Pelacak 3 langkah di C-07 **tidak punya kolom sendiri**. Ia dihitung dari kolom yang sudah ada (diputuskan 2 Des 2026), dan langkah Selesai tidak termasuk karena C-07 berakhir di Pesanan Diterima (keputusan produk 2 Des 2026, KT-97 ditutup).
+Pelacak 4 langkah di C-07 **tidak punya kolom sendiri**. Ia dihitung dari kolom yang sudah ada (diputuskan 2 Des 2026). Langkah keempat, Selesai, ditambahkan 12 Des 2026 atas permintaan pemilik proyek. Waktu langkah Selesai diambil dari catatan baca status terakhir di `log_sinkronisasi`.
 
 | Langkah QRIS | Terisi bila |
 | --- | --- |
 | Belum Dibayar | Pesanan dibuat |
 | Pembayaran Berhasil | `status_pembayaran` = Dibayar |
 | Pesanan Diterima | `status_sinkron_pos` = Berhasil (ada `id_pesanan_pos`), paling cepat 5 detik setelah langkah Pembayaran Berhasil tampil |
+| Selesai | `status_pesanan` = Selesai (kasir menekan terima di POS) |
 
-| Langkah tunai | Terisi bila |
+| Langkah tunai (urutan kasir Pawoon: terima dulu, baru dibayar; 12 Des 2026) | Terisi bila |
 | --- | --- |
 | Belum Dibayar (judul kartu "Meneruskan Pesanan" selama `status_sinkron_pos` belum Berhasil, tanpa langkah aktif) | Pesanan dibuat |
-| Pembayaran Berhasil | `status_pembayaran` = Dibayar (kasir mengonfirmasi, terbaca lewat polling) |
-| Pesanan Diterima | `status_sinkron_pos` = Berhasil (pengiriman ke POS terjadi saat pesanan dibuat, tetapi langkah baru tampil setelah Pembayaran Berhasil, paling cepat 5 detik) |
+| Pesanan Diterima | Kasir menekan terima di POS (tercatat sekali di `log_sinkronisasi`); `status_pesanan` masih Menunggu Pembayaran Tunai |
+| Pembayaran Berhasil | `status_pembayaran` = Dibayar (kasir menyelesaikan transaksi, terbaca lewat polling) |
+| Selesai | `status_pesanan` = Selesai (bersamaan dengan pembayaran tercatat), tampil paling cepat 2 detik setelah Pembayaran Berhasil (QRIS tetap 5 detik) |
 
-Endpoint status C-07 mengirim penanda boolean "tercatat di POS", tanpa pesan galat dan tanpa isi `log_sinkronisasi`. `status_pesanan` (Pesanan Diterima, Selesai, dst.) tetap dipakai untuk C-11 dan sisi Owner. Judul kartu C-07 mengikuti label langkah aktif pelacak, bukan `status_pesanan`.
+Endpoint status C-07 mengirim penanda boolean "tercatat di POS", tanpa pesan galat dan tanpa isi `log_sinkronisasi`. `status_pesanan` (Pesanan Diterima, Selesai, dst.) dipakai untuk langkah Selesai di C-07, C-11, dan sisi Owner. Judul kartu C-07 mengikuti label langkah aktif pelacak, bukan `status_pesanan`.
 
 ### 2.4 Status langganan tenant (`langganan.status`)
 
@@ -291,7 +294,7 @@ Satu kondisi dan dampaknya di tiap peran. Pakai tabel ini untuk memeriksa konsis
 | Menu **habis** | Tidak ada | Toggle di T-05 | Tampil redup, tidak bisa dipesan |
 | Menu **belum terhubung** ke produk POS | Tidak ada | Badge dan banner B-04 di T-05, banner B-05 di T-14, notifikasi | Tidak tampil di C-01 sampai terhubung |
 | POS **belum terhubung** saat mengisi menu | Tidak ada | Impor dari Pawoon tidak tersedia (T-05 kosong: tombol tidak ditampilkan; T-05 berisi menu: tombol nonaktif), Tambah Manual tetap bisa | Menu belum tampil karena belum terhubung ke produk POS |
-| Pesanan tunai **dihapus kasir** sebelum dibayar | Tidak ada | Tidak pernah muncul | C-07 Dibatalkan **[Usulan]** (KT-41) |
+| Pesanan tunai **dibatalkan kasir** sebelum pembayaran tuntas | Tidak ada | Tidak pernah muncul | C-07 Dibatalkan **[Usulan]** (KT-41) |
 | Pesanan **di-void kasir** setelah lunas | Tidak ada | Tidak ada tab Dibatalkan **[TBD]** | Status Dibatalkan **[TBD]** |
 | QRIS dibayar **setelah kedaluwarsa** | Tidak ada | **[TBD]** | **[TBD]**, usulan ditolak atau refund |
 | Di **luar jam operasional** | Tidak ada | Mengatur di T-12 | C-10 tenant tutup |

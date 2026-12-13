@@ -70,6 +70,7 @@ Bila kirim ulang gagal lagi, Owner memeriksa koneksi di T-04 atau menginput pesa
 | Menu aksi, pesanan biasa | `T-02 · Menu aksi (pesanan aktif)` | Titik tiga pada baris biasa | Popover hanya Lihat detail | Lihat detail: panel T-03 |
 | Menu aksi, gagal kirim | `T-02 · Menu aksi (baris gagal kirim)` | Titik tiga pada baris Gagal | Lihat detail dan Kirim ulang ke POS | Kirim ulang: toast, baris diperbarui |
 | Setelah kirim ulang | `T-02 · Pesanan Masuk (ODX-0430 terkirim ulang)` | Kirim ulang berhasil | Baris jadi Berhasil, banner hilang bila tidak ada gagal lain | |
+| Dibatalkan kasir sesudah dibayar | `T-02 · Pesanan Masuk (ditolak kasir)` | Pesanan lunas dibatalkan di POS (KT-46) | Badge "Dibatalkan" di kolom Status, tidak dihitung di tab Aktif | Klik baris: panel T-03 |
 | Toast | `Toast · Kirim ulang` | Setelah kirim ulang | Pesan singkat | |
 
 Penanda baris:
@@ -85,6 +86,7 @@ Pagination 7 baris; jumlah tab menghitung total; pindah tab kembali ke halaman 1
 | State | Frame Figma | Kapan tampil | Yang tampil | Aksi dan tujuan |
 | --- | --- | --- | --- | --- |
 | Panel terbuka | `T-03 · Detail Pesanan (panel)` | Lihat detail | Panel kanan hanya baca: kode, badge status, meja, waktu pesan, email pelanggan, pembayaran ("QRIS" atau "Tunai"), status ("Lunas", atau "Belum dibayar" untuk tunai gagal kirim, KT-105), Terkirim ke POS (hanya "Berhasil", "Gagal", atau "Mengirim…", tanpa id transaksi POS), item + opsi + catatan, total. Tanpa riwayat status (dihapus 10 Des 2026) | Tutup. Baris Gagal: Kirim ulang |
+| Dibatalkan kasir sesudah dibayar | `T-03 · Detail Pesanan (ditolak kasir)` | Sama seperti di T-02 | Badge di samping kode menjadi "Dibatalkan"; peringatan "Kembalikan {total} ke pelanggan" dengan keterangan "Pelanggan sudah membayar lewat QRIS. Pengembalian dilakukan manual."; baris Status menjadi "Dibatalkan kasir" | Tutup |
 | Animasi | `Panel pesanan · bantu buka`, `Panel pesanan · bantu tutup` | Transisi | Frame bantu | Jangan dihapus |
 
 Aturan: panel **tidak punya** tombol Ubah Status atau Batalkan Pesanan.
@@ -111,8 +113,11 @@ Panel dari lonceng di top bar Owner. **Tidak ada di sisi Super Admin.**
 | --- | --- | --- | --- |
 | Pesanan baru | Pesanan lunas baru masuk | T-02 | `NewOrderNotification` |
 | Gagal terkirim ke POS | Tetap gagal setelah percobaan otomatis | T-02 filter Gagal Terkirim | `OrderSyncFailedNotification` |
+| Pesanan lunas dibatalkan kasir | Kasir membatalkan pesanan QRIS yang sudah dibayar, sebelum menekan terima (KT-46) | T-02 | `OrderRejectedNotification` |
 | Langganan akan berakhir / masuk Masa Tenggang | Beberapa hari sebelum jatuh tempo, dan saat masuk tenggang | T-13 | `SubscriptionReminderNotification` |
 | Menu belum punya produk POS | Ada menu Ordexa tanpa produk POS (digambar di frame `Notifikasi (panel)`); satu notifikasi per hari selama kondisi ada, hanya setelah setup tuntas **[Usulan]** | T-14 | `MenuUnmappedNotification` |
+
+Pesanan lunas yang dibatalkan kasir (KT-46, 12 Des 2026) berbadge **Dibatalkan** (error) di T-01, T-02, dan T-03, tidak dihitung di tab Aktif, tetap ada di tab Semua, dan tetap dihitung di pendapatan sampai refund punya alurnya sendiri. Status database tetap Pesanan Diterima.
 
 ```mermaid
 flowchart TD

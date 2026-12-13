@@ -220,7 +220,7 @@ Base grid **4px**. Nilai: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 96 (2px hany
 
 **Dasbor (Owner dan Super Admin):** sidebar 248 + topbar 64 + main (mulai x280 y96, lebar 1128, bg `background`). Di bawah `lg` sidebar menjadi drawer dari tombol burger; tabel lebar scroll horizontal di dalam container.
 
-- **Page header:** judul h2 kiri, subjudul body-sm `text-secondary`, aksi utama (button-primary 40px) atau pemilih periode di kanan. Urutan: banner setup (hanya saat onboarding) → header → banner lain → tabs → toolbar → konten.
+- **Page header:** judul h2 kiri, subjudul body-sm `text-secondary`, aksi utama (button-primary 40px) atau pemilih periode di kanan, rata tengah terhadap judul dan subjudul. Urutan: banner setup (hanya saat onboarding) → header → banner lain → tabs → toolbar → konten.
 - **Toolbar:** search 320x40, select 160–200x40 (gap 12), ringkasan rata kanan ("12 menu · 1 habis").
 - **Sidebar:** logo Ordexa (Lockup ikon + nama, tinggi 32; sama di navbar publik, footer, dan panel auth); kartu info 216x56 (Owner: nama usaha + "Paket Basic · aktif"; Super Admin: "Super Admin / Pengelola platform"); nav item 40px (gap 4); di dasar: (Owner) nav item **Akun Saya**, garis, lalu tombol **Keluar** (jarak 12 di atas dan bawah garis).
 - **Topbar Owner:** tanpa pill status POS; kanan: tombol notifikasi 40px (dot bila ada baru), pemisah, avatar inisial 32px + nama + peran "Pemilik". **Topbar Super Admin:** sisi kiri kosong (teks "Panel Super Admin" dihapus 10 Des 2026); avatar + "Admin Ordexa / Super Admin" kanan; tanpa lonceng. Top bar keduanya tanpa dropdown.
@@ -404,19 +404,20 @@ error-states: "C-10, Figma: Layar Error tiga jenis, ikon dalam lingkaran + judul
 ```yaml
 order-status-hero:      # C-07
   bg: surface-hover
+  border: "1 px border/default"
   radius: lg
   padding: 16
   content: "ikon status 48 | pill kode (mono) kanan-atas | judul (h3 'Pesanan Diterima') | deskripsi"
-  status-icon: "lingkaran 48 latar {status}-subtle + ikon 24 outline (Lucide, tanpa solid) warna icon-{status}, stroke 2: Belum Dibayar (QRIS dan tunai, judul sama) = clock (warning), Meneruskan Pesanan (tunai belum tercatat di kasir) = tanpa lingkaran latar, hanya ikon loader-circle 32 netral (icon/secondary) berputar (class `animate-spinner`, `motion-reduce:animate-none`), Pembayaran Berhasil = circle-check (success), Pesanan Diterima = receipt (info); tanpa Selesai"
-  figma: "Status Pesanan Hero punya 4 varian (Belum Dibayar, Meneruskan Pesanan, Pembayaran Berhasil, Pesanan Diterima), properti Kode dan Status; variant disusun 2x2 agar blok 1280 px. Tunai memakai varian Belum Dibayar dengan deskripsi diganti. Dibatalkan memakai instance Alert Warna=Error (order-tracker)"
-order-tracker:          # 3 langkah vertikal
-  steps: "QRIS dan tunai sama: Belum Dibayar, Pembayaran Berhasil, Pesanan Diterima (tanpa kata Tunai; beda hanya deskripsi kartu). Penanda langkah hanya titik, tanpa ikon centang"   # tanpa Selesai, tanpa Diproses / Siap Disajikan; turunan data (data-dan-status 2.6)
+  status-icon: "lingkaran 48 latar {status}-subtle + ikon 24 outline (Lucide, tanpa solid) warna icon-{status}, stroke 2: Belum Dibayar (QRIS dan tunai, judul sama) = clock (warning), Meneruskan Pesanan (tunai belum tercatat di kasir) = tanpa lingkaran latar, hanya ikon loader-circle 32 netral (icon/secondary) berputar (class `animate-spinner`, `motion-reduce:animate-none`), Pembayaran Berhasil = circle-check (success), Pesanan Diterima = receipt (info), Selesai = circle-check (success)"
+  figma: "Status Pesanan Hero punya 5 varian (Belum Dibayar, Meneruskan Pesanan, Pembayaran Berhasil, Pesanan Diterima, Selesai), properti Kode dan Status; variant disusun 2x2 agar blok 1280 px. Tunai memakai varian Belum Dibayar dengan deskripsi diganti. Dibatalkan memakai instance Alert Warna=Error (order-tracker)"
+order-tracker:          # 4 langkah vertikal
+  steps: "QRIS: Belum Dibayar, Pembayaran Berhasil, Pesanan Diterima, Selesai. Tunai: Belum Dibayar, Pesanan Diterima, Pembayaran Berhasil, Selesai (urutan kasir Pawoon). Tanpa kata Tunai. Penanda langkah hanya titik, tanpa ikon centang"   # tanpa Diproses / Siap Disajikan; turunan data (data-dan-status 2.6)
   done: "titik terisi success + garis terisi; label 14/500 + jam 12 muted"
   current: "titik bercincin info, label 600"
   upcoming: "lingkaran kosong border-strong, label muted"
   cancelled: "diganti alert error 'Pesanan Dibatalkan'"
-  figma: "Order Tracker = component set, properti Langkah aktif 0/1/2/3 (0 = tidak ada langkah aktif, dipakai tunai belum tercatat di kasir; ketiga langkah Belum dan tanpa jam), 3 instance Langkah Tracker diekspos (properti Label, Waktu, Tampilkan waktu, Status Selesai/Sekarang/Belum, Langkah terakhir). Jam hanya untuk langkah yang sudah tercapai"
-  summary-row: "kartu border lg: '4 item · Rp108.000' | 'Lihat Struk >'; properti Ringkasan, Label, Tampilkan tautan. Hanya tampil setelah pembayaran berhasil (Pembayaran Berhasil dan Pesanan Diterima), bersama baris 'Struk dikirim ke {email}'; tidak ada saat Belum Dibayar"
+  figma: "Order Tracker = component set, properti Langkah aktif 0/1/2/3/4 (0 = tidak ada langkah aktif, dipakai tunai belum tercatat di kasir; keempat langkah Belum dan tanpa jam), 4 instance Langkah Tracker diekspos (properti Label, Waktu, Tampilkan waktu, Status Selesai/Sekarang/Belum, Langkah terakhir). Jam hanya untuk langkah yang sudah tercapai"
+  summary-row: "kartu border lg: '4 item · Rp108.000' | 'Lihat Struk >'; properti Ringkasan, Label, Tampilkan tautan. Hanya tampil setelah pembayaran berhasil (Pembayaran Berhasil, Pesanan Diterima QRIS, dan Selesai), bersama baris 'Struk dikirim ke {email}'; tidak ada saat Belum Dibayar, termasuk Pesanan Diterima tunai yang belum dibayar"
   bottom-bar: "button-secondary 'Tambah Pesanan' (ORD-9)"
 receipt-card:           # C-09
   bg: surface
@@ -480,10 +481,10 @@ credentials-form:
   guide: "tautan 'Cara mendapatkan Application ID & Secret Key' → modal panduan 600"
   fields: "'Application ID', secret-input 'Secret Key'"
   action: "button-primary 'Hubungkan' (loading 'Menghubungkan…' saat POST /oauth/token); verifikasi otomatis, TIDAK ada 'Uji Koneksi'"
-credentials-card: "kiri: 'Kredensial aplikasi Pawoon' + gembok; Application ID & Secret Key read-only (surface-hover); button-secondary 'Ganti Kredensial'"
+credentials-card: "kiri: 'Kredensial aplikasi Pawoon' + gembok; Application ID & Secret Key read-only (surface-hover); button-secondary 'Ganti Kredensial'. Saat tidak tersimpan (integrasi diputus): dua input kosong dan button-primary 'Hubungkan'"
 connect-step: "'Hubungkan POS: Outlet & Pesanan': select Outlet tujuan, Tipe penjualan, Metode bayar QRIS; 'Kembali' + primary 'Simpan & Mulai Sinkron'"
 connected-card: "kanan: 'Pencatatan pesanan di Pawoon' (Outlet tujuan, Tipe penjualan, Metode bayar untuk QRIS) read-only, tanpa teks petunjuk; secondary 'Putuskan Integrasi' rata kanan (dialog pakai button-danger)"
-connection-badge: "memakai status-pill-pos (8.10), bukan badge: Terhubung titik success · Gagal titik error · Nonaktif titik abu · Belum terhubung titik kosong"
+connection-badge: "memakai status-pill-pos (8.10), bukan badge: Terhubung titik success · Gagal titik error · Nonaktif titik error · Belum terhubung titik kosong"
 mapping-table:    # T-14
   columns: "Produk Pawoon (nama + kode · kategori) | Harga | Menu Ordexa (select) | Status"
   badge: "Terhubung success · Tidak dihubungkan netral (outline putus-putus, bukan peringatan)"
@@ -607,7 +608,7 @@ toast:                  # warna mengikuti hasil, bukan netral gelap
   shadow: lg
   size: "satu komponen, tinggi 56: lebar 360 di dasbor (pojok kanan atas, 32 dari kanan, 80 dari atas); di Customer selebar frame dikurangi 20 kiri-kanan, di bawah status bar"
 alert: "radius md, padding 12/16, border 1px semantic, bg semantic-subtle, ikon 16–20, teks body-sm"
-status-pill-pos: "satu-satunya penanda koneksi POS (header T-04 dan Status sistem T-01; tidak dipakai di topbar): pill 24 surface-hover, dot 8 + caption; Terhubung dot success, Gagal dot error, Nonaktif dot abu, Belum terhubung dot outline"
+status-pill-pos: "satu-satunya penanda koneksi POS (header T-04 dan Status sistem T-01; tidak dipakai di topbar): pill 24 surface-hover, dot 8 + caption; Terhubung dot success, Gagal dot error, Nonaktif dot error, Belum terhubung dot outline"
 confirm-dialog: "judul h4 + penjelasan + [alasan] + footer 'Batal/Kembali' kiri, primary/danger kanan; untuk hapus menu/meja, putuskan integrasi, tangguhkan/nonaktifkan tenant, batalkan pesanan Customer (sheet)"
 empty-state: "ilustrasi line-art monokrom + judul h4 + deskripsi + aksi; letak Halaman (area konten utama) atau Kartu (di dalam kartu/panel); varian: belum ada menu/meja/pesanan/data laporan/notifikasi/paket/tenant, tidak ada gagal terkirim"
 ```
@@ -696,10 +697,10 @@ Pesan lebar penuh satu baris di bawah page header, di atas tab, toolbar, atau ko
 | B-04 | Menu belum dipetakan | T-05 | Peringatan | "n menu belum terhubung ke produk POS. Menu ini belum tampil ke pelanggan sampai terhubung." | Ada ≥ 1 menu tanpa produk POS | Otomatis saat semua terhubung. Tidak bisa ditutup | Petakan di Pengaturan POS: T-14 |
 | B-05 | Pemetaan | T-14 | Peringatan, sukses, atau info | Lihat varian | Lihat varian | Lihat varian | Sesuai varian |
 | - | Harga mengikuti Pawoon | T-05, T-14 | Info | "n menu mengikuti harga baru dari Pawoon: nama." (lebih dari 3 cukup angkanya) | Sesudah harga menu berubah mengikuti Pawoon | Sesudah tampil sekali | - |
-| B-06 | Koneksi berhasil | T-04 | Sukses | Belum ada menu: "Pawoon terhubung ke outlet nama outlet. Lanjutkan dengan mengimpor produk Pawoon sebagai menu." Sudah ada menu belum terhubung: "... Lanjutkan dengan memetakan menu ke produk Pawoon." | Setelah Simpan dan Mulai Sinkron berhasil. Tidak tampil selama banner setup tampil | Pindah tab atau muat ulang | Impor Menu: T-05 (modal). Atau Petakan Menu: T-14 |
+| B-06 | Koneksi berhasil | T-04 | Sukses | Belum ada menu: "Pawoon terhubung ke outlet nama outlet. Lanjutkan dengan mengimpor produk Pawoon sebagai menu." Sudah ada menu belum terhubung: "... Lanjutkan dengan memetakan menu ke produk Pawoon." | Setelah Simpan dan Mulai Sinkron berhasil. Tidak tampil selama banner setup tampil, atau bila semua menu sudah terhubung (cukup toast) | Pindah tab atau muat ulang | Impor Menu: T-05 (modal). Atau Petakan Menu: T-14 |
 | B-07 | Integrasi nonaktif | T-04 | Peringatan | "Integrasi dinonaktifkan. Pesanan baru tidak dikirim ke POS sampai dihubungkan lagi." | Integrasi Nonaktif | Otomatis setelah dihubungkan lagi. Tidak bisa ditutup | Hubungkan Lagi |
 | B-08 | Tagihan belum dibayar | T-13 | Peringatan | **[TBD]** | Langganan Masa Tenggang | Otomatis setelah bayar | Perpanjang Sekarang |
-| B-09 | Pesanan aktif | C-01 | Info | "ODX-0427 · 5 menit lalu" di baris atas dan "Pesanan Diterima" di baris bawah (baris atas: kode pesanan dan sudah berapa lama pesanan dibuat, format Baru saja, N menit lalu, N jam lalu, N hari lalu; label bawah mengikuti judul kartu C-07: Belum Dibayar, Meneruskan Pesanan, Pembayaran Berhasil, atau Pesanan Diterima) | Customer punya pesanan dari perangkat atau sesi yang sama di tenant itu berstatus Belum Dibayar, Belum Dibayar (tunai), atau Pesanan Diterima (yang Diterima hanya tampil 30 menit sejak dibayar, KT-122); bila > 1, yang terbaru | Pesanan Selesai atau Dibatalkan, atau 30 menit sesudah Pesanan Diterima | Lihat status: C-07 |
+| B-09 | Pesanan aktif | C-01 | Info | "ODX-0427 · 5 menit lalu" di baris atas dan "Pesanan Diterima" di baris bawah (baris atas: kode pesanan dan sudah berapa lama pesanan dibuat, format Baru saja, N menit lalu, N jam lalu, N hari lalu; label bawah mengikuti judul kartu C-07: Belum Dibayar, Meneruskan Pesanan, Pembayaran Berhasil, atau Pesanan Diterima) | Customer punya pesanan dari perangkat atau sesi yang sama di tenant itu berstatus Belum Dibayar, Belum Dibayar (tunai), atau Pesanan Diterima (yang Diterima hanya tampil 30 menit sejak dibayar, KT-122; yang Tidak Bisa Diproses 15 menit sejak dibatalkan kasir, KT-46); bila > 1, yang terbaru | Pesanan Selesai atau Dibatalkan, atau 30 menit sesudah Pesanan Diterima | Lihat status: C-07 |
 
 Varian B-05 (T-14):
 
@@ -991,3 +992,17 @@ Urutan penerapan ke layar: shell dulu (Sidebar, Top Bar, Customer Header/App Bar
 | 1.17.109 | 11 Des 2026 | Top bar Owner memuat penanda masa coba gratis di sisi kiri: satu kartu abu muda (`bg-hover`, garis `border-default`, teks `text-primary`, bagian penting seperti sisa hari ditebalkan) berisi teks dan tombol kecil secondary (Pilih paket); kartu menjadi warning mulai sisa 3 hari dan error setelah berakhir. Di ponsel hanya badge singkat. Selama masa coba, hanya teks "Masa coba gratis" di kartu nama usaha sidebar memakai `primary-strong`. |
 | 1.17.110 | 11 Des 2026 | Komponen baru DS/14 **Poin Ikon** (`public/icon-point`): lingkaran 32 `surface-hover` bergaris `border-default` (netral) berisi ikon 16 `icon-primary` di kiri teks, dipakai blok Fitur ketiga P-01. Item Nomor ikut netral (`surface-hover`, garis `border-default`, angka `text-primary`). Tiga blok Fitur kini memakai gaya poin berbeda: Poin Check (daftar kemampuan), Item Nomor (urutan alur), Poin Ikon (hal yang berbeda). |
 | 1.17.111 | 12 Des 2026 | Penanda sisa masa aktif di top bar Owner diperluas dari masa coba ke paket berbayar, memakai kartu yang sama (tanpa komponen baru): abu saat sisa lama dan tanpa tombol, kuning dengan tombol Perpanjang saat sisa 7 hari atau kurang, merah saat Masa Tenggang atau Berakhir. Frame T-01 di Figma disamakan. |
+| 1.17.112 | 12 Des 2026 | Aksi di kanan page header dirata tengah terhadap blok judul dan subjudul (sebelumnya rata atas), di semua halaman dasbor. Frame Figma Owner dan Super Admin disamakan |
+| 1.17.113 | 12 Des 2026 | DS/12 Kartu Kredensial mendapat keadaan tidak tersimpan: dua input kosong dan tombol Hubungkan (menggantikan teks "tidak tersimpan") |
+| 1.17.114 | 12 Des 2026 | DS/07 Status Pill POS: titik Nonaktif dari abu menjadi error |
+| 1.17.115 | 12 Des 2026 | B-06 tidak tampil bila semua menu sudah terhubung, karena hanya mengulang toast |
+| 1.17.116 | 12 Des 2026 | Pelacak C-07 menjadi 4 langkah dengan tambahan Selesai; Status Pesanan Hero mendapat varian Selesai (circle-check, success). Deskripsi Pesanan Diterima menjadi "Pesananmu sudah sampai di kasir. Tunggu konfirmasinya ya.", ajakan tunggu di meja pindah ke Selesai. Komponen dan frame Figma disamakan |
+| 1.17.117 | 12 Des 2026 | `order-tracker` tunai bertukar urutan: Belum Dibayar, Pesanan Diterima, Pembayaran Berhasil, Selesai (mengikuti kasir Pawoon). QRIS tetap. Frame C-07 tunai disamakan; komponen tidak berubah (label per instance) |
+| 1.17.119 | 12 Des 2026 | Badge warna error berlabel "Perlu refund" untuk pesanan lunas yang dibatalkan kasir (T-01, T-02, T-03); kolom badge Pesanan terbaru T-01 berlebar tetap (`w-32`). Tidak ada komponen baru |
+| 1.17.120 | 12 Des 2026 | T-03 pesanan dibatalkan kasir: peringatan error berisi nominal yang harus dikembalikan, baris Status "Dibatalkan kasir" (bukan "Lunas"). Tidak ada komponen baru |
+| 1.17.121 | 12 Des 2026 | DS/06 Input tanggal: bila diberi placeholder, teksnya tampil di dalam kolom selama belum diisi (kolom tanggal bawaan browser tidak bisa menampilkannya). Dipakai filter T-02 "Dari tanggal" dan "Sampai tanggal", sama dengan frame Figma |
+| 1.17.122 | 12 Des 2026 | Badge pesanan dibatalkan kasir berlabel "Dibatalkan" (menggantikan "Perlu refund" di 1.17.119), warna error seperti status Dibatalkan |
+| 1.17.123 | 12 Des 2026 | DS/06 Input tanggal, minggu, dan bulan menampilkan teks Indonesia di dalam kolom (prop `display`): T-09 "Sabtu, 12 Des 2026", "7 - 13 Des 2026", "Desember 2026"; filter T-02 "12 Des 2026". Kalender yang terbuka tetap mengikuti bahasa browser |
+| 1.17.124 | 12 Des 2026 | C-07 kartu Status Pesanan Hero diberi garis tepi tipis 1 px `border/default` (permintaan pemilik), di semua status |
+| 1.17.125 | 12 Des 2026 | Input Pencarian di Menu (T-05), Pesanan (T-02), Meja (T-07), dan Tenant (S-02) menyaring daftar sambil mengetik, tanpa Enter (prop `live`). Tampilan tidak berubah |
+| 1.17.118 | 12 Des 2026 | Banner B-09 untuk pesanan lunas yang dibatalkan kasir berlabel "Tidak Bisa Diproses" dan hilang 15 menit sejak dibatalkan (KT-46). C-07 state ini memakai Alert error dan Baris Ringkasan Status; tidak ada komponen baru |

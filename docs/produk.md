@@ -186,6 +186,7 @@ Ditunda ke fase lanjutan (lihat bagian 10): aplikasi native, loyalitas dan promo
 
 | Email | Pemicu | Penerima | Mengarah ke | Ref | Modul |
 | --- | --- | --- | --- | --- | --- |
+| Kode verifikasi email | Lanjut di P-02, atau tombol Kirim ulang | Calon tenant | Modal kode di P-02 | AKN-1 | [landing-registrasi](modul/publik/landing-registrasi.md) |
 | Aktivasi akun | Setelah pembayaran P-03 sukses (webhook) | Owner | P-04 atau `/dashboard` | AKN-1 | [landing-registrasi](modul/publik/landing-registrasi.md) |
 | Tautan reset kata sandi | Kirim di P-05 | Owner, Super Admin | P-07 | AKN-5 | [login-sandi](modul/publik/login-sandi.md) |
 | Struk digital | Pembayaran tercatat berhasil | Customer | C-09 (struk tetap bisa dilihat di web) | PAY-6, PAY-7 | [pembayaran](modul/customer/pembayaran.md) |

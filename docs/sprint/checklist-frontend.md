@@ -73,6 +73,7 @@ Komponen dasar (letak, tag, dan padanan Figma: [struktur-kode.md](../struktur-ko
 > Tampilan selesai dan tersambung ke backend 27 Nov 2026. Data dan kontraknya: [struktur-kode.md](../struktur-kode.md) 10.6.
 
 - [x] **W** P-02 form akun dan usaha (langkah 1 dari 2): kosong, terisi, galat inline (email sudah terdaftar, format, kata sandi)
+- [x] **W** P-02 modal kode verifikasi email (kode salah, hitung mundur Kirim ulang, Ganti email) dan template emailnya (ditambahkan 12 Des 2026)
 - [x] **W** P-03 pilih paket (langkah 2 dari 2): belum pilih paket (tombol bayar nonaktif), paket terpilih (border tebal primary, ringkasan harga)
 - [x] **W** Komponen `shared/qris-modal` (isi `shared/qris-panel`): QR, hitung mundur, total, kode referensi, cek status otomatis (dipakai ulang di T-13)
 - [x] **W** Tampilan gagal dan kedaluwarsa (modal QRIS), batal kembali ke P-03
