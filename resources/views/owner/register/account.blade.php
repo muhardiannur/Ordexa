@@ -20,27 +20,28 @@
         </div>
 
         {{-- Form data usaha dan akun Owner. --}}
-        <form method="POST" action="{{ url('/daftar') }}" class="flex flex-col gap-4 sm:gap-6" novalidate>
+        <form method="POST" action="{{ url('/daftar') }}" class="flex flex-col gap-5" novalidate>
             @csrf
 
             {{-- Satu kelompok isian tanpa judul "DATA USAHA" dan "AKUN OWNER" (diputuskan 27 Nov 2026). --}}
-            {{-- sm:pb-2: jarak ke checkbox 32px untuk helper kata sandi yang melayang; di HP lebih rapat. --}}
-            <div class="flex flex-col gap-4 sm:pb-2">
+            <div class="flex flex-col gap-4 pb-1">
                 <x-form.input name="nama_usaha" label="Nama usaha" placeholder="Contoh: Kedai Rimbun" autocomplete="organization" required />
                 <x-form.input name="nama" label="Nama lengkap" placeholder="Nama pemilik usaha" autocomplete="name" required />
                 <x-form.input name="email" type="email" label="Email Usaha" placeholder="nama@email.com" autocomplete="email" required />
                 <x-form.input name="password" type="password" label="Kata sandi" helper="Minimal 8 karakter." helper-on-focus placeholder="Buat kata sandi" autocomplete="new-password" required />
             </div>
 
-            {{-- Persetujuan syarat wajib dicentang. --}}
+            {{-- Persetujuan syarat wajib dicentang. Di layar sentuh area tekannya tetap 44px tanpa menambah jarak. --}}
             <div class="flex flex-col gap-2">
                 <x-form.checkbox
                     name="setuju"
-                    label="Saya setuju dengan Syarat & Ketentuan Ordexa"
+                    wrapper-class="pointer-coarse:-my-3"
                     :checked="(bool) old('setuju')"
                     :aria-describedby="$errors->has('setuju') ? 'setuju-galat' : null"
                     required
-                />
+                >
+                    <span class="text-body-sm text-text-primary">Saya setuju dengan <span class="underline">Syarat &amp; Ketentuan Ordexa</span></span>
+                </x-form.checkbox>
                 @error('setuju')
                     <p id="setuju-galat" class="text-caption text-error-strong">{{ $message }}</p>
                 @enderror
@@ -49,8 +50,8 @@
             <x-action.button :size="44" class="w-full" submit-loading>Lanjut ke Pilih Paket</x-action.button>
         </form>
 
-        {{-- Di bawah tombol, bukan di kanan atas (diputuskan 27 Nov 2026; jarak 32px dari tombol). --}}
-        <x-action.link :href="url('/masuk')" prompt="Sudah punya akun?" class="text-center sm:pt-2">Masuk</x-action.link>
+        {{-- Di bawah tombol, bukan di kanan atas (diputuskan 27 Nov 2026; jarak 24px dari tombol). --}}
+        <x-action.link :href="url('/masuk')" prompt="Sudah punya akun?" class="text-center">Masuk</x-action.link>
     </div>
 
     {{-- Modal kode verifikasi email; hanya bisa ditutup lewat "Ganti email". --}}
