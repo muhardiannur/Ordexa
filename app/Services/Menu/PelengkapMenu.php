@@ -2,10 +2,13 @@
 
 namespace App\Services\Menu;
 
+use App\Jobs\LengkapiFotoMenu;
 use App\Models\Menu;
 use App\Models\PosIntegration;
 use App\Services\Pawoon\PawoonException;
 use App\Services\Pawoon\PawoonProductService;
+use Illuminate\Http\Client\Pool;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -24,10 +27,10 @@ class PelengkapMenu
     // Batas ukuran foto, sama dengan unggahan di T-06. TBD: KT-72.
     private const MAKS_BYTE = 2 * 1024 * 1024;
 
-    // Detik untuk satu foto, dan untuk semua unduhan dalam satu permintaan supaya halaman tidak macet.
+    // Detik untuk satu foto, dan banyaknya foto yang diunduh bersamaan.
     private const WAKTU_PER_FOTO = 8;
 
-    private const WAKTU_TOTAL = 20;
+    private const SEKALIGUS = 10;
 
     // Batas grup dan opsi yang sama dengan form T-06. TBD: KT-112.
     private const MAKS_GRUP = 10;
@@ -55,7 +58,9 @@ class PelengkapMenu
                 ->orWhereHas('grupOpsi', fn ($g) => $g->where('dari_varian', false)->whereNotNull('id_grup_pos')))
             // Diacak supaya yang tidak kebagian waktu mendapat giliran di pembaruan berikutnya.
             ->get()->shuffle();
-        $mulai = microtime(true);
+        // Batas waktu dalam satu permintaan supaya halaman tidak macet.
+        $batas = microtime(true) + (float) config('pawoon.batas_lengkapi_detik');
+        $perluFoto = [];
         $integrasi = PosIntegration::query()->first();
         // Sekali Pawoon gagal, opsi menu berikutnya menyusul di pembaruan lain.
         $bacaOpsi = $integrasi !== null;
@@ -67,8 +72,12 @@ class PelengkapMenu
                 $m->update(['deskripsi' => $produk->deskripsi]);
             }
 
-            // Sisa yang belum terambil menyusul di pembaruan berikutnya.
-            if (microtime(true) - $mulai >= self::WAKTU_TOTAL) {
+            if ($m->foto === null && $produk->url_foto !== null) {
+                $perluFoto[] = $m;
+            }
+
+            // Opsi yang belum terbaca menyusul di pembaruan berikutnya.
+            if (microtime(true) >= $batas) {
                 continue;
             }
 
@@ -88,13 +97,26 @@ class PelengkapMenu
                     Log::warning('pawoon.opsi_gagal', ['menu' => $m->getKey(), 'status' => $e->getCode()]);
                 }
             }
+        }
 
-            if ($m->foto === null && $produk->url_foto !== null) {
-                $this->pasangFoto($m, $produk->url_foto);
-            }
+        // Foto yang tidak kebagian waktu diteruskan di latar, jadi Owner tidak perlu menekan Perbarui Produk lagi.
+        $sisa = $this->pasangFoto($perluFoto, $batas);
+
+        if ($sisa !== []) {
+            rescue(fn () => LengkapiFotoMenu::dispatch((int) $perluFoto[0]->id_tenant, $sisa));
         }
 
         return $berubah;
+    }
+
+    // Lengkapi foto menu tertentu tanpa batas waktu, dipakai job latar.
+    /** @param  list<int>  $idMenu */
+    public function lengkapiFoto(array $idMenu): void
+    {
+        $menu = Menu::query()->terpetakan()->with('pemetaan.produk')->whereIn('id_menu', $idMenu)->whereNull('foto')->get()
+            ->filter(fn (Menu $m): bool => $m->pemetaan->produk->url_foto !== null);
+
+        $this->pasangFoto($menu->values()->all(), null);
     }
 
     // Tambahan harga opsi asal Pawoon mengikuti Pawoon; nama dan opsi buatan Owner dibiarkan.
@@ -175,15 +197,34 @@ class PelengkapMenu
             ->contains(fn (string $h): bool => $host === $h || str_ends_with($host, ".{$h}"));
     }
 
-    // Simpan salinan foto di server sendiri; gagal berarti menu tetap tanpa foto.
-    private function pasangFoto(Menu $menu, string $url): void
+    // Unduh beberapa foto sekaligus; kembalikan nomor menu yang belum sempat diunduh sampai batas waktu.
+    /**
+     * @param  list<Menu>  $daftar  menu tanpa foto, produk pasangannya sudah dimuat
+     * @return list<int>
+     */
+    private function pasangFoto(array $daftar, ?float $batas): array
     {
-        $berkas = $this->unduh($url);
+        $kelompok = array_chunk($daftar, self::SEKALIGUS);
 
-        if ($berkas === null) {
-            return;
+        foreach ($kelompok as $i => $isi) {
+            if ($batas !== null && microtime(true) >= $batas) {
+                return array_map(fn (Menu $m): int => (int) $m->getKey(), array_merge(...array_slice($kelompok, $i)));
+            }
+
+            $berkas = $this->unduh(array_map(fn (Menu $m): string => (string) $m->pemetaan->produk->url_foto, $isi));
+
+            foreach ($berkas as $n => $satu) {
+                $this->simpanFoto($isi[$n], $satu);
+            }
         }
 
+        return [];
+    }
+
+    // Simpan salinan foto di server sendiri.
+    /** @param  array{isi: string, akhiran: string}  $berkas */
+    private function simpanFoto(Menu $menu, array $berkas): void
+    {
         $path = 'menu/'.Str::random(40).'.'.$berkas['akhiran'];
 
         if (! Storage::disk('public')->put($path, $berkas['isi'])) {
@@ -197,37 +238,54 @@ class PelengkapMenu
     }
 
     // Tautan datang dari luar, jadi alamat, ukuran, dan jenis berkasnya diperiksa dulu.
-    /** @return array{isi: string, akhiran: string}|null */
-    private function unduh(string $url): ?array
+    // Hasil memakai nomor urut yang sama dengan isian; yang ditolak atau gagal tidak ikut.
+    /**
+     * @param  list<string>  $urls
+     * @return array<int, array{isi: string, akhiran: string}>
+     */
+    private function unduh(array $urls): array
     {
-        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+        $diizinkan = array_filter($urls, function (string $url): bool {
+            if ($this->fotoDiizinkan($url)) {
+                return true;
+            }
 
-        if (! $this->fotoDiizinkan($url)) {
-            Log::warning('pawoon.foto_ditolak', ['host' => $host]);
+            Log::warning('pawoon.foto_ditolak', ['host' => strtolower((string) parse_url($url, PHP_URL_HOST))]);
 
-            return null;
+            return false;
+        });
+
+        if ($diizinkan === []) {
+            return [];
         }
 
-        try {
-            $balasan = Http::timeout(self::WAKTU_PER_FOTO)->withoutRedirecting()->get($url);
-            $isi = $balasan->successful() ? $balasan->body() : '';
-        } catch (Throwable) {
-            $isi = '';
+        $balasan = Http::pool(function (Pool $pool) use ($diizinkan): void {
+            foreach ($diizinkan as $n => $url) {
+                $pool->as((string) $n)->timeout(self::WAKTU_PER_FOTO)->withoutRedirecting()->get($url);
+            }
+        });
+
+        $hasil = [];
+
+        foreach ($diizinkan as $n => $url) {
+            $satu = $balasan[(string) $n] ?? null;
+            $isi = $satu instanceof Response && $satu->successful() ? $satu->body() : '';
+            $info = $isi !== '' && strlen($isi) <= self::MAKS_BYTE ? @getimagesizefromstring($isi) : false;
+            $akhiran = match ($info[2] ?? null) {
+                IMAGETYPE_JPEG => 'jpg',
+                IMAGETYPE_PNG => 'png',
+                default => null,
+            };
+
+            if ($akhiran === null) {
+                Log::warning('pawoon.foto_gagal', ['host' => strtolower((string) parse_url($url, PHP_URL_HOST)), 'byte' => strlen($isi)]);
+
+                continue;
+            }
+
+            $hasil[$n] = ['isi' => $isi, 'akhiran' => $akhiran];
         }
 
-        $info = $isi !== '' && strlen($isi) <= self::MAKS_BYTE ? @getimagesizefromstring($isi) : false;
-        $akhiran = match ($info[2] ?? null) {
-            IMAGETYPE_JPEG => 'jpg',
-            IMAGETYPE_PNG => 'png',
-            default => null,
-        };
-
-        if ($akhiran === null) {
-            Log::warning('pawoon.foto_gagal', ['host' => $host, 'byte' => strlen($isi)]);
-
-            return null;
-        }
-
-        return ['isi' => $isi, 'akhiran' => $akhiran];
+        return $hasil;
     }
 }
