@@ -13,18 +13,20 @@
 @section('content')
     <div class="flex flex-col gap-6">
         {{-- Tab status dengan jumlah; pindah tab kembali ke halaman 1 dan membawa pencarian serta filter. --}}
+        <div data-hasil-cari="tab">
         <x-navigation.tabs label="Status tenant">
             @foreach ($tabs as $kunci => $t)
                 <x-navigation.tabs.item :href="route('admin.tenants.index', $saring + ($kunci === 'semua' ? [] : ['tab' => $kunci]))" :active="$tab === $kunci" :count="$t['jumlah']">{{ $t['label'] }}</x-navigation.tabs.item>
             @endforeach
         </x-navigation.tabs>
+        </div>
 
         {{-- Pencarian nama atau email dan filter paket. --}}
         <form method="GET" action="{{ route('admin.tenants.index') }}" x-data x-on:change="$el.requestSubmit()" class="flex flex-wrap items-center gap-3">
             @if ($tab !== 'semua')
                 <input type="hidden" name="tab" value="{{ $tab }}">
             @endif
-            <x-form.search-input name="q" placeholder="Cari nama tenant atau email" :value="$filter['q']" />
+            <x-form.search-input name="q" placeholder="Cari nama tenant atau email" :value="$filter['q']" live />
             <div class="w-40">
                 <x-form.select name="paket" variant="plain" label="Paket" placeholder="Semua paket" :options="$pilihanPaket->pluck('nama_paket', 'id_paket')->all()" :selected="$filter['paket']" />
             </div>
@@ -32,6 +34,7 @@
         </form>
 
         {{-- Tabel tenant; tanpa kolom pesanan dan Integrasi POS (Super Admin tidak melihat POS tenant). --}}
+        <div data-hasil-cari="tabel">
         <x-data.table caption="Daftar tenant">
             <x-slot:head>
                 <x-data.table.header-cell>Tenant</x-data.table.header-cell>
@@ -60,9 +63,11 @@
                 <x-navigation.pagination :paginator="$tenant" label="tenant" />
             </x-slot:footer>
         </x-data.table>
+        </div>
     </div>
 
     {{-- Dialog konfirmasi dengan alasan, satu pasang per baris yang boleh ditangguhkan atau dinonaktifkan. --}}
+    <div data-hasil-cari="dialog">
     @foreach ($tenant as $t)
         @if (in_array('tangguhkan', $t['aksi'], true))
             <x-overlay.confirm-dialog
@@ -93,4 +98,5 @@
             </x-overlay.confirm-dialog>
         @endif
     @endforeach
+    </div>
 @endsection

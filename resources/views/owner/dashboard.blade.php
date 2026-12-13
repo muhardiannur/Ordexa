@@ -90,8 +90,10 @@
                     <span class="min-w-24 flex-1 text-label text-text-primary tabular-nums">{{ \App\Support\Format::rupiah($p['total']) }}</span>
                     <span class="min-w-14 flex-1 text-body-sm text-text-primary">{{ $p['metode'] }}</span>
                     <span class="min-w-12 flex-1 text-caption text-text-secondary tabular-nums">{{ \App\Support\Format::jam($p['waktu']) }}</span>
-                    {{-- Badge status pesanan (Pesanan Diterima atau Selesai), warnanya sama dengan kolom Status di T-02. --}}
-                    <x-feedback.badge :color="$p['status']->color()">{{ $p['status']->label() }}</x-feedback.badge>
+                    {{-- Badge status, sama dengan T-02. Lebarnya tetap supaya kolom lain sejajar antar baris. --}}
+                    <span class="flex w-32 justify-end">
+                        <x-feedback.badge :color="$p['status']->color()">{{ $p['status']->label() }}</x-feedback.badge>
+                    </span>
                 </div>
             @empty
                 <x-feedback.empty-state placement="card" {{-- Selain "hari ini", judul kosong mengikuti periode (teks sendiri). --}}

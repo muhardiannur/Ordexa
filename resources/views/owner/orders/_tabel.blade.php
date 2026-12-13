@@ -30,7 +30,10 @@
             <x-data.table.cell>{{ $p['metode'] }}</x-data.table.cell>
             <x-data.table.cell variant="badge">
                 {{-- KT-105: tunai yang gagal terkirim belum dibayar. Badge ini tidak digambar di Figma, teks sendiri. --}}
-                @if ($p['lunas'])
+                {{-- KT-46: lunas tetapi dibatalkan kasir (teks sendiri). --}}
+                @if ($p['ditolak'])
+                    <x-feedback.badge color="error">Dibatalkan</x-feedback.badge>
+                @elseif ($p['lunas'])
                     <x-feedback.badge :color="$p['status']->color()">{{ $p['status']->label() }}</x-feedback.badge>
                 @else
                     <x-feedback.badge color="warning">Belum dibayar</x-feedback.badge>

@@ -13,7 +13,7 @@
     [$label, $dotClass] = [
         'terhubung' => ['Terhubung', 'bg-success-main'],
         'gagal' => ['Gagal', 'bg-error-main'],
-        'nonaktif' => ['Nonaktif', 'bg-text-muted'],
+        'nonaktif' => ['Nonaktif', 'bg-error-main'],
         'belum_terhubung' => ['Belum terhubung', 'border-control border-border-strong'],
     ][$status] ?? ['Belum terhubung', 'border-control border-border-strong'];
 

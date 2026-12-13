@@ -49,15 +49,15 @@
         class="flex flex-col gap-6"
     >
         {{-- Banner B-03 dan tab. --}}
-        <div x-ref="banner" class="flex flex-col gap-3 empty:hidden">@include('owner.orders._banner')</div>
-        <div x-ref="tab">@include('owner.orders._tab')</div>
+        <div x-ref="banner" data-hasil-cari="banner" class="flex flex-col gap-3 empty:hidden">@include('owner.orders._banner')</div>
+        <div x-ref="tab" data-hasil-cari="tab">@include('owner.orders._tab')</div>
 
         {{-- Pencarian kode pesanan, filter meja, status POS, dan rentang tanggal. Memilih filter langsung memuat ulang. --}}
         <form method="GET" action="{{ route('orders.index') }}" x-data x-on:change="$el.requestSubmit()" class="flex flex-wrap items-center gap-3">
             @if ($tab !== 'semua')
                 <input type="hidden" name="tab" value="{{ $tab }}">
             @endif
-            <x-form.search-input name="q" placeholder="Cari kode pesanan" :value="$filter['q']" />
+            <x-form.search-input name="q" placeholder="Cari kode pesanan" :value="$filter['q']" live />
             <div class="w-40">
                 <x-form.select name="meja" variant="plain" label="Meja" placeholder="Semua meja" :options="$daftarMeja->combine($daftarMeja)->all()" :selected="$filter['meja']" />
             </div>
@@ -66,16 +66,16 @@
             </div>
             <div class="w-44">
                 {{-- Dari tidak boleh melewati Sampai, dan sebaliknya (kalender menonaktifkan tanggal yang tidak valid). --}}
-                <x-form.input name="dari" type="date" size="40" :value="$filter['dari']" :max="$filter['sampai'] ?: null" aria-label="Dari tanggal" />
+                <x-form.input name="dari" type="date" size="40" :value="$filter['dari']" :max="$filter['sampai'] ?: null" :display="$filter['dari'] ? \App\Support\Format::tanggal($filter['dari']) : null" aria-label="Dari tanggal" placeholder="Dari tanggal" />
             </div>
             <span class="text-body-sm text-text-muted" aria-hidden="true">-</span>
             <div class="w-44">
-                <x-form.input name="sampai" type="date" size="40" :value="$filter['sampai']" :min="$filter['dari'] ?: null" aria-label="Sampai tanggal" />
+                <x-form.input name="sampai" type="date" size="40" :value="$filter['sampai']" :min="$filter['dari'] ?: null" :display="$filter['sampai'] ? \App\Support\Format::tanggal($filter['sampai']) : null" aria-label="Sampai tanggal" placeholder="Sampai tanggal" />
             </div>
             <button type="submit" class="sr-only">Cari</button>
         </form>
 
-        <div x-ref="tabel">@include('owner.orders._tabel')</div>
+        <div x-ref="tabel" data-hasil-cari="tabel">@include('owner.orders._tabel')</div>
     </div>
 
     @yield('laci')

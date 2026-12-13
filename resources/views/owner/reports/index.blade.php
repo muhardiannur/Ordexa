@@ -58,7 +58,7 @@
         {{-- TBD: tidak ada komponen pemilih tanggal di Design System, sementara memakai input tanggal/minggu/bulan bawaan browser. --}}
         <form method="GET" action="{{ route('reports.index') }}" x-data x-on:change="$el.requestSubmit()" class="w-52">
             <input type="hidden" name="periode" value="{{ $periode }}">
-            <x-form.input name="tanggal" :type="$jenisInput" size="40" :value="$nilaiTanggal" :max="$maksTanggal" aria-label="Pilih tanggal laporan" />
+            <x-form.input name="tanggal" :type="$jenisInput" size="40" :value="$nilaiTanggal" :max="$maksTanggal" :display="$label" aria-label="Pilih tanggal laporan" />
         </form>
     </div>
 

@@ -329,7 +329,7 @@
                                     </x-form.select>
                                     @if ($daftarKategori === [])
                                         {{-- teks sendiri: tidak ada di Figma --}}
-                                        <p class="mt-1 text-caption text-text-muted">Belum ada kategori. Buat dulu lewat Kelola Kategori di halaman Menu.</p>
+                                        <p class="mt-1 text-caption text-text-muted">Buat lewat Kelola Kategori.</p>
                                     @endif
                                 </div>
 
@@ -358,11 +358,18 @@
                     </div>
                     {{-- Ketersediaan ikut diredupkan selama data dibaca; hanya Produk POS yang tetap bisa dipilih. --}}
                     <div class="transition-opacity sm:col-span-2" x-bind:inert="memuat" x-bind:class="memuat && 'opacity-50'">
-                        <x-form.field id="tersedia" label="Ketersediaan">
+                        {{-- Stok habis di POS mengunci saklar. Isiannya tidak dikirim, jadi pilihan Owner yang tersimpan tidak berubah (KT-117). --}}
+                        @php $habisStok = (bool) $item?->stokHabis(); @endphp
+                        {{-- teks sendiri: tidak ada di Figma --}}
+                        <x-form.field id="tersedia" label="Ketersediaan" :helper="$habisStok ? 'Stok habis di Pawoon. Tambah stok di Pawoon supaya bisa dipesan lagi.' : null">
                             <div class="flex h-11 items-center justify-between gap-3 rounded-md border border-border-strong px-3">
-                                <span class="text-body-sm text-text-primary" aria-hidden="true">Tersedia untuk dipesan</span>
-                                <input type="hidden" name="tersedia" value="0">
-                                <x-form.toggle name="tersedia" id="tersedia" label="Tersedia untuk dipesan" hide-label :checked="(bool) old('tersedia', $item?->tersedia ?? true)" />
+                                <span class="text-body-sm text-text-primary" aria-hidden="true">{{ $habisStok ? 'Stok habis' : 'Tersedia untuk dipesan' }}</span>
+                                @if ($habisStok)
+                                    <x-form.toggle id="tersedia" label="Tersedia untuk dipesan" hide-label :checked="false" disabled />
+                                @else
+                                    <input type="hidden" name="tersedia" value="0">
+                                    <x-form.toggle name="tersedia" id="tersedia" label="Tersedia untuk dipesan" hide-label :checked="(bool) old('tersedia', $item?->tersedia ?? true)" />
+                                @endif
                             </div>
                         </x-form.field>
                     </div>
