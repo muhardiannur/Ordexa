@@ -11,6 +11,11 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', [RegistrationController::class, 'landing'])->name('home');
 Route::get('/daftar', [RegistrationController::class, 'account'])->middleware('guest')->name('register.account');
 Route::post('/daftar', [RegistrationController::class, 'store'])->middleware(['guest', 'throttle:daftar'])->name('register.store');
+// P-02 modal verifikasi email: periksa kode dan kirim ulang.
+Route::middleware(['guest', 'throttle:verifikasi'])->group(function (): void {
+    Route::post('/daftar/verifikasi', [RegistrationController::class, 'verify'])->name('register.verify');
+    Route::post('/daftar/verifikasi/kirim-ulang', [RegistrationController::class, 'resendCode'])->name('register.resend');
+});
 Route::get('/daftar/paket', [RegistrationController::class, 'plan'])->name('register.plan');
 Route::post('/daftar/paket', [RegistrationController::class, 'pay'])->middleware('throttle:bayar')->name('register.pay');
 

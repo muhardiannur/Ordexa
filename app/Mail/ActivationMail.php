@@ -21,7 +21,6 @@ class ActivationMail extends Mailable implements ShouldQueue
     public function __construct(
         public string $ownerName,
         public string $businessName,
-        public string $email,
         public string $url,
     ) {}
 

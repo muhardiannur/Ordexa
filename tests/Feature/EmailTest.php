@@ -22,6 +22,7 @@ class EmailTest extends TestCase
 
         $this->assertStringContainsString('Akun kamu sudah aktif', $html);
         $this->assertStringContainsString('Akun Kedai Rimbun sudah aktif', $html);
+        $this->assertStringNotContainsString('Masuk memakai email', $html);
         $this->assertMatchesRegularExpression('#<a href="https://ordexa\.test/dashboard" class="button button-primary"[^>]*background-color: \#d4450c#s', $html);
         $this->assertStringContainsString('lang="id"', $html);
         $this->assertStringContainsString('images/logo-lockup.png', $html);
@@ -141,7 +142,7 @@ class EmailTest extends TestCase
 
     private function aktivasi(): array
     {
-        return ['ownerName' => 'Dimas', 'businessName' => 'Kedai Rimbun', 'email' => 'dimas@kedairimbun.id', 'url' => 'https://ordexa.test/dashboard'];
+        return ['ownerName' => 'Dimas', 'businessName' => 'Kedai Rimbun', 'url' => 'https://ordexa.test/dashboard'];
     }
 
     private function html(string $view, array $data): string

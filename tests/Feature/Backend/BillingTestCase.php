@@ -32,12 +32,21 @@ abstract class BillingTestCase extends TestCase
         return SubscriptionPlan::query()->where('nama_paket', $nama)->firstOrFail();
     }
 
-    protected function daftar(array $ubah = []): TestResponse
+    // Kirim form P-02. Email langsung ditandai terverifikasi, kecuali test itu menguji kodenya.
+    protected function daftar(array $ubah = [], bool $verifikasi = true): TestResponse
     {
-        return $this->post('/daftar', $ubah + [
+        $isian = $ubah + [
             'nama_usaha' => 'Kedai Uji', 'nama' => 'Dimas Prasetyo', 'email' => 'dimas@contoh.test',
             'password' => 'sandirahasia', 'setuju' => '1',
-        ]);
+        ];
+        $respons = $this->post('/daftar', $isian);
+
+        if ($verifikasi) {
+            User::query()->where('email', strtolower(trim((string) $isian['email'])))
+                ->whereNull('email_terverifikasi_pada')->update(['email_terverifikasi_pada' => now()]);
+        }
+
+        return $respons;
     }
 
     protected function pembayaran(string $referensi): Payment
