@@ -15,11 +15,11 @@ return [
     // Batas waktu total percobaan ulang dalam menit sebelum status Gagal. TBD: KT-42.
     'retry_deadline' => (int) env('PAWOON_RETRY_DEADLINE', 60),
 
-    // Interval polling GET /transactions dalam menit untuk tenant tanpa pesanan tunai menunggu bayar. TBD: KT-44.
-    'poll_interval' => (int) env('PAWOON_POLL_INTERVAL', 1),
+    // Interval polling GET /transactions dalam detik untuk tenant yang hanya menunggu konfirmasi kasir. TBD: KT-44.
+    'poll_interval_diterima' => (int) env('PAWOON_POLL_INTERVAL_DITERIMA', 5),
 
     // Interval polling dalam detik untuk tenant yang punya pesanan tunai menunggu bayar. TBD: KT-44.
-    'poll_interval_aktif' => (int) env('PAWOON_POLL_INTERVAL_AKTIF', 10),
+    'poll_interval_aktif' => (int) env('PAWOON_POLL_INTERVAL_AKTIF', 5),
 
     // Pesanan lebih tua dari ini (jam) tidak dibaca lagi dari POS, dan jendela polling tidak mundur lebih jauh. KT-106.
     'poll_jendela_jam' => (int) env('PAWOON_POLL_JENDELA_JAM', 24),
@@ -28,8 +28,14 @@ return [
     // ubah lewat .env bila akun uji menunjukkan nilai lain. TBD: KT-44.
     'status_selesai' => array_values(array_filter(array_map('trim', explode(',', (string) env('PAWOON_STATUS_SELESAI', 'DELIVERED,COLLECTED'))))),
 
+    // Nilai online_order_status bila kasir membatalkan pesanan, misalnya di layar isi nominal. Diverifikasi 12 Des 2026.
+    'status_batal' => array_values(array_filter(array_map('trim', explode(',', (string) env('PAWOON_STATUS_BATAL', 'FAILED'))))),
+
     // Token diperpanjang bila sisa masa berlakunya tinggal sekian hari. TBD: KT-110.
     'token_refresh_days' => (int) env('PAWOON_TOKEN_REFRESH_DAYS', 30),
+
+    // Detik untuk melengkapi opsi dan foto dalam satu permintaan; foto sisanya diteruskan di latar.
+    'batas_lengkapi_detik' => (int) env('PAWOON_BATAS_LENGKAPI_DETIK', 20),
 
     // Foto produk hanya diunduh dari alamat ini beserta subdomainnya.
     'image_hosts' => ['s3-ap-southeast-1.amazonaws.com', 's3.ap-southeast-1.amazonaws.com', 'pawoon.com'],

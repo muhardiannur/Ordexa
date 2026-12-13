@@ -12,13 +12,18 @@ use App\Mail\ReceiptMail;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\PosIntegration;
+use App\Models\SyncLog;
+use App\Models\Tenant;
+use App\Notifications\OrderRejectedNotification;
 use App\Support\PelacakPesanan;
 use App\Support\TenantContext;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
+use RuntimeException;
 
 /** Sprint 4.2: baca status dari POS (konfirmasi tunai, dihapus kasir, selesai) dan penjadwalnya. */
 class PollPosTest extends PosSyncTestCase
@@ -44,21 +49,19 @@ class PollPosTest extends PosSyncTestCase
     public function test_kasir_menerima_tunai_pesanan_lunas_dan_struk_terkirim(): void
     {
         $pesanan = $this->tunaiMenunggu();
-        // Kasir menerima uang beberapa menit setelah pesanan dibuat.
+        // Kasir menyelesaikan transaksi beberapa menit setelah pesanan dibuat.
         $this->travel(5)->minutes();
-        $bayarPada = now()->subMinutes(2)->startOfSecond();
-        $this->posBerisi([$this->transaksi($pesanan)], [$this->barisBayar(['timestamp' => $bayarPada->toIso8601String()])]);
+        $this->posBerisi([$this->transaksi($pesanan, ['online_order_status' => 'delivered'])]);
 
         $this->baca();
 
         $pesanan = $this->segar($pesanan);
-        $this->assertSame(OrderStatus::PesananDiterima, $pesanan->status_pesanan);
+        $this->assertSame(OrderStatus::Selesai, $pesanan->status_pesanan);
         $bayar = $this->pembayaranTunai($pesanan);
         $this->assertSame(PaymentStatus::Dibayar, $bayar->status_pembayaran);
-        $this->assertTrue($bayar->waktu_bayar->equalTo($bayarPada));
+        $this->assertTrue($bayar->waktu_bayar->greaterThan($pesanan->waktu_dibuat));
         $this->assertTrue(PelacakPesanan::lunas($pesanan));
         Mail::assertSent(ReceiptMail::class, 1);
-        $this->assertContains('baca_status', array_column($this->catatan($pesanan), 'aksi'));
         $this->assertNotNull($this->integrasi()->terakhir_sinkron);
         // Sudah ada di POS: tidak dikirim lagi walau PesananLunas memicu pengiriman.
         $this->assertCount(1, $this->permintaan('POST', '/orders'));
@@ -66,19 +69,31 @@ class PollPosTest extends PosSyncTestCase
         // Putaran berikutnya tidak mengubah apa pun dan tidak mengirim struk lagi.
         $this->baca();
         Mail::assertSent(ReceiptMail::class, 1);
-        $this->assertCount(1, array_filter($this->catatan($pesanan), fn (array $c): bool => $c['aksi'] === 'baca_status'));
+        $this->assertCount(2, array_filter($this->catatan($pesanan), fn (array $c): bool => $c['aksi'] === 'baca_status'));
     }
 
-    public function test_tunai_belum_dibayar_tetap_menunggu(): void
+    // Menekan terima belum berarti uang diterima: hanya kalimat di halaman pelanggan yang berubah.
+    public function test_tunai_diterima_kasir_belum_lunas(): void
     {
         $pesanan = $this->tunaiMenunggu();
-        // Baris pembayaran yang sudah dihapus kasir tidak dihitung.
-        $this->posBerisi([$this->transaksi($pesanan)], [$this->barisBayar(['deleted_at' => now()->toIso8601String()])]);
+        $this->posBerisi([$this->transaksi($pesanan, ['online_order_status' => 'submitted'])], [$this->barisBayar(['status' => 'paid'])]);
+        $this->baca();
+        $this->assertFalse(app(TenantContext::class)->run($pesanan->id_tenant, fn () => PelacakPesanan::diterimaKasir($this->segar($pesanan))));
 
+        $this->posBerisi([$this->transaksi($pesanan, ['online_order_status' => 'accepted'])]);
+        $this->baca();
         $this->baca();
 
         $this->assertSame(OrderStatus::MenungguPembayaranTunai, $this->segar($pesanan)->status_pesanan);
+        $this->assertTrue(app(TenantContext::class)->run($pesanan->id_tenant, fn () => PelacakPesanan::diterimaKasir($this->segar($pesanan))));
+        // Dicatat sekali saja walau dibaca berulang.
+        $this->assertCount(1, array_filter($this->catatan($pesanan), fn (array $c): bool => $c['aksi'] === 'baca_status'));
         Mail::assertNothingSent();
+
+        $this->posBerisi([$this->transaksi($pesanan, ['online_order_status' => 'delivered'])]);
+        $this->baca();
+
+        $this->assertSame(OrderStatus::Selesai, $this->segar($pesanan)->status_pesanan);
     }
 
     public function test_pesanan_tunai_dihapus_kasir_dibatalkan(): void
@@ -96,6 +111,18 @@ class PollPosTest extends PosSyncTestCase
         $this->assertNull(PelacakPesanan::langkahAktif($pesanan));
     }
 
+    // Batal di layar isi nominal: Pawoon menandai failed, tanpa menghapus transaksinya.
+    public function test_batal_di_layar_nominal_dibaca_sebagai_dibatalkan(): void
+    {
+        $pesanan = $this->tunaiMenunggu();
+        $this->posBerisi([$this->transaksi($pesanan, ['online_order_status' => 'failed'])]);
+
+        $this->baca();
+
+        $this->assertSame(OrderStatus::Dibatalkan, $this->segar($pesanan)->status_pesanan);
+        Mail::assertNothingSent();
+    }
+
     public function test_void_dibaca_sebagai_dihapus(): void
     {
         $pesanan = $this->tunaiMenunggu();
@@ -111,16 +138,33 @@ class PollPosTest extends PosSyncTestCase
         $pesanan = $this->pesanQrisLunas();
         $this->posBerisi([$this->transaksi($pesanan, ['deleted_at' => now()->toIso8601String()])]);
 
+        Notification::fake();
         $this->baca();
         $this->baca();
 
-        $this->assertSame(OrderStatus::PesananDiterima, $this->segar($pesanan)->status_pesanan);
+        $pesanan = $this->segar($pesanan);
+        $this->assertSame(OrderStatus::PesananDiterima, $pesanan->status_pesanan);
+        // Pelanggan diberi tahu lewat pelacak, Owner sekali saja lewat notifikasi.
+        app(TenantContext::class)->run($pesanan->id_tenant, function () use ($pesanan): void {
+            $data = PelacakPesanan::data($pesanan);
+            $this->assertSame([true, null, true, true], [$data['ditolak'], $data['langkah_aktif'], $data['selesai'], $data['lunas']]);
+            $this->assertSame('Tidak Bisa Diproses', PelacakPesanan::label($pesanan));
+        });
+        Notification::assertSentTimes(OrderRejectedNotification::class, 1);
+        // Owner melihat badge Dibatalkan, dan tab Aktif tidak memuatnya lagi.
+        $this->actingAs($this->pemilik)->get(route('orders.index'))->assertOk()->assertSee('Dibatalkan')->assertDontSee('Perlu refund');
+        $this->actingAs($this->pemilik)->get(route('orders.index', ['tab' => 'aktif']))->assertOk()->assertDontSee($pesanan->kode_pesanan);
+        $this->actingAs($this->pemilik)->get(route('orders.show', $pesanan->id_pesanan))->assertOk()->assertSeeInOrder(['Dibatalkan', 'ke pelanggan', 'Dibatalkan kasir']);
+        // Ringkasan hanya tampil sesudah setup awal tuntas.
+        Tenant::query()->whereKey($pesanan->id_tenant)->update(['setup_selesai_pada' => now()]);
+        $this->actingAs($this->pemilik->fresh())->get(route('dashboard'))->assertOk()->assertSee('Dibatalkan');
     }
 
     public function test_transaksi_ditutup_menjadi_selesai(): void
     {
         $pesanan = $this->pesanQrisLunas();
-        $this->posBerisi([$this->transaksi($pesanan, ['online_order_status' => 'ACCEPTED'])]);
+        // Belum disentuh kasir.
+        $this->posBerisi([$this->transaksi($pesanan, ['online_order_status' => 'submitted'])]);
         $this->baca();
         $this->assertSame(OrderStatus::PesananDiterima, $this->segar($pesanan)->status_pesanan);
 
@@ -132,6 +176,17 @@ class PollPosTest extends PosSyncTestCase
         $sebelum = count($this->permintaan('GET', '/transactions'));
         $this->baca();
         $this->assertCount($sebelum, $this->permintaan('GET', '/transactions'));
+    }
+
+    // QRIS tidak punya langkah bayar di kasir, jadi menekan terima sudah menutup pesanan.
+    public function test_qris_diterima_kasir_menjadi_selesai(): void
+    {
+        $pesanan = $this->pesanQrisLunas();
+        $this->posBerisi([$this->transaksi($pesanan, ['online_order_status' => 'accepted'])]);
+
+        $this->baca();
+
+        $this->assertSame(OrderStatus::Selesai, $this->segar($pesanan)->status_pesanan);
     }
 
     public function test_pesanan_yang_tidak_ada_di_jendela_dibiarkan(): void
@@ -204,18 +259,25 @@ class PollPosTest extends PosSyncTestCase
         $this->assertSame(OrderStatus::MenungguPembayaranTunai, $this->segar($pesanan)->status_pesanan);
     }
 
-    public function test_pembayaran_satu_pesanan_gagal_dibaca_tidak_menghentikan_yang_lain(): void
+    public function test_satu_pesanan_bermasalah_tidak_menghentikan_yang_lain(): void
     {
         $pertama = $this->tunaiMenunggu();
         $this->perangkatBaru();
         $kedua = $this->tunaiMenunggu();
-        $this->posBerisi([$this->transaksi($pertama), $this->transaksi($kedua)], [$this->barisBayar()]);
-        $this->pawoon('/transactions/'.$pertama->id_pesanan_pos.'/payments', fn () => Http::response(['message' => 'galat'], 500));
+        $this->posBerisi([
+            $this->transaksi($pertama, ['online_order_status' => 'delivered']),
+            $this->transaksi($kedua, ['online_order_status' => 'delivered']),
+        ]);
+        // Galat buatan saat mencatat pesanan pertama.
+        SyncLog::creating(function (SyncLog $log) use ($pertama): void {
+            if ((int) $log->id_pesanan === (int) $pertama->getKey()) {
+                throw new RuntimeException('galat');
+            }
+        });
 
         $this->baca();
 
-        $this->assertSame(OrderStatus::MenungguPembayaranTunai, $this->segar($pertama)->status_pesanan);
-        $this->assertSame(OrderStatus::PesananDiterima, $this->segar($kedua)->status_pesanan);
+        $this->assertSame(OrderStatus::Selesai, $this->segar($kedua)->status_pesanan);
     }
 
     public function test_tenant_lain_tidak_ikut_terbaca(): void
@@ -238,7 +300,7 @@ class PollPosTest extends PosSyncTestCase
         $this->artisan('ordexa:baca-transaksi-pos')->assertSuccessful();
         Queue::assertPushed(SyncOrderStatusFromPos::class, fn (SyncOrderStatusFromPos $j): bool => $j->idTenant === (int) $this->toko->id_tenant);
 
-        // Masih dalam 10 detik: tidak diantrekan lagi.
+        // Masih dalam jeda: tidak diantrekan lagi.
         $this->artisan('ordexa:baca-transaksi-pos')->assertSuccessful();
         Queue::assertPushed(SyncOrderStatusFromPos::class, 1);
 
@@ -247,18 +309,34 @@ class PollPosTest extends PosSyncTestCase
         Queue::assertPushed(SyncOrderStatusFromPos::class, 2);
     }
 
-    public function test_tenant_tanpa_tunai_menunggu_dibaca_tiap_menit(): void
+    public function test_tenant_tanpa_tunai_menunggu_dibaca_tiap_5_detik(): void
     {
         $this->pesanQrisLunas();
         Queue::fake(SyncOrderStatusFromPos::class);
 
         $this->artisan('ordexa:baca-transaksi-pos')->assertSuccessful();
-        $this->travel(11)->seconds();
+        $this->travel(2)->seconds();
         $this->artisan('ordexa:baca-transaksi-pos')->assertSuccessful();
         Queue::assertPushed(SyncOrderStatusFromPos::class, 1);
 
-        $this->travel(60)->seconds();
+        $this->travel(4)->seconds();
         $this->artisan('ordexa:baca-transaksi-pos')->assertSuccessful();
+        Queue::assertPushed(SyncOrderStatusFromPos::class, 2);
+    }
+
+    public function test_pesanan_tunai_baru_tidak_ikut_menunggu_jeda_yang_lebih_panjang(): void
+    {
+        config(['pawoon.poll_interval_diterima' => 60]);
+        $this->pesanQrisLunas();
+        Queue::fake(SyncOrderStatusFromPos::class);
+        $this->artisan('ordexa:baca-transaksi-pos')->assertSuccessful();
+
+        // Pesanan tunai masuk tepat sesudah pembacaan lambat: dibaca pada giliran berikutnya.
+        $this->perangkatBaru();
+        $this->tunaiMenunggu();
+        $this->travel(1)->seconds();
+        $this->artisan('ordexa:baca-transaksi-pos')->assertSuccessful();
+
         Queue::assertPushed(SyncOrderStatusFromPos::class, 2);
     }
 

@@ -5,10 +5,9 @@ namespace App\Services\Pawoon;
 use App\Models\Order;
 use App\Models\PosIntegration;
 use Illuminate\Support\Carbon;
-use Throwable;
 
 /**
- * Baca transaksi dan pembayarannya dari POS Pawoon (GET /transactions, POS-12). Hanya membaca.
+ * Baca transaksi dari POS Pawoon (GET /transactions, POS-12). Hanya membaca.
  * Butuh tenant aktif.
  */
 class PawoonTransactionService
@@ -29,8 +28,10 @@ class PawoonTransactionService
     {
         $query = [
             'outlet_id' => $integrasi->id_outlet_pos,
-            'start_device_timestamp' => $dari->toIso8601String(),
-            'end_device_timestamp' => $sampai->toIso8601String(),
+            // Jam lokal tanpa offset. Dengan format ISO beroffset (+07:00) Pawoon hanya membaca tanggalnya, sehingga
+            // jendela yang berakhir hari ini tidak menemukan transaksi apa pun (terbukti dengan akun asli, 12 Des 2026).
+            'start_device_timestamp' => $dari->copy()->timezone(config('app.timezone'))->format('Y-m-d H:i:s'),
+            'end_device_timestamp' => $sampai->copy()->timezone(config('app.timezone'))->format('Y-m-d H:i:s'),
         ];
 
         return $this->auth->denganToken($integrasi, fn (string $token): array => $this->client->semuaHalaman('/transactions', $query, $token));
@@ -52,27 +53,23 @@ class PawoonTransactionService
         return null;
     }
 
-    // Baris pembayaran yang belum dihapus. Ada satu saja berarti kasir sudah menerima pembayaran. TBD: KT-43.
-    /**
-     * @return list<array<string, mixed>>
-     *
-     * @throws PawoonException
-     */
-    public function pembayaran(PosIntegration $integrasi, string $idTransaksi): array
-    {
-        $baris = $this->auth->denganToken(
-            $integrasi,
-            fn (string $token): array => $this->client->semuaHalaman('/transactions/'.rawurlencode($idTransaksi).'/payments', [], $token),
-        );
-
-        return array_values(array_filter($baris, PawoonClient::belumDihapus(...)));
-    }
-
-    // Transaksi dihapus atau di-void kasir. TBD: KT-43, bentuk datanya belum diverifikasi dengan akun uji.
+    // Transaksi dibatalkan kasir: statusnya failed (terbukti dengan akun asli), dihapus, atau di-void. TBD: KT-43.
     /** @param  array<string, mixed>  $transaksi */
     public static function dihapus(array $transaksi): bool
     {
-        return ! PawoonClient::belumDihapus($transaksi) || ! in_array($transaksi['void_id'] ?? null, [null, '', 'null'], true);
+        $status = strtoupper((string) ($transaksi['online_order_status'] ?? ''));
+
+        return ! PawoonClient::belumDihapus($transaksi) || ! in_array($transaksi['void_id'] ?? null, [null, '', 'null'], true)
+            || in_array($status, array_map('strtoupper', (array) config('pawoon.status_batal')), true);
+    }
+
+    // Kasir sudah menekan terima pada pesanan yang dikirim manual.
+    /** @param  array<string, mixed>  $transaksi */
+    public static function diterima(array $transaksi): bool
+    {
+        $status = $transaksi['online_order_status'] ?? null;
+
+        return is_string($status) && strtoupper($status) === 'ACCEPTED';
     }
 
     // Transaksi sudah selesai di POS bila statusnya salah satu penanda di config. TBD: KT-44.
@@ -82,26 +79,5 @@ class PawoonTransactionService
         $status = $transaksi['online_order_status'] ?? null;
 
         return is_string($status) && in_array(strtoupper($status), array_map('strtoupper', (array) config('pawoon.status_selesai')), true);
-    }
-
-    // Waktu pembayaran paling awal dari baris pembayaran, atau null bila tidak terbaca.
-    /** @param  list<array<string, mixed>>  $baris */
-    public static function waktuBayar(array $baris): ?Carbon
-    {
-        $waktu = [];
-
-        foreach ($baris as $b) {
-            $teks = $b['timestamp'] ?? $b['created_at'] ?? null;
-
-            try {
-                if (is_string($teks) && $teks !== '' && $teks !== 'null') {
-                    $waktu[] = Carbon::parse($teks)->setTimezone(config('app.timezone'));
-                }
-            } catch (Throwable) {
-                // Isian yang tidak terbaca dilewati.
-            }
-        }
-
-        return $waktu === [] ? null : collect($waktu)->min();
     }
 }
