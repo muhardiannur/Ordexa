@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Customer;
 
 use App\Enums\OrderStatus;
+use App\Enums\PaymentMethod;
 use App\Models\Order;
 use App\Services\Order\PembayaranPesanan;
 use App\Support\AksesPesanan;
@@ -15,8 +16,11 @@ use Illuminate\Http\Request;
 /** C-07 Status Pesanan dan endpoint yang dipanggil berkala oleh halamannya. TBD: KT-52. */
 class OrderStatusController extends CustomerController
 {
-    /** Lama "Pembayaran Berhasil" tampil sebelum "Pesanan Diterima", supaya perpindahannya terlihat. */
-    private const JEDA_DITERIMA = 5;
+    /** Lama "Pembayaran Berhasil" tampil sebelum langkah sesudahnya, supaya perpindahannya terlihat. */
+    private const JEDA_BERHASIL = 5;
+
+    /** Tunai lunas dan Selesai tercatat bersamaan, jadi jedanya cukup sebentar. */
+    private const JEDA_BERHASIL_TUNAI = 2;
 
     public function __construct(private readonly PembayaranPesanan $pembayaran) {}
 
@@ -58,14 +62,19 @@ class OrderStatusController extends CustomerController
             ->header('Cache-Control', 'no-store');
     }
 
-    // Hanya efek tampilan: status di database tidak berubah, langkah 3 cuma ditunda beberapa detik.
+    // Hanya efek tampilan: status di database tidak berubah, langkah sesudah pembayaran cuma ditunda beberapa detik.
     /**
      * @param  array<string, mixed>  $pelacak
      * @return array<string, mixed>
      */
     private function tahan(Request $request, Order $pesanan, array $pelacak): array
     {
-        if ($pelacak['langkah_aktif'] < 2) {
+        // "Pembayaran Berhasil" langkah ketiga untuk tunai, kedua untuk QRIS.
+        $tunai = $pelacak['metode'] === PaymentMethod::Tunai;
+        $berhasil = $tunai ? 3 : 2;
+        $jeda = $tunai ? self::JEDA_BERHASIL_TUNAI : self::JEDA_BERHASIL;
+
+        if ($pelacak['langkah_aktif'] < $berhasil) {
             return $pelacak;
         }
 
@@ -73,10 +82,14 @@ class OrderStatusController extends CustomerController
         $sejak = (int) $request->session()->get($kunci, now()->getTimestamp());
         $request->session()->put($kunci, $sejak);
 
-        if ($pelacak['langkah_aktif'] === 3 && now()->getTimestamp() - $sejak < self::JEDA_DITERIMA) {
-            $pelacak['langkah'][2]['waktu'] = null;
+        if ($pelacak['langkah_aktif'] > $berhasil && now()->getTimestamp() - $sejak < $jeda) {
+            foreach (array_keys($pelacak['langkah']) as $i) {
+                if ($i >= $berhasil) {
+                    $pelacak['langkah'][$i]['waktu'] = null;
+                }
+            }
 
-            return ['judul' => $pelacak['langkah'][1]['label'], 'langkah_aktif' => 2, 'selesai' => false] + $pelacak;
+            return ['judul' => $pelacak['langkah'][$berhasil - 1]['label'], 'langkah_aktif' => $berhasil, 'selesai' => false] + $pelacak;
         }
 
         return $pelacak;

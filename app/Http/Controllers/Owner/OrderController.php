@@ -13,6 +13,7 @@ use App\Models\Order;
 use App\Models\Payment;
 use App\Models\PosIntegration;
 use App\Models\Table;
+use App\Support\PelacakPesanan;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -144,7 +145,7 @@ class OrderController extends Controller
         $order = Order::query()->whereKey($pesanan)
             ->where(fn (Builder $q) => $q->whereIn('status_pesanan', [OrderStatus::PesananDiterima, OrderStatus::Selesai])
                 ->orWhere(fn (Builder $atau) => $this->tunaiGagal($atau)))
-            ->with('item', 'pembayaran')->firstOrFail();
+            ->with('item', 'pembayaran')->withExists(['logSinkron as ditolak' => PelacakPesanan::catatanDitolak(...)])->firstOrFail();
 
         $request->session()->put(self::SESI_DILIHAT, array_values(array_unique([...$request->session()->get(self::SESI_DILIHAT, []), $order->id_pesanan])));
 
@@ -266,7 +267,9 @@ class OrderController extends Controller
         $lunas = [OrderStatus::PesananDiterima, OrderStatus::Selesai];
 
         return match ($tab) {
-            'aktif' => Order::query()->where('status_pesanan', OrderStatus::PesananDiterima),
+            // KT-46: yang dibatalkan kasir tidak sedang dikerjakan siapa pun, jadi tidak dihitung aktif.
+            'aktif' => Order::query()->where('status_pesanan', OrderStatus::PesananDiterima)
+                ->whereDoesntHave('logSinkron', PelacakPesanan::catatanDitolak(...)),
             'selesai' => Order::query()->where('status_pesanan', OrderStatus::Selesai),
             'gagal' => Order::query()->where('status_sinkron_pos', PosSyncStatus::Gagal)
                 ->whereIn('status_pesanan', [...$lunas, OrderStatus::MenungguPembayaranTunai]),
@@ -290,7 +293,7 @@ class OrderController extends Controller
     // Terbaru di atas.
     private function halaman(Builder $query): LengthAwarePaginator
     {
-        return $query->with('item', 'pembayaran')->latest('waktu_dibuat')->latest('id_pesanan')
+        return $query->with('item', 'pembayaran')->withExists(['logSinkron as ditolak' => PelacakPesanan::catatanDitolak(...)])->latest('waktu_dibuat')->latest('id_pesanan')
             ->paginate(self::PER_HALAMAN)->withQueryString();
     }
 
@@ -311,6 +314,8 @@ class OrderController extends Controller
             'metode' => ($dibayar?->metode ?? PaymentMethod::Tunai)->label(),
             'lunas' => $dibayar !== null,
             'status' => $p->status_pesanan,
+            // KT-46: lunas tetapi dibatalkan kasir, badge-nya Dibatalkan.
+            'ditolak' => (bool) $p->ditolak,
             // null selama belum pernah dikirim ke POS (Sprint 4).
             'sinkron' => $p->status_sinkron_pos,
             'gagal' => $p->status_sinkron_pos === PosSyncStatus::Gagal,

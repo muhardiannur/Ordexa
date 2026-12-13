@@ -12,6 +12,9 @@ return [
     // Banner B-09 di menu Customer: berapa menit tampil sesudah pesanan diterima (dihitung dari waktu bayar). KT-122.
     'banner_diterima_menit' => (int) env('BANNER_DITERIMA_MENIT', 30),
 
+    // Banner B-09 untuk pesanan lunas yang dibatalkan kasir: berapa menit tampil sejak dibatalkan. KT-46.
+    'banner_ditolak_menit' => (int) env('BANNER_DITOLAK_MENIT', 15),
+
     // Masa langganan Owner. tanggal_berakhir adalah hari terakhir yang masih tercakup.
     'langganan' => [
         // Lama masa coba gratis, dihitung sejak akun aktif.
