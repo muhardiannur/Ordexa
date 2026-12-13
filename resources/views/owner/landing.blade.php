@@ -81,9 +81,9 @@
 @endphp
 
 @section('content')
-    {{-- Hero. Di layar lebar tingginya ditambah sedikit (navbar ikut dihitung) supaya bagian bawahnya tidak banyak mengintip. --}}
-    <section class="bg-bg-surface lg:-mt-navbar-height lg:flex lg:min-h-190 lg:pt-navbar-height">
-        <div class="w-full px-4 py-16 sm:px-8 lg:relative lg:flex lg:items-center">
+    {{-- Hero. Di layar lebar setinggi layar (navbar ikut dihitung); ruang bawah dibuat lebih besar supaya isinya sedikit di atas tengah. --}}
+    <section class="bg-bg-surface lg:-mt-navbar-height lg:flex lg:min-h-hero lg:pt-navbar-height">
+        <div class="w-full px-4 py-16 sm:px-8 lg:relative lg:flex lg:items-center lg:pb-24">
         <div class="{{ $container }} grid items-center gap-12 lg:grid-cols-2">
             <div class="flex flex-col items-start gap-6">
                 <x-public.hero-label>Untuk kafe, resto, dan kedai</x-public.hero-label>

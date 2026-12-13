@@ -46,6 +46,12 @@
     max-width: min(290px, 55dvh);
 }
 
+/* Hero halaman depan: setinggi layar, paling tinggi 760px, supaya isinya tidak turun saat di-zoom atau di tablet. */
+@utility min-h-hero {
+    min-height: min(calc(var(--spacing) * 190), 100svh);
+}
+
+
 @theme inline {
     --spacing-sidebar-width: var(--layout-sidebar-width);
     --spacing-sidebar-item-width: var(--layout-sidebar-item-width);
