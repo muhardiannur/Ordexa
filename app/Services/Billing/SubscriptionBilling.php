@@ -278,7 +278,6 @@ class SubscriptionBilling
         Mail::to($owner->email)->queue(new ActivationMail(
             $owner->nama,
             $tenant->nama_usaha,
-            $owner->email,
             rtrim((string) config('app.url'), '/').route('dashboard', absolute: false),
         ));
     }

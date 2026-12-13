@@ -70,11 +70,13 @@
                     @foreach ($setup as $nama => $nilai)
                         <input type="hidden" name="{{ $nama }}" value="{{ $nilai }}">
                     @endforeach
-                    <x-form.search-input name="q" placeholder="Cari meja" :value="$q" />
+                    <x-form.search-input name="q" placeholder="Cari meja" :value="$q" live />
                 </form>
                 <p class="text-body-sm text-text-secondary tabular-nums">{{ \App\Support\Format::angka($totalMeja) }} meja</p>
             </div>
 
+            {{-- Bagian hasil: diganti langsung saat mengetik di pencarian. --}}
+            <div data-hasil-cari="meja" class="flex flex-col gap-4">
             @if ($meja->total() === 0)
                 {{-- teks sendiri: tidak ada di Figma --}}
                 <x-data.card>
@@ -115,6 +117,7 @@
                     />
                 @endforeach
             @endif
+            </div>
         @endif
 
         {{-- T-07 Ubah Meja (modal). --}}

@@ -226,7 +226,7 @@ class RegistrationTest extends BillingTestCase
             return $mail->hasTo('dimas@contoh.test') && $mail->url === 'https://ordexa.test/dashboard';
         });
 
-        $this->get('/daftar/paket')->assertOk()->assertSee('Pembayaran berhasil')->assertSee('Email aktivasi dikirim ke dimas@contoh.test');
+        $this->get('/daftar/paket')->assertOk()->assertSee('Pembayaran berhasil')->assertDontSee('Email aktivasi dikirim');
         $this->assertAuthenticatedAs(User::query()->sole());
         $this->get('/dashboard')->assertOk()->assertSee('Paket Basic · aktif');
         $this->get('/daftar/paket')->assertRedirect(route('dashboard'));

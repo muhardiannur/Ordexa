@@ -16,6 +16,7 @@
     'value' => null,
     'prefix' => null,
     'suffix' => null,
+    'display' => null,
     'disabled' => false,
     'actionLabel' => null,
     'actionHref' => null,
@@ -32,6 +33,12 @@
 
     // Kata sandi tidak pernah diisi ulang ke halaman.
     $value = $type === 'password' ? null : old($errorKey, $value);
+
+    // Kolom tanggal, minggu, dan bulan bawaan browser mengikuti bahasa browser dan tidak punya placeholder,
+    // jadi teks berbahasa Indonesia (display, atau placeholder selama kosong) digambar menumpang di atasnya.
+    $teksTanggal = in_array($type, ['date', 'week', 'month'], true)
+        ? ($display ?? (blank($value) ? $attributes->get('placeholder') : null))
+        : null;
 @endphp
 
 {{-- Label dan pesan diurus komponen field. --}}
@@ -52,6 +59,8 @@
             <span class="text-body-sm text-text-muted">{{ $prefix }}</span>
         @endif
 
+        {{-- Pembungkus supaya teks pengganti tanggal bisa menumpang di atas kolom. Kolom berteks pengganti membuka kalender saat diklik. --}}
+        <span class="relative flex h-full min-w-0 flex-1">
         <input
             id="{{ $id }}"
             name="{{ $name }}"
@@ -60,12 +69,19 @@
             @disabled($disabled)
             @if ($error) aria-invalid="true" @endif
             @if ($error || $helper) aria-describedby="{{ $id }}-help" @endif
+            @if ($teksTanggal !== null) x-data x-on:click="$el.showPicker?.()" @endif
             {{ $attributes->class([
-                'h-full w-full min-w-0 flex-1 bg-transparent text-text-primary outline-hidden placeholder:text-text-muted disabled:text-text-muted',
+                'h-full w-full min-w-0 flex-1 bg-transparent outline-hidden placeholder:text-text-muted disabled:text-text-muted',
+                'text-text-primary' => $teksTanggal === null,
+                'peer text-transparent focus:text-text-primary' => $teksTanggal !== null,
                 'text-body' => $isCustomer,
                 'text-body-sm pointer-coarse:text-body' => ! $isCustomer,
             ]) }}
         >
+        @if ($teksTanggal !== null)
+            <span @class(['pointer-events-none absolute inset-y-0 left-0 flex items-center whitespace-nowrap peer-focus:hidden', 'text-text-muted' => blank($value), 'text-text-primary' => filled($value), 'text-body' => $isCustomer, 'text-body-sm' => ! $isCustomer]) aria-hidden="true">{{ $teksTanggal }}</span>
+        @endif
+        </span>
 
         {{-- Teks akhiran. --}}
         @if ($suffix)

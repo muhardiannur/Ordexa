@@ -29,7 +29,7 @@ class PawoonOrderService
     /**
      * Kirim satu pesanan dan kembalikan id transaksi di POS (data.id).
      * $qris true: pembayaran QRIS ikut dikirim sebagai metode bayar kustom tenant dan pesanan
-     * langsung terkonfirmasi. false: pesanan masuk sebagai belum dibayar (bayar di kasir).
+     * langsung terkonfirmasi. false: pesanan tunai masuk ke aplikasi Pawoon menunggu Accept kasir (bayar di kasir).
      * TBD: KT-49, perilaku auto dan manual belum diuji dengan akun Pawoon.
      *
      * @throws PawoonException
@@ -76,16 +76,18 @@ class PawoonOrderService
             'customer_name' => $pesanan->nomor_meja,
             'notes' => $this->catatan([$pesanan->nomor_meja, filled($pesanan->catatan) ? "Catatan: {$pesanan->catatan}" : null], ' | '),
             'items' => $this->item($integrasi, $pesanan),
-            'feature_flags' => ['order_accepted_type' => $qris ? 'auto' : 'manual'],
+            'feature_flags' => ['order_accepted_type' => 'manual'],
         ];
 
-        if ($qris) {
-            $isi['payment'] = [
+        // Pawoon mewajibkan blok payment (tanpa itu permintaan tidak dibalas). QRIS memakai metode kustom
+        // tenant, tunai memakai cash. Keduanya diterima manual supaya kasir bisa menyelesaikannya di POS (KT-49).
+        $isi['payment'] = $qris
+            ? [
                 'amount' => (int) $pesanan->total_harga,
                 'method' => 'others',
                 'company_payment_method_id' => $integrasi->id_metode_bayar_qris_pos,
-            ];
-        }
+            ]
+            : ['amount' => (int) $pesanan->total_harga, 'method' => 'cash'];
 
         return $isi;
     }

@@ -32,6 +32,8 @@ class AppServiceProvider extends ServiceProvider
 
         // P-02 dan P-03 terbuka untuk umum: batasi per IP.
         RateLimiter::for('daftar', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+        // Kode verifikasi email P-02; hitungannya terpisah dari kirim form daftar.
+        RateLimiter::for('verifikasi', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
         RateLimiter::for('bayar', fn (Request $request) => Limit::perMinute(10)->by($request->user()?->getKey() ?? $request->ip()));
 
         // Verifikasi kredensial dan pilihan outlet memanggil Pawoon: batasi per akun.

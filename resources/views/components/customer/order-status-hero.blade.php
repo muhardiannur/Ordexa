@@ -1,5 +1,5 @@
 {{--
-    DS/11 Status Pesanan Hero (C-07). status: menunggu, meneruskan, berhasil, atau diterima.
+    DS/11 Status Pesanan Hero (C-07). status: menunggu, meneruskan, berhasil, diterima, atau selesai.
     Deskripsi lewat slot karena QRIS dan tunai hanya beda kalimatnya.
 --}}
 @props([
@@ -14,10 +14,11 @@
         'meneruskan' => ['Meneruskan Pesanan', 'loader-circle', 'text-icon-secondary'],
         'berhasil' => ['Pembayaran Berhasil', 'circle-check', 'bg-success-subtle text-icon-success'],
         'diterima' => ['Pesanan Diterima', 'receipt', 'bg-info-subtle text-icon-info'],
+        'selesai' => ['Selesai', 'circle-check', 'bg-success-subtle text-icon-success'],
     ][$status];
 @endphp
 
-<section {{ $attributes->class('flex w-full flex-col gap-4 rounded-lg bg-bg-surface-hover p-5') }}>
+<section {{ $attributes->class('flex w-full flex-col gap-4 rounded-lg border border-border-default bg-bg-surface-hover p-5') }}>
     <div class="flex items-start justify-between gap-3">
         <span class="flex size-12 shrink-0 items-center justify-center rounded-full {{ $lingkaran }}">
             @if ($status === 'meneruskan')

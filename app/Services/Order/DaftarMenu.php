@@ -55,7 +55,7 @@ class DaftarMenu
     // Tersedia dan semua grup wajibnya masih punya cukup pilihan.
     public function bisaDipesan(Menu $menu): bool
     {
-        return $menu->tersedia && $menu->grupOpsi->every(
+        return $menu->tersedia && ! $menu->stokHabis() && $menu->grupOpsi->every(
             fn (MenuOptionGroup $g): bool => $this->opsiDijual($g)->count() >= $this->batas($g)['min'],
         );
     }
@@ -116,6 +116,7 @@ class DaftarMenu
     private function query(): Builder
     {
         return Menu::query()->terpetakan()->with([
+            'pemetaan.produk',
             'grupOpsi' => fn ($q) => $q->orderBy('id_grup'),
             'grupOpsi.opsi' => fn ($q) => $q->orderBy('id_opsi'),
             'grupOpsi.opsi.produkVarian',

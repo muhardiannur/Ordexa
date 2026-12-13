@@ -1,6 +1,6 @@
 {{--
-    DS/11 Order Tracker (C-07): tiga langkah. steps: daftar [label, waktu (teks atau null)].
-    active 0-3; 0 berarti belum ada langkah aktif.
+    DS/11 Order Tracker (C-07): empat langkah. steps: daftar [label, waktu (teks atau null)].
+    active 0-4; 0 berarti belum ada langkah aktif.
 --}}
 @props([
     'steps',

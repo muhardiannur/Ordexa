@@ -146,10 +146,6 @@
                 title-id="bayar-berhasil-title"
                 :description="'Akun '.$success['nama_usaha'].' sudah aktif. Lanjutkan setup usaha supaya siap menerima pesanan.'"
             >
-                <p class="flex w-full items-center gap-3 rounded-lg bg-bg-surface-hover p-4 text-left text-caption text-text-secondary">
-                    <x-icon name="mail" :size="16" class="text-icon-secondary" />
-                    <span class="min-w-0 break-words">Email aktivasi dikirim ke {{ $success['email'] }}</span>
-                </p>
                 <x-slot:actions>
                     <x-action.button :size="44" :href="url('/dashboard')" class="w-full">Mulai Setup Usaha</x-action.button>
                 </x-slot:actions>

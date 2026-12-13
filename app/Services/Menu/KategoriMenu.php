@@ -61,6 +61,39 @@ class KategoriMenu
         return $ada->nama;
     }
 
+    // Menu terhubung ikut pindah kategori bila kategori produknya berubah di Pawoon. Hanya menu yang kategorinya masih
+    // sama dengan kategori lama di Pawoon yang diubah, jadi kategori yang sudah diganti Owner sendiri tidak ditimpa.
+    // Produk yang kini tanpa kategori masuk "Lainnya" (KT-24). Mengembalikan nama menu yang berpindah.
+    /**
+     * @param  array<string, array{0: ?string, 1: ?string}>  $perubahan  id produk POS => [kategori lama, kategori baru]
+     * @return list<string>
+     */
+    public function ikutiPos(array $perubahan): array
+    {
+        $pindah = [];
+
+        foreach ($perubahan as $idProduk => [$lama, $baru]) {
+            $lamaMenu = mb_strtolower($lama ?? MenuImporter::TANPA_KATEGORI);
+
+            $menu = Menu::query()->whereHas('pemetaan', fn ($q) => $q->where('id_produk_pos', $idProduk))
+                ->whereRaw('lower(kategori) = ?', [$lamaMenu])->get();
+
+            if ($menu->isEmpty()) {
+                continue;
+            }
+
+            // Kategori baru baru dibuat bila ada menu yang pindah, supaya tidak menambah kategori kosong.
+            $tujuan = $this->pastikan($baru ?? MenuImporter::TANPA_KATEGORI);
+
+            foreach ($menu as $m) {
+                $m->update(['kategori' => $tujuan]);
+                $pindah[] = $m->nama_menu;
+            }
+        }
+
+        return $pindah;
+    }
+
     // Tambah kategori baru dari modal Kelola Kategori.
     public function tambah(string $nama): MenuCategory
     {

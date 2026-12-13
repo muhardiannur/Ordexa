@@ -76,6 +76,8 @@ class MenuController extends CustomerController
             // Kunci baris hanya diberikan bila menu ini tepat satu baris, supaya stepper tahu baris mana yang diubah.
             'di_keranjang' => (int) $baris?->sum('jumlah'),
             'kunci_baris' => $baris?->count() === 1 ? $baris->first()['kunci'] : null,
+            // Sisa stok di POS untuk membatasi tombol tambah; null bila stok tidak membatasi (KT-117).
+            'stok' => $m->sisaStok(),
             'id_menu' => $m->getKey(),
             'nama_menu' => $m->nama_menu,
             'kategori' => $m->kategori,
@@ -100,10 +102,17 @@ class MenuController extends CustomerController
     // B-09: pesanan terbaru dari perangkat ini yang belum Selesai atau Dibatalkan.
     // KT-122: pesanan Diterima hanya tampil di banner beberapa menit (config ordexa.banner_diterima_menit) sejak dibayar,
     // supaya banner tidak menempel selama kasir belum menutup transaksi di POS. Status lain tidak dibatasi.
+    // KT-46: yang dibatalkan kasir punya batas sendiri, dihitung sejak dibatalkan.
     private function bannerLewat(Order $pesanan): bool
     {
         if ($pesanan->status_pesanan !== OrderStatus::PesananDiterima) {
             return false;
+        }
+
+        $ditolak = PelacakPesanan::waktuDitolak($pesanan);
+
+        if ($ditolak !== null) {
+            return $ditolak->diffInMinutes(now(), false) >= (int) config('ordexa.banner_ditolak_menit');
         }
 
         $dibayar = $pesanan->pembayaran()->where('status_pembayaran', PaymentStatus::Dibayar)->latest('id_pembayaran')->first();

@@ -12,7 +12,8 @@
         // Nomor meja tampil tanpa kata "Meja", karena labelnya sudah "Meja".
         $nomorMeja = \Illuminate\Support\Str::after($d['meja'], 'Meja ');
         // Metode dan status bayar dipisah jadi dua baris: Pembayaran (QRIS atau Tunai) dan Status (Lunas atau Belum dibayar).
-        $statusBayar = $d['lunas'] ? 'Lunas' : 'Belum dibayar';
+        // Yang dibatalkan kasir tidak ditulis Lunas, supaya tidak bertabrakan dengan badge Dibatalkan (KT-46).
+        $statusBayar = $d['ditolak'] ? 'Dibatalkan kasir' : ($d['lunas'] ? 'Lunas' : 'Belum dibayar');
         $pos = match ($d['sinkron']) {
             \App\Enums\PosSyncStatus::Berhasil => 'Berhasil',
             \App\Enums\PosSyncStatus::Gagal => 'Gagal',
@@ -24,7 +25,10 @@
     <x-overlay.side-panel name="detail-pesanan" :title="$d['kode_pesanan']" variant="detail" :show="true" :close-href="$tutup">
         {{-- Status pesanan di samping kode. Tunai yang belum dibayar memakai badge Belum dibayar (KT-105, teks sendiri). --}}
         <x-slot:badge>
-            @if ($d['lunas'])
+            {{-- KT-46: lunas tetapi dibatalkan kasir. --}}
+            @if ($d['ditolak'])
+                <x-feedback.badge color="error">Dibatalkan</x-feedback.badge>
+            @elseif ($d['lunas'])
                 <x-feedback.badge :color="$d['status']->color()">{{ $d['status']->label() }}</x-feedback.badge>
             @else
                 <x-feedback.badge color="warning">Belum dibayar</x-feedback.badge>
@@ -32,6 +36,11 @@
         </x-slot:badge>
 
         <div class="flex flex-col gap-5">
+            {{-- KT-46: apa yang harus dilakukan Owner bila kasir membatalkan pesanan yang sudah dibayar (teks sendiri). --}}
+            @if ($d['ditolak'])
+                <x-feedback.alert color="error" :title="'Kembalikan '.\App\Support\Format::rupiah($d['total']).' ke pelanggan'">Pelanggan sudah membayar lewat {{ $d['metode'] }}. Pengembalian dilakukan manual.</x-feedback.alert>
+            @endif
+
             {{-- Data pesanan, hanya dibaca. --}}
             <div class="flex flex-col">
                 <x-data.info-row label="Meja" :value="$nomorMeja" />

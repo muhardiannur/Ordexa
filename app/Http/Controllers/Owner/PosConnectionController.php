@@ -138,7 +138,7 @@ class PosConnectionController extends Controller
             // Satu outlet hanya boleh memakai masa coba sekali.
             if (! $this->billing->catatOutletCoba($outlet['id'])) {
                 // teks sendiri: tidak ada di Figma
-                throw ValidationException::withMessages(['id_outlet' => 'Outlet ini sudah pernah memakai masa coba gratis. Pilih paket di menu Langganan untuk menghubungkannya.'])
+                throw ValidationException::withMessages(['id_outlet' => 'Outlet ini sudah dipakai masa coba oleh akun lain. Pilih paket di menu Langganan untuk menghubungkannya.'])
                     ->redirectTo(route('pos.index', ['langkah' => 'outlet']));
             }
 
@@ -187,8 +187,8 @@ class PosConnectionController extends Controller
 
         $request->session()->forget(self::SESI);
 
-        return redirect()->route('pos.index')
-            ->with('toast', ['variant' => 'success', 'message' => 'Integrasi Pawoon dinonaktifkan']);
+        // Tanpa toast: banner peringatan dan status Nonaktif sudah memberi tahu.
+        return redirect()->route('pos.index');
     }
 
     // Langkah 2: daftar outlet, tipe penjualan, dan metode bayar. Muat ulang daftar = buka lagi halaman ini.
@@ -283,8 +283,9 @@ class PosConnectionController extends Controller
     }
 
     // Ajakan B-06 mengikuti isi menu: impor bila kosong, petakan bila ada yang belum terhubung.
-    /** @return array<string, string> */
-    private function bannerTerhubung(PosIntegration $integrasi): array
+    // Bila semua sudah terhubung tidak ada langkah lanjutan, cukup toast supaya pesannya tidak dobel.
+    /** @return array<string, string>|null */
+    private function bannerTerhubung(PosIntegration $integrasi): ?array
     {
         $pesan = "Pawoon terhubung ke outlet {$integrasi->nama_outlet_pos}.";
 
@@ -306,7 +307,7 @@ class PosConnectionController extends Controller
             ];
         }
 
-        return ['jenis' => 'success', 'message' => $pesan];
+        return null;
     }
 
     // Tiga daftar pilihan langsung dari Pawoon.

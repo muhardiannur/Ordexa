@@ -80,11 +80,12 @@ Yang dibutuhkan: PHP 8.2, Composer, Node.js, dan MySQL atau MariaDB (misalnya da
 
    Saat mengubah tampilan, pakai `npm run dev`.
 
-6. Jalankan di dua terminal:
+6. Jalankan di tiga terminal, satu perintah per terminal, dan biarkan ketiganya terbuka:
 
    ```bash
-   php artisan serve
-   php artisan queue:work
+   php artisan serve          # Terminal 1: aplikasi
+   php artisan queue:work     # Terminal 2: mengirim email dan pesanan ke POS
+   php artisan schedule:work  # Terminal 3: membaca status pesanan dan stok dari POS
    ```
 
    Buka http://127.0.0.1:8000

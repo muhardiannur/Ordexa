@@ -18,7 +18,7 @@ Urutan kerja backend per sprint, dari atas ke bawah. Ruang lingkup fitur tetap m
 
 - [x] **W** Setup Laravel 12, `.env`, koneksi MySQL
 - [x] **W** `config/midtrans.php` dari `.env` (`MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, `MIDTRANS_IS_PRODUCTION=false` untuk sandbox, `MIDTRANS_QRIS_EXPIRY`, `MIDTRANS_FAKE`), dibaca lewat `config()`; batas waktu QRIS `// TBD:` KT-31, usulan 10 menit
-- [x] **W** `config/pawoon.php` dari `.env` (`PAWOON_BASE_URL`, `PAWOON_TIMEOUT`, `PAWOON_RETRY_DELAYS`, `PAWOON_RETRY_DEADLINE`, `PAWOON_POLL_INTERVAL`, `PAWOON_FAKE`), dibaca lewat `config()`; base URL `https://open-api.pawoon.com` (Pawoon tanpa sandbox), akun uji `// TBD:` KT-61, jeda retry `// TBD:` KT-42, interval polling `// TBD:` KT-44 (usulan adaptif 10 / 60 detik). Kredensial Pawoon milik tenant **tidak** di `.env` (lihat [struktur-kode](../struktur-kode.md) 11)
+- [x] **W** `config/pawoon.php` dari `.env` (`PAWOON_BASE_URL`, `PAWOON_TIMEOUT`, `PAWOON_RETRY_DELAYS`, `PAWOON_RETRY_DEADLINE`, `PAWOON_POLL_INTERVAL_DITERIMA`, `PAWOON_FAKE`), dibaca lewat `config()`; base URL `https://open-api.pawoon.com` (Pawoon tanpa sandbox), akun uji `// TBD:` KT-61, jeda retry `// TBD:` KT-42, interval polling `// TBD:` KT-44 (usulan adaptif 5 detik). Kredensial Pawoon milik tenant **tidak** di `.env` (lihat [struktur-kode](../struktur-kode.md) 11)
 - [x] **W** Semua key di atas ditulis di `.env.example` tanpa nilai rahasia (`PAWOON_BASE_URL=https://open-api.pawoon.com` dan `PAWOON_FAKE=true` boleh diisi karena bukan rahasia)
 - [x] **W** Putuskan skema yang masih TBD **sebelum** migrasi, catat di keputusan-terbuka: konvensi nama tabel (I-05), grup opsi menu dan opsi terpilih per item pesanan (data-dan-status 1.2), aturan nomor `ODX-xxxx` (skema `produk_pos` sudah ditetapkan 24 Nov 2026)
 - [x] **W** Migrasi semua tabel sesuai urutan migrasi di data-dan-status (termasuk `notifications`)
@@ -66,6 +66,7 @@ Urutan kerja backend per sprint, dari atas ke bawah. Ruang lingkup fitur tetap m
 > Tanpa tunnel, notifikasi diganti `php artisan ordexa:midtrans --tunggu` (menunggu dibayar di simulator lalu memprosesnya) atau `--kirim` (sekali proses); status tetap ditanyakan ke Midtrans. Tunnel yang dipakai: `cloudflared tunnel --url http://127.0.0.1:8000` (alamatnya berganti tiap dijalankan ulang, jadi Payment Notification URL ikut diisi ulang). Selama tunnel aktif, `APP_DEBUG=false`.
 
 - [x] **W** P-02: validasi data, email unik, simpan Owner + tenant status menunggu pembayaran
+- [x] **W** P-02: kode verifikasi email 6 angka (10 menit, 5 kali salah, jeda kirim ulang), P-03 terkunci sebelum terverifikasi (ditambahkan 12 Des 2026)
 - [x] **W** Respons tiruan Midtrans di `tests/Fixtures/midtrans/` (charge QRIS, status, notifikasi), dipasang lewat `Http::fake` saat `MIDTRANS_FAKE=true` dan di test
 - [x] **W** `MidtransClient` (Laravel Http client, tanpa SDK `midtrans-php`): charge QRIS langganan dengan `custom_expiry` dari `config('midtrans.qris_expiry')`, dan cek status transaksi lewat API status
 - [x] **W** Order ID Midtrans `{jenis}-{id}-{percobaan}` (mis. `LGN-0012-1`, `PSN-0427-2`), satu baris `pembayaran` per percobaan; "Coba Lagi" selalu membuat order ID baru (data-dan-status 1.1)
@@ -261,7 +262,7 @@ Urutan wajib: **kirim ke POS dan polling dulu**, karena alur bayar di kasir baru
 
 Selesai 10 Des 2026, diuji dengan Pawoon tiruan (belum dengan akun Pawoon asli, lihat "Selesai Sprint 4"). Butuh `php artisan queue:work` dan `schedule:work` (atau cron `schedule:run`) berjalan. Pemicu: `KirimPesananKePos` (listener `PesananLunas`) untuk QRIS dan tunai yang dikonfirmasi kasir, `PembuatPesanan` dan `PembayaranPesanan::pindahTunai` untuk tunai.
 
-- [x] **W** Job `SendOrderToPos` lewat `PawoonOrderService`: kirim pesanan lunas / tunai ke Pawoon (meja, item, jumlah, catatan) dengan `receipt_code` = `kode_pesanan`; simpan `data.id` ke `id_pesanan_pos`; `order_accepted_type` QRIS `auto` + `payment`, tunai `manual` (`// TBD:` KT-49)
+- [x] **W** Job `SendOrderToPos` lewat `PawoonOrderService`: kirim pesanan lunas / tunai ke Pawoon (meja, item, jumlah, catatan) dengan `receipt_code` = `kode_pesanan`; simpan `data.id` ke `id_pesanan_pos`; `order_accepted_type` QRIS dan tunai `manual` + `payment` (`// TBD:` KT-49)
   - Kait QRIS: listener event `App\Events\PesananLunas`; tunai di-dispatch saat pesanan dibuat atau pindah ke kasir. Pesanan tunai yang ternyata dibayar QRIS (sudah ada di POS) perlu ditangani di sini
 - [x] **W** Kirim data pembayaran digital ke POS (blok `payment` `others` + `company_payment_method_id` dari `integrasi_pos`); opsi menu dikirim sebagai `notes` item (`// TBD:` sinkron-pos 8)
 - [x] **W** Perbarui `integrasi_pos.terakhir_sinkron` setiap kirim atau baca berhasil (untuk blok Status sistem T-01)
@@ -273,9 +274,9 @@ Selesai 10 Des 2026, diuji dengan Pawoon tiruan (belum dengan akun Pawoon asli, 
 
 ### 4.2 Baca data dari POS · [sinkron-pos](../modul/sistem/sinkron-pos.md)
 
-Selesai 10 Des 2026, diuji dengan Pawoon tiruan. Command: `ordexa:baca-transaksi-pos` (`PollPosTransactions`, dijadwalkan tiap 10 detik; interval per tenant diatur di dalamnya). Arti `device_timestamp`, bentuk transaksi dihapus, dan field Selesai masih menunggu verifikasi akun uji.
+Selesai 10 Des 2026, diuji dengan Pawoon tiruan. Command: `ordexa:baca-transaksi-pos` (`PollPosTransactions`, dijadwalkan tiap 5 detik; interval per tenant diatur di dalamnya). Arti `device_timestamp`, bentuk transaksi dihapus, dan field Selesai masih menunggu verifikasi akun uji.
 
-- [x] **P** Command terjadwal `PollPosTransactions` (interval `config('pawoon.poll_interval')`, `// TBD:` KT-44, usulan adaptif: 10 detik bila tenant punya pesanan tunai menunggu bayar, 60 detik bila tidak) men-dispatch Job `SyncOrderStatusFromPos` per tenant yang terhubung; Job membaca `GET /transactions` per jendela waktu (`outlet_id` + `start/end_device_timestamp`, semua halaman) lewat `PawoonTransactionService`, cocokkan `id` dengan `id_pesanan_pos`; konfirmasi tunai lewat `GET /transactions/{id}/payments`, dipanggil hanya untuk transaksi yang masih menunggu bayar (`// TBD:` KT-43)
+- [x] **P** Command terjadwal `PollPosTransactions` (interval `config('pawoon.poll_interval_aktif')` dan `poll_interval_diterima`, `// TBD:` KT-44, usulan adaptif: 5 detik bila tenant punya pesanan tunai menunggu bayar, 5 detik bila tidak) men-dispatch Job `SyncOrderStatusFromPos` per tenant yang terhubung; Job membaca `GET /transactions` per jendela waktu (`outlet_id` + `start/end_device_timestamp`, semua halaman) lewat `PawoonTransactionService`, cocokkan `id` dengan `id_pesanan_pos`; konfirmasi tunai lewat `GET /transactions/{id}/payments`, dipanggil hanya untuk transaksi yang masih menunggu bayar (`// TBD:` KT-43)
 - [x] **P** Jendela waktu polling mulai dari pesanan tertua yang masih menunggu bayar atau belum Selesai, maks. 24 jam (KT-106; arti `device_timestamp` diverifikasi dengan akun uji)
 - [x] **P** Konfirmasi bayar tunai → `payments` Dibayar, Pesanan Diterima, kirim struk, notifikasi pesanan baru; pesanan dihapus kasir → Dibatalkan (KT-41); transaksi ditutup → Selesai (`// TBD:` KT-44)
   - Konfirmasi tunai mengirim event `PesananLunas` yang sama dengan webhook QRIS, jadi struk terkirim sekarang; `NewOrderNotification` tinggal dipasang sebagai pendengarnya di 4.3

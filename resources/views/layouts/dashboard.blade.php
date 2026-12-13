@@ -113,7 +113,7 @@
 
                     {{-- Judul, subjudul, dan tombol aksi halaman. --}}
                     @hasSection('title')
-                        <div class="flex flex-wrap items-start justify-between gap-4">
+                        <div class="flex flex-wrap items-center justify-between gap-4">
                             {{-- Jarak judul ke subjudul dibuat lega (8px). --}}
                             <div class="flex min-w-0 flex-col gap-2">
                                 <h1 class="text-h2 text-text-primary">@yield('title')</h1>

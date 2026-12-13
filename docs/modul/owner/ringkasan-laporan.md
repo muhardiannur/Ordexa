@@ -61,6 +61,7 @@ T-01 menjawab tiga hal: (1) apa yang perlu ditindak sekarang, (2) bagaimana penj
 | Ada data | `T-01 · Ringkasan` | Setup selesai, sudah ada pesanan | Semua blok | Tautan tiap blok |
 | Belum ada pesanan | `T-01 · Ringkasan (belum ada pesanan)` | Setup selesai, belum ada pesanan hari ini | KPI nol, empty state di Pesanan terbaru, Menu terlaris, grafik. Status sistem dan pemakaian paket mengikuti data. Perlu tindakan menampilkan "Semua beres" bila tidak ada kondisi | Tautan tiap blok |
 | Setup belum selesai | `T-01 · Ringkasan (setup belum selesai)` | Lima langkah belum tuntas tetapi Owner membuka Ringkasan | Kartu progres menggantikan Perlu tindakan, blok lain kosong | Lanjutkan: langkah setup berikutnya |
+| Ada pesanan dibatalkan kasir | `T-01 · Ringkasan (ditolak kasir)` | Pesanan lunas dibatalkan di POS (KT-46) | Sama seperti Ada data; baris itu berbadge "Dibatalkan" di Pesanan terbaru | Tautan tiap blok |
 
 Aturan tambahan:
 - Frame T-01 boleh lebih tinggi dari 960 (scroll).

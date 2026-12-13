@@ -9,6 +9,8 @@ use App\Enums\SyncAction;
 use App\Jobs\ResendDigitalReceipt;
 use App\Mail\ReceiptMail;
 use App\Models\SyncLog;
+use App\Services\Order\PembayaranPesanan;
+use App\Support\PelacakPesanan;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use RuntimeException;
@@ -72,14 +74,18 @@ class CustomerStatusTest extends CustomerTestCase
 
         $this->travel(5)->seconds();
         $status = $this->lacak();
-        $this->assertSame(['Pesanan Diterima', 3, true], [$status['judul'], $status['langkah_aktif'], $status['selesai']]);
+        $this->assertSame(['Pesanan Diterima', 3, false], [$status['judul'], $status['langkah_aktif'], $status['selesai']]);
         $this->assertNotNull($status['langkah'][2]['waktu']);
+        $this->assertNull($status['langkah'][3]['waktu']);
+        $this->get($this->halaman('pesanan'))->assertSee('Tunggu konfirmasinya ya.')->assertDontSee('Tunggu di mejamu');
         $this->assertStringNotContainsString('RAHASIA-LOG', json_encode($status));
 
-        // Selesai tetap tampil sebagai Pesanan Diterima.
+        // Kasir mengonfirmasi di POS: langkah keempat.
         $this->ubahPesanan(['status_pesanan' => OrderStatus::Selesai]);
-        $this->assertSame('Pesanan Diterima', $this->lacak()['judul']);
-        $this->get($this->halaman('pesanan'))->assertSee('Lihat Struk')->assertSee('Struk dikirim ke tamu@contoh.test');
+        $status = $this->lacak();
+        $this->assertSame(['Selesai', 4, true], [$status['judul'], $status['langkah_aktif'], $status['selesai']]);
+        $this->assertNotNull($status['langkah'][3]['waktu']);
+        $this->get($this->halaman('pesanan'))->assertSee('Tunggu di mejamu ya.')->assertSee('Lihat Struk')->assertSee('Struk dikirim ke tamu@contoh.test');
     }
 
     public function test_pelacak_tunai_dan_dibatalkan(): void
@@ -92,13 +98,51 @@ class CustomerStatusTest extends CustomerTestCase
         $this->ubahPesanan(['status_sinkron_pos' => PosSyncStatus::Berhasil]);
         $this->assertSame(['Belum Dibayar', 1], [$this->lacak()['judul'], $this->lacak()['langkah_aktif']]);
 
+        // Kasir menekan terima: tunai maju ke Pesanan Diterima walau belum dibayar.
+        $this->sebagai($this->pemilik, fn () => SyncLog::query()->create([
+            'id_pesanan' => $this->pesananTerakhir()->id_pesanan, 'jenis_aksi' => SyncAction::BacaStatus,
+            'status' => PosSyncStatus::Berhasil, 'pesan_galat' => PelacakPesanan::CATATAN_DITERIMA, 'waktu' => now(),
+        ]));
+        $status = $this->lacak();
+        $this->assertSame(['Pesanan Diterima', 2, false], [$status['judul'], $status['langkah_aktif'], $status['selesai']]);
+        $this->assertSame(['Belum Dibayar', 'Pesanan Diterima', 'Pembayaran Berhasil', 'Selesai'], array_column($status['langkah'], 'label'));
+        $this->assertNotNull($status['langkah'][1]['waktu']);
+        $this->assertNull($status['langkah'][2]['waktu']);
+        $this->get($this->halaman('pesanan'))->assertSee('Status berubah dalam beberapa menit.')->assertDontSee('Struk dikirim ke');
+
         $this->ubahPesanan(['status_pesanan' => OrderStatus::Dibatalkan]);
         $status = $this->lacak();
         $this->assertSame([null, true], [$status['langkah_aktif'], $status['selesai']]);
-        $this->get($this->halaman('pesanan'))->assertSee('Pesanan Dibatalkan')->assertSee('Kembali ke Menu');
+        $this->get($this->halaman('pesanan'))->assertSee('Pesanan Dibatalkan')->assertSee('Pesan Lagi');
 
         $this->perangkatBaru();
         $this->get($this->halaman('pesanan', '/status'))->assertNotFound();
+    }
+
+    public function test_pelacak_tunai_sesudah_dibayar(): void
+    {
+        $this->freezeTime();
+        $this->pesan('tunai');
+        $this->ubahPesanan(['status_sinkron_pos' => PosSyncStatus::Berhasil]);
+        $this->sebagai($this->pemilik, fn () => $this->assertTrue(
+            app(PembayaranPesanan::class)->konfirmasiTunai($this->pesananTerakhir())
+        ));
+
+        // Baru dibayar: Pembayaran Berhasil di langkah ketiga.
+        $status = $this->lacak();
+        $this->assertSame(['Pembayaran Berhasil', 3, false], [$status['judul'], $status['langkah_aktif'], $status['selesai']]);
+        $this->assertNotNull($status['langkah'][2]['waktu']);
+
+        // Sudah Selesai pun, Pembayaran Berhasil tampil dulu 2 detik.
+        $this->ubahPesanan(['status_pesanan' => OrderStatus::Selesai]);
+        $status = $this->lacak();
+        $this->assertSame(['Pembayaran Berhasil', 3], [$status['judul'], $status['langkah_aktif']]);
+        $this->assertNull($status['langkah'][3]['waktu']);
+
+        $this->travel(2)->seconds();
+        $status = $this->lacak();
+        $this->assertSame(['Selesai', 4, true], [$status['judul'], $status['langkah_aktif'], $status['selesai']]);
+        $this->get($this->halaman('pesanan'))->assertSee('Tunggu di mejamu ya.')->assertSee('Lihat Struk');
     }
 
     // KT-122: banner B-09 untuk pesanan Diterima hilang 30 menit sesudah dibayar; menunggu bayar tetap tampil.
@@ -114,6 +158,26 @@ class CustomerStatusTest extends CustomerTestCase
         $this->lunasi();
         $this->travel(29)->minutes();
         $this->pindai()->assertSee('Lihat status')->assertSee('29 menit lalu');
+
+        $this->travel(1)->minutes();
+        $this->pindai()->assertDontSee('Lihat status');
+    }
+
+    // KT-46: banner pesanan lunas yang dibatalkan kasir hilang 15 menit sejak dibatalkan, bukan sejak dibayar.
+    public function test_banner_pesanan_ditolak_hilang_15_menit_sejak_dibatalkan(): void
+    {
+        $this->freezeTime();
+        Mail::fake();
+        $this->pesan();
+        $this->lunasi();
+        $this->travel(20)->minutes();
+        $this->sebagai($this->pemilik, fn () => SyncLog::query()->create([
+            'id_pesanan' => $this->pesananTerakhir()->id_pesanan, 'jenis_aksi' => SyncAction::BacaStatus,
+            'status' => PosSyncStatus::Berhasil, 'pesan_galat' => PelacakPesanan::CATATAN_DITOLAK, 'waktu' => now(),
+        ]));
+
+        $this->travel(14)->minutes();
+        $this->pindai()->assertSee('Tidak Bisa Diproses')->assertSee('Lihat status');
 
         $this->travel(1)->minutes();
         $this->pindai()->assertDontSee('Lihat status');

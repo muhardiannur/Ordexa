@@ -65,6 +65,47 @@ class Menu extends Model
         return $this->hasOne(MenuPosMapping::class, 'id_menu', 'id_menu');
     }
 
+    // Stok produk POS menutup penjualan menu ini (KT-117). Hanya menu tanpa varian; muat dulu pemetaan.produk.
+    public function stokHabis(): bool
+    {
+        $produk = $this->pemetaan?->produk;
+
+        return $produk !== null && $produk->hilang_sejak === null && $produk->stok_membatasi
+            && $produk->stok !== null && $produk->stok <= 0 && ! $this->punyaVarian();
+    }
+
+    // Sisa stok yang boleh dipesan, atau null bila stok tidak membatasi penjualan.
+    public function sisaStok(): ?int
+    {
+        $produk = $this->pemetaan?->produk;
+
+        if ($produk === null || ! $produk->stok_membatasi || $produk->stok === null || $this->punyaVarian()) {
+            return null;
+        }
+
+        return max(0, $produk->stok);
+    }
+
+    // Menu dengan grup varian mengikuti stok variannya, yang belum dibaca di tahap ini.
+    private function punyaVarian(): bool
+    {
+        return $this->grupOpsi->contains('dari_varian', true);
+    }
+
+    // Menu yang stoknya habis di POS: dipakai filter dan hitungan "habis" di dasbor.
+    public function scopeStokHabis(Builder $query): void
+    {
+        $query->whereHas('pemetaan', fn (Builder $q) => $q->whereHas('produk', fn (Builder $p) => $p
+            ->whereNull('hilang_sejak')->where('stok_membatasi', true)->whereNotNull('stok')->where('stok', '<=', 0)))
+            ->whereDoesntHave('grupOpsi', fn (Builder $g) => $g->where('dari_varian', true));
+    }
+
+    // Habis menurut saklar Owner atau stok POS.
+    public function scopeHabis(Builder $query): void
+    {
+        $query->where(fn (Builder $q) => $q->where('tersedia', false)->orWhere(fn (Builder $s) => $s->stokHabis()));
+    }
+
     // Satu-satunya arti "terpetakan": punya pasangan yang produknya masih ada di Pawoon.
     // Dipakai T-05, T-14, P-06, dan menu Customer (MNU-6).
     public function scopeTerpetakan(Builder $query): void

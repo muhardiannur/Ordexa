@@ -6,6 +6,7 @@ use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\EnsureSubscriptionActive;
 use App\Http\Middleware\EnsureTenantIsActive;
 use App\Http\Middleware\IdentifyTenant;
+use App\Http\Middleware\PertahankanPesanSekali;
 use App\Models\Table;
 use App\Models\Tenant;
 use App\Support\LoginAccess;
@@ -33,6 +34,9 @@ return Application::configure(basePath: dirname(__DIR__))
             'subscription.active' => EnsureSubscriptionActive::class,
             'tenant.active' => EnsureTenantIsActive::class,
         ]);
+
+        // Cek berkala di latar tidak boleh menghabiskan toast dan banner milik halaman berikutnya.
+        $middleware->web(append: [PertahankanPesanSekali::class]);
 
         // Tenant harus terpasang sebelum route model binding mencari data milik tenant.
         $middleware->prependToPriorityList(before: SubstituteBindings::class, prepend: IdentifyTenant::class);

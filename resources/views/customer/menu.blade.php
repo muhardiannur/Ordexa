@@ -83,6 +83,7 @@
                         :quantity="$menu['di_keranjang']"
                         :row-key="$menu['kunci_baris']"
                         :has-options="$menu['grup'] !== []"
+                        :stock="$menu['stok']"
                         :sheet="'menu-'.$menu['id_menu']"
                         :tenant="$tenant->slug"
                     />
@@ -99,7 +100,9 @@
                 @php
                     $gagalDiSini = $errors->any() && (int) old('id_menu') === $menu['id_menu'];
                     $dipilih = $gagalDiSini ? array_map(intval(...), (array) old('opsi', [])) : [];
-                    $porsiAwal = $gagalDiSini ? max(1, (int) old('jumlah', 1)) : 1;
+                    // Porsi yang masih boleh ditambah = sisa stok dikurangi yang sudah di keranjang (KT-117).
+                    $maksPorsi = $menu['stok'] === null ? 99 : min(99, max(0, $menu['stok'] - $menu['di_keranjang']));
+                    $porsiAwal = $gagalDiSini ? max(1, min((int) old('jumlah', 1), $maksPorsi)) : 1;
                     $adaWajib = collect($menu['grup'])->contains(fn (array $g): bool => $g['min'] > 0);
                 @endphp
                 <form
@@ -218,10 +221,22 @@
 
                         {{-- Jumlah dan tombol tambah; nonaktif selama opsi wajib belum dipilih. --}}
                         <x-slot:footer class="-mx-5 w-auto! self-stretch border-t border-border-default px-5 pt-3">
-                            <x-form.stepper name="jumlah" :size="48" :value="$porsiAwal" x-model="porsi" class="flex-none!" />
-                            <x-action.button submit-loading :size="52" :disabled="$adaWajib && $dipilih === []" disabled-when="! lengkap" class="min-w-0 px-2!">
-                                Tambah · <span x-text="'Rp' + ((dasar + tambahan) * porsi).toLocaleString('id-ID')">{{ \App\Support\Format::rupiah($menu['harga'] * $porsiAwal) }}</span>
-                            </x-action.button>
+                            <div class="flex flex-col gap-2">
+                                {{-- Keterangan saat stok sudah mentok. teks sendiri: tidak ada di Figma --}}
+                                @if ($menu['stok'] !== null)
+                                    @if ($maksPorsi === 0)
+                                        <p class="text-caption text-text-muted">Stok tinggal {{ $menu['stok'] }}, sudah di keranjang.</p>
+                                    @else
+                                        <p x-show="porsi >= {{ $maksPorsi }}" x-cloak class="text-caption text-text-muted">Stok tinggal {{ $menu['stok'] }}</p>
+                                    @endif
+                                @endif
+                                <div class="flex items-center gap-3">
+                                    <x-form.stepper name="jumlah" :size="48" :value="$porsiAwal" :max="$maksPorsi" x-model="porsi" class="flex-none" />
+                                    <x-action.button submit-loading :size="52" :disabled="$maksPorsi === 0 || ($adaWajib && $dipilih === [])" :disabled-when="$maksPorsi === 0 ? 'true' : '! lengkap'" class="min-w-0 flex-1 px-2!">
+                                        Tambah · <span x-text="'Rp' + ((dasar + tambahan) * porsi).toLocaleString('id-ID')">{{ \App\Support\Format::rupiah($menu['harga'] * $porsiAwal) }}</span>
+                                    </x-action.button>
+                                </div>
+                            </div>
                         </x-slot:footer>
                     </x-overlay.bottom-sheet>
                 </form>

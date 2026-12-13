@@ -48,6 +48,7 @@ class User extends Authenticatable
         return [
             'kata_sandi_hash' => 'hashed',
             'peran' => UserRole::class,
+            'email_terverifikasi_pada' => 'datetime',
             'terakhir_buka_pesanan' => 'datetime',
         ];
     }

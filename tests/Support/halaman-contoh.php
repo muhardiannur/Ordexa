@@ -84,7 +84,7 @@ Route::prefix('pratinjau')->group(function () {
         switch ($halaman) {
             case 'email':
                 [$view, $data] = str_starts_with($state, 'aktivasi')
-                    ? ['emails.activation', ['ownerName' => 'Dimas Prasetyo', 'businessName' => 'Kedai Rimbun', 'email' => 'dimas@kedairimbun.id', 'url' => url('/dashboard')]]
+                    ? ['emails.activation', ['ownerName' => 'Dimas Prasetyo', 'businessName' => 'Kedai Rimbun', 'url' => url('/dashboard')]]
                     : ['emails.password-reset', ['url' => url('/reset-sandi/'.str_repeat('a1b2c3d4', 8)).'?email=dimas%40kedairimbun.id', 'expiresInMinutes' => 60]];
                 $markdown = app(Markdown::class);
 

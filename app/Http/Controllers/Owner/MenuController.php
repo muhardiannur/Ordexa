@@ -77,7 +77,9 @@ class MenuController extends Controller
         $disaring = Menu::query()
             ->when($filter['q'] !== '', fn (Builder $q) => $q->whereRaw("lower(nama_menu) like ? escape '!'", [$cari]))
             ->when($filter['kategori'] !== '', fn (Builder $q) => $q->where('kategori', $filter['kategori']))
-            ->when($filter['status'] !== '', fn (Builder $q) => $q->where('tersedia', $filter['status'] === 'tersedia'));
+            // Habis berarti saklar mati atau stok di POS habis (KT-117); tersedia adalah kebalikannya.
+            ->when($filter['status'] === 'habis', fn (Builder $q) => $q->habis())
+            ->when($filter['status'] === 'tersedia', fn (Builder $q) => $q->where('tersedia', true)->whereNot(fn (Builder $s) => $s->stokHabis()));
 
         $menu = (clone $disaring)->with(['pemetaan.produk', 'grupOpsi.opsi.produkVarian'])
             ->orderBy('kategori')->orderBy('nama_menu')->orderBy('id_menu')
@@ -95,7 +97,7 @@ class MenuController extends Controller
             'kategoriMenu' => $this->kategori->daftar(),
             'jumlahPerKategori' => (clone $disaring)->selectRaw('kategori, count(*) as jumlah')->groupBy('kategori')->pluck('jumlah', 'kategori')->all(),
             'totalMenu' => Menu::query()->count(),
-            'totalHabis' => Menu::query()->where('tersedia', false)->count(),
+            'totalHabis' => Menu::query()->habis()->count(),
             'posTerhubung' => PosIntegration::query()->where('status_koneksi', PosConnectionStatus::Terhubung)->exists(),
             'namaPaket' => $paket?->nama_paket,
             'sisaKuota' => KuotaPaket::sisaMenu(),
@@ -166,6 +168,13 @@ class MenuController extends Controller
     public function availability(Request $request, Menu $menu): RedirectResponse
     {
         $tersedia = $request->validate(['tersedia' => ['required', 'boolean']])['tersedia'];
+
+        // Stok habis di POS mengunci saklar; nilai pilihan Owner tidak diubah (KT-117). Teks sendiri: tidak ada di Figma.
+        if ($tersedia && $menu->load('pemetaan.produk', 'grupOpsi')->stokHabis()) {
+            return redirect()->back(fallback: route('menu.index'))
+                ->with('toast', ['variant' => 'error', 'message' => "Stok {$menu->nama_menu} habis di Pawoon. Tambah stok di Pawoon dulu."]);
+        }
+
         $menu->update(['tersedia' => (bool) $tersedia]);
 
         // teks sendiri: tidak ada di Figma untuk "tersedia lagi" (hanya varian habis yang digambar)

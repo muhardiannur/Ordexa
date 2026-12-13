@@ -176,6 +176,7 @@
                         :application-id-last4="$applicationIdAkhir"
                         :secret-last4="$secretKeyAkhir"
                         :replace-href="$bisaDiubah ? $tujuan('pos.index', ['ubah' => 1]) : null"
+                        :connect-action="$tujuan('pos.credentials')"
                     />
                     <x-owner.order-recording-card :outlet="$namaOutlet" :sales-type="$namaTipePenjualan" :payment-method="$namaMetodeBayar">
                         @if ($bisaDiubah)

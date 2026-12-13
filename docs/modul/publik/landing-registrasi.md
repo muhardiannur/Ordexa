@@ -24,14 +24,17 @@ Sprint: 1. Kode: `Owner\RegistrationController`, view `owner/landing`, `owner/re
 ## 2. Alur (PRD 7.4 langkah 1–3)
 
 1. Calon tenant membuka P-01, lalu mendaftar di P-02 (nama usaha, nama owner, email, kata sandi).
-2. Di P-03 memilih paket dan membayar langganan lewat QRIS. Atau memilih **Coba gratis 14 hari**, langsung aktif tanpa QRIS.
-3. Sistem mengaktifkan akun tenant setelah pembayaran terverifikasi lewat webhook Midtrans, mengirim email aktivasi, dan mengarahkan Owner ke dasbor (P-06).
+2. P-02 mengirim **kode 6 angka** ke email itu. Kode diisi di modal "Cek email kamu"; P-03 baru bisa dibuka setelah benar.
+3. Di P-03 memilih paket dan membayar langganan lewat QRIS. Atau memilih **Coba gratis 14 hari**, langsung aktif tanpa QRIS.
+4. Sistem mengaktifkan akun tenant setelah pembayaran terverifikasi lewat webhook Midtrans, mengirim email aktivasi, dan mengarahkan Owner ke dasbor (P-06).
 
 ```mermaid
 flowchart TD
   P01["P-01 Landing"] -->|"Mulai Sekarang / Daftar"| P02["P-02 Akun dan Usaha"]
   P01 -->|"Masuk"| P04["P-04 Login"]
-  P02 -->|"Lanjut"| P03["P-03 Paket dan Pembayaran"]
+  P02 -->|"Lanjut"| V(["Modal kode verifikasi email"])
+  V -->|"Kode benar"| P03["P-03 Paket dan Pembayaran"]
+  V -->|"Ganti email"| P02
   P03 -->|"Bayar dan Aktifkan Akun"| QR1(["Modal QRIS langganan"])
   P03 -->|"Mulai Coba Gratis"| P06
   QR1 -->|"pembayaran berhasil (webhook)"| P06["P-06 Onboarding"]
@@ -65,6 +68,8 @@ Aturan:
 | --- | --- | --- | --- | --- |
 | Form terisi | `P-02 · Registrasi: Akun & Usaha` | Data sudah diisi | Nama usaha, nama owner, email usaha, kata sandi, tombol Lanjut | Lanjut: P-03 |
 | Form kosong | `P-02 · Registrasi: Akun & Usaha (form kosong)` | Pertama kali dibuka | Semua field kosong | Mengisi form |
+| Verifikasi email | `P-02 · Verifikasi Email (kode)` | Lanjut ditekan dan email belum terbukti; juga saat akun itu masuk lewat P-04 | Modal: alamat email, isian kode, tombol Verifikasi, Kirim ulang (hitung mundur), Ganti email | Kode benar: P-03. Ganti email: modal tutup, form terisi |
+| Kode salah | `P-02 · Verifikasi Email (kode salah)` | Kode tidak cocok, kedaluwarsa, atau terlalu banyak percobaan | Modal yang sama dengan galat di bawah isian | Isi ulang atau Kirim ulang |
 
 Aturan:
 - Tautan "Sudah punya akun? Masuk" berada **di bawah tombol**, di tengah, pada P-02 dan P-03 dengan jarak 32px (diputuskan 27 Nov 2026; frame Figma sudah disamakan).
@@ -73,6 +78,8 @@ Aturan:
 - Helper "Minimal 8 karakter." hanya tampil saat isian kata sandi aktif; Figma menggambarnya sebagai tampilan saat aktif.
 - Lanjut hanya jalan bila semua field wajib valid (format email divalidasi).
 - Email yang sudah terdaftar ditolak **[Usulan]** (Sprint 1 mencantumkan "email unik").
+- **Verifikasi email** (12 Des 2026): kode 6 angka, berlaku 10 menit, mati setelah 5 kali salah, kirim ulang berjeda 60 detik dan paling banyak 5 email per jam. Yang disimpan hanya hash kodenya. Email dikirim langsung (tanpa antrean). Mengganti email menghapus status terverifikasi. Akun yang dibuat sebelum 12 Des 2026 dianggap terverifikasi. Kode: `Services/Auth/KodeVerifikasiEmail`.
+- Galat isian form didahulukan: modal tidak menutupi pesan galat di form. Setelah Ganti email, kata sandi dan persetujuan diisi ulang.
 - Backend menyimpan akun Owner dan tenant dengan status **menunggu pembayaran** (Sprint 1). Nilai status ini belum ada di kamus status tenant; lihat [data-dan-status.md](../../data-dan-status.md) 2.5.
 
 ---
@@ -84,7 +91,7 @@ Aturan:
 | Belum pilih paket | `P-03 · Registrasi: Paket & Pembayaran (belum pilih paket)` | Baru masuk dari P-02 | Daftar paket berstatus Aktif, tombol bayar nonaktif | Pilih paket |
 | Paket dipilih | `P-03 · Registrasi: Paket & Pembayaran` | Satu paket dipilih | Kartu paket terpilih (border tebal primary), ringkasan harga, tombol Bayar dan Aktifkan Akun | Bayar: modal QRIS |
 | Modal QRIS | `P-03 · Modal QRIS Langganan` | Menekan Bayar dan Aktifkan Akun | Kode QR, hitung mundur, total bayar, kode referensi | Otomatis berpindah saat webhook sukses. Batal atau gagal: P-03 |
-| Pembayaran berhasil | `P-03 · Pembayaran Berhasil` | Webhook Midtrans sukses | Konfirmasi, tombol menuju dasbor | Ke dasbor: P-06 |
+| Pembayaran berhasil | `P-03 · Pembayaran Berhasil` | Webhook Midtrans sukses | Konfirmasi, tombol menuju dasbor; tanpa keterangan email | Ke dasbor: P-06 |
 | Gagal / kedaluwarsa | tidak digambar | Pembayaran ditolak atau waktu habis | Tampilan gagal dan kedaluwarsa (Sprint 1) | Kembali ke P-03, coba lagi |
 
 Aturan:
@@ -100,6 +107,8 @@ Aturan:
 ---
 
 ## 6. Email
+
+Email kode verifikasi ("Kode verifikasi Ordexa") dikirim dari P-02.
 
 Email aktivasi akun dikirim setelah P-03 sukses, ke Owner, mengarah ke P-04 atau `/dashboard` (AKN-1). Tabel semua email: [produk.md](../../produk.md) 8.1.
 

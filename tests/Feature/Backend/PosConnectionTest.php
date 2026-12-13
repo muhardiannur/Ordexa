@@ -109,6 +109,17 @@ class PosConnectionTest extends BillingTestCase
         }
     }
 
+    // Cek notifikasi berkala yang menyela sebelum halaman dimuat tidak boleh menghilangkan banner dan toast sukses.
+    public function test_permintaan_latar_tidak_menghabiskan_pesan_berhasil_terhubung(): void
+    {
+        $owner = $this->hubungkan();
+        $this->tuntaskanSetup($owner);
+        $this->actingAs($owner)->getJson('/dashboard/notifikasi')->assertOk();
+
+        $halaman = $this->get('/dashboard/pos')->assertOk()->assertSee('Pawoon berhasil terhubung');
+        $this->assertSame('success', collect($halaman->viewData('banners'))->filter()->first()['jenis']);
+    }
+
     public function test_awal_belum_terhubung_menampilkan_form(): void
     {
         $this->actingAs($this->ownerAktif())->get('/dashboard/pos')
@@ -287,7 +298,7 @@ class PosConnectionTest extends BillingTestCase
 
         $this->actingAs($owner)->delete('/dashboard/pos')
             ->assertRedirect('/dashboard/pos')
-            ->assertSessionHas('toast.message', 'Integrasi Pawoon dinonaktifkan');
+            ->assertSessionMissing('toast');
 
         $baris = $this->mentah($owner);
         $this->assertNull($baris->application_id_terenkripsi);
@@ -301,6 +312,9 @@ class PosConnectionTest extends BillingTestCase
         $this->tuntaskanSetup($owner);
         $halaman = $this->get('/dashboard/pos')->assertOk()->assertViewHas('mode', 'ringkasan')->assertViewHas('secretKeyAkhir', null);
         $this->assertSame('Hubungkan Lagi', collect($halaman->viewData('banners'))->filter()->first()['actionLabel']);
+        // Kartu kredensial menyediakan isian kosong, jadi bisa dihubungkan langsung dari sana.
+        $halaman->assertSee('name="application_id"', false)->assertSee('name="secret_key"', false)
+            ->assertSee('dashboard/pos/kredensial', false)->assertDontSee('Ganti Kredensial');
 
         // Hubungkan lagi: outlet lama dipilihkan.
         $this->kredensial($owner);

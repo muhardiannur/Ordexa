@@ -19,9 +19,9 @@ use Illuminate\Support\Facades\Cache;
 use Throwable;
 
 /**
- * Terjadwal tiap 10 detik: antrekan SyncOrderStatusFromPos untuk tenant yang punya pesanan di POS
+ * Terjadwal tiap 5 detik: antrekan SyncOrderStatusFromPos untuk tenant yang punya pesanan di POS
  * yang masih ditunggu (POS-12). Tenant dengan pesanan tunai menunggu bayar dibaca tiap
- * pawoon.poll_interval_aktif detik, tenant lain tiap pawoon.poll_interval menit. TBD: KT-44.
+ * pawoon.poll_interval_aktif detik, tenant lain tiap pawoon.poll_interval_diterima detik. TBD: KT-44.
  * Integrasi yang tidak Terhubung dilewati. Sekalian menandai pengiriman ke POS yang terhenti.
  */
 class PollPosTransactions extends Command
@@ -49,10 +49,11 @@ class PollPosTransactions extends Command
         $jumlah = 0;
 
         foreach ($terhubung as $idTenant) {
-            $detik = $tenant->get($idTenant) ? (int) config('pawoon.poll_interval_aktif') : (int) config('pawoon.poll_interval') * 60;
+            $detik = (int) config($tenant->get($idTenant) ? 'pawoon.poll_interval_aktif' : 'pawoon.poll_interval_diterima');
 
             // Jeda per tenant, sedikit di bawah interval supaya jadwal yang meleset beberapa detik tidak melewatkan giliran.
-            if (! Cache::add("baca-pos:{$idTenant}", true, max(1, $detik - 2))) {
+            // Kuncinya dipisah per interval supaya pesanan tunai baru tidak ikut menunggu jeda yang lebih panjang.
+            if (! Cache::add("baca-pos:{$idTenant}:{$detik}", true, max(1, $detik - 2))) {
                 continue;
             }
 

@@ -18,6 +18,7 @@ use App\Models\Tenant;
 use App\Services\Report\SalesReport;
 use App\Support\Format;
 use App\Support\MasaLangganan;
+use App\Support\PelacakPesanan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\View\View;
@@ -133,7 +134,7 @@ class DashboardController extends Controller
             ],
             'pesananTerbaru' => $this->pesananTerbaru($dariP, $sampaiP),
             'menuTerlaris' => array_slice($hariIni['menu_terlaris'], 0, self::BARIS),
-            'menuHabis' => Menu::query()->where('tersedia', false)->count(),
+            'menuHabis' => Menu::query()->habis()->count(),
             // Grafik pendapatan mengikuti periode terpilih (per jam atau per hari), memakai ringkasan yang sama dengan KPI.
             'grafik' => $this->grafik($periode, $hariIni),
             'statusSistem' => $this->statusSistem($integrasi, $langganan, $tenant, $terkirimHariIni, $pesananHariIni),
@@ -166,7 +167,8 @@ class DashboardController extends Controller
     /** @return list<array<string, mixed>> */
     private function pesananTerbaru(Carbon $dari, Carbon $sampai): array
     {
-        return SalesReport::pesanan($dari, $sampai)->with('pembayaran')->latest('waktu_dibuat')->latest('id_pesanan')->limit(self::BARIS)->get()
+        return SalesReport::pesanan($dari, $sampai)->with('pembayaran')
+            ->withExists(['logSinkron as ditolak' => PelacakPesanan::catatanDitolak(...)])->latest('waktu_dibuat')->latest('id_pesanan')->limit(self::BARIS)->get()
             ->map(fn (Order $p): array => [
                 'id_pesanan' => $p->id_pesanan,
                 'kode_pesanan' => $p->kode_pesanan,
@@ -174,8 +176,8 @@ class DashboardController extends Controller
                 'total' => $p->total_harga,
                 'metode' => ($p->pembayaran->firstWhere('status_pembayaran', PaymentStatus::Dibayar)?->metode ?? PaymentMethod::Tunai)->label(),
                 'waktu' => $p->waktu_dibuat,
-                // Status pesanan (Pesanan Diterima atau Selesai), sama dengan kolom Status di T-02.
-                'status' => $p->status_pesanan,
+                // Status pesanan, sama dengan kolom Status di T-02. Lunas tetapi dibatalkan kasir tampil Dibatalkan (KT-46).
+                'status' => $p->ditolak ? OrderStatus::Dibatalkan : $p->status_pesanan,
             ])->all();
     }
 

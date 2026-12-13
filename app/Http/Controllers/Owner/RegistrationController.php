@@ -12,6 +12,7 @@ use App\Models\Subscription;
 use App\Models\SubscriptionPlan;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\Auth\KodeVerifikasiEmail;
 use App\Services\Billing\SubscriptionBilling;
 use App\Services\Midtrans\MidtransException;
 use App\Support\LoginAccess;
@@ -28,6 +29,7 @@ use Illuminate\View\View;
 /**
  * P-01 Landing, P-02 dan P-03 Registrasi.
  * P-03 mengenali akun dari P-02 lewat sesi "daftar.tenant", tanpa masuk (I-16, TBD: KT-20).
+ * Email harus diverifikasi dengan kode sebelum P-03 bisa dipakai.
  */
 class RegistrationController extends Controller
 {
@@ -40,10 +42,11 @@ class RegistrationController extends Controller
     /** Nilai pilihan "Coba gratis" di P-03, pengganti id_paket. */
     private const COBA = 'coba';
 
-    // Layanan penagihan dan pengatur tenant aktif.
+    // Layanan penagihan, pengatur tenant aktif, dan kode verifikasi email.
     public function __construct(
         private readonly SubscriptionBilling $billing,
         private readonly TenantContext $konteks,
+        private readonly KodeVerifikasiEmail $kode,
     ) {}
 
     /** P-01: hanya paket berstatus Aktif, termurah lebih dulu. */
@@ -64,13 +67,31 @@ class RegistrationController extends Controller
     public function account(Request $request): View
     {
         $tenant = $this->pendaftar($request);
+        $verifikasi = null;
 
-        if ($tenant?->status === TenantStatus::MenungguPembayaran && ! $request->session()->hasOldInput()) {
+        if ($tenant?->status === TenantStatus::MenungguPembayaran) {
             $owner = $this->owner($tenant);
-            $request->session()->now('_old_input', ['nama_usaha' => $tenant->nama_usaha, 'nama' => $owner?->nama, 'email' => $owner?->email]);
+
+            if (! $request->session()->hasOldInput('email')) {
+                $request->session()->now('_old_input', ['nama_usaha' => $tenant->nama_usaha, 'nama' => $owner?->nama, 'email' => $owner?->email]);
+            }
+
+            // Email belum terbukti: tampilkan modal kode di atas form.
+            // Galat isian form (bukan kode) didahulukan supaya tidak tertutup modal.
+            $galat = $request->session()->get('errors');
+
+            if ($owner !== null && $owner->email_terverifikasi_pada === null && (! $galat?->any() || $galat->has('kode'))) {
+                $hasil = $this->kode->siapkan($owner);
+                $verifikasi = [
+                    'email' => $owner->email,
+                    'jeda' => $this->kode->jedaDetik($owner),
+                    'galat' => $galat?->first('kode') ?: $this->pesanKirim($hasil),
+                    'info' => $request->session()->get('kode_info'),
+                ];
+            }
         }
 
-        return view('owner.register.account');
+        return view('owner.register.account', ['verifikasi' => $verifikasi]);
     }
 
     /** P-02: simpan Owner dan tenant "menunggu pembayaran", lalu ke P-03. */
@@ -97,8 +118,14 @@ class RegistrationController extends Controller
                 $tenant->save();
 
                 $owner->fill(['nama' => $data['nama'], 'email' => $data['email'], 'kata_sandi_hash' => $data['password']])
-                    ->forceFill(['id_tenant' => $tenant->getKey(), 'peran' => UserRole::Owner])
-                    ->save();
+                    ->forceFill(['id_tenant' => $tenant->getKey(), 'peran' => UserRole::Owner]);
+
+                // Email diganti: harus dibuktikan lagi.
+                if ($owner->isDirty('email')) {
+                    $owner->forceFill(['email_terverifikasi_pada' => null]);
+                }
+
+                $owner->save();
 
                 return $tenant;
             });
@@ -112,7 +139,54 @@ class RegistrationController extends Controller
         // Ingat pendaftar ini untuk langkah pilih paket.
         $request->session()->put('daftar.tenant', $tenant->getKey());
 
+        // Email yang belum terbukti dialihkan lagi ke P-02, di sana kodenya dikirim.
         return redirect()->route('register.plan');
+    }
+
+    /** P-02: cocokkan kode dari modal verifikasi email. */
+    public function verify(Request $request): RedirectResponse
+    {
+        $owner = $this->belumTerverifikasi($request);
+
+        if ($owner === null) {
+            return redirect()->route('register.plan');
+        }
+
+        // teks sendiri: tidak ada di Figma
+        // Galat tanpa withInput supaya isian form di belakang modal tetap utuh.
+        $kode = preg_replace('/\s+/', '', (string) $request->input('kode'));
+
+        if (! preg_match('/^\d{6}$/', $kode)) {
+            return redirect()->route('register.account')->withErrors(['kode' => 'Masukkan 6 angka kode verifikasi.']);
+        }
+
+        $pesan = match ($this->kode->periksa($owner, $kode)) {
+            KodeVerifikasiEmail::BENAR => null,
+            KodeVerifikasiEmail::SALAH => 'Kode salah. Sisa '.$this->kode->sisaPercobaan($owner).' percobaan.',
+            KodeVerifikasiEmail::HABIS => 'Terlalu banyak percobaan. Tekan Kirim ulang untuk kode baru.',
+            default => 'Kode sudah kedaluwarsa. Tekan Kirim ulang untuk kode baru.',
+        };
+
+        return $pesan === null
+            ? redirect()->route('register.plan')
+            : redirect()->route('register.account')->withErrors(['kode' => $pesan]);
+    }
+
+    /** P-02: tombol "Kirim ulang" di modal verifikasi email. */
+    public function resendCode(Request $request): RedirectResponse
+    {
+        $owner = $this->belumTerverifikasi($request);
+
+        if ($owner === null) {
+            return redirect()->route('register.plan');
+        }
+
+        $hasil = $this->kode->kirim($owner);
+
+        // teks sendiri: tidak ada di Figma
+        return $hasil === KodeVerifikasiEmail::TERKIRIM
+            ? redirect()->route('register.account')->with('kode_info', 'Kode baru sudah dikirim.')
+            : redirect()->route('register.account')->withErrors(['kode' => $this->pesanKirim($hasil)]);
     }
 
     /** P-03: pilih paket, modal QRIS (flash "bayar"), atau Pembayaran Berhasil. */
@@ -138,6 +212,11 @@ class RegistrationController extends Controller
             return redirect()->route('login')->withErrors(['auth' => __('auth.tenant_inactive')]);
         }
 
+        // Paket baru bisa dipilih setelah email terbukti.
+        if ($this->belumTerverifikasi($request) !== null) {
+            return redirect()->route('register.account');
+        }
+
         // Siapkan data modal QRIS bila tombol bayar baru saja ditekan.
         $payment = null;
         if ($id = $request->session()->get('bayar')) {
@@ -155,6 +234,10 @@ class RegistrationController extends Controller
 
         if ($tenant?->status !== TenantStatus::MenungguPembayaran) {
             return redirect()->route('register.plan');
+        }
+
+        if ($this->belumTerverifikasi($request) !== null) {
+            return redirect()->route('register.account');
         }
 
         // Masa coba gratis langsung aktif tanpa QRIS.
@@ -235,6 +318,31 @@ class RegistrationController extends Controller
         $id = $request->session()->get('daftar.tenant');
 
         return $id === null ? null : Tenant::query()->find($id);
+    }
+
+    // Owner yang sedang mendaftar dan emailnya belum terbukti; kosong bila tidak ada.
+    private function belumTerverifikasi(Request $request): ?User
+    {
+        $tenant = $this->pendaftar($request);
+
+        if ($tenant?->status !== TenantStatus::MenungguPembayaran) {
+            return null;
+        }
+
+        $owner = $this->owner($tenant);
+
+        return $owner?->email_terverifikasi_pada === null ? $owner : null;
+    }
+
+    // Pesan bila email kode tidak jadi dikirim; kosong bila terkirim. teks sendiri: tidak ada di Figma
+    private function pesanKirim(string $hasil): ?string
+    {
+        return match ($hasil) {
+            KodeVerifikasiEmail::GAGAL => 'Email belum bisa dikirim. Periksa koneksi lalu tekan Kirim ulang.',
+            KodeVerifikasiEmail::BATAS => 'Terlalu sering meminta kode. Coba lagi dalam satu jam.',
+            KodeVerifikasiEmail::TUNGGU => 'Tunggu sebentar sebelum meminta kode baru.',
+            default => null,
+        };
     }
 
     // Akun pertama tenant dianggap Owner-nya.

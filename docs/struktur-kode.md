@@ -192,7 +192,7 @@ app/Http/Controllers/
   - `customer/payment/qris`: `order`, `payment` (`total, referensi, sisa_detik, qr_svg, qr_url, status_url, unduh_url`). `status_url` membalas `{status, tujuan}`; bila `tujuan` terisi, pindah ke sana. `cash`: `order`. `failed`: `order`, `jenis` (`gagal` atau `kedaluwarsa`). Ketiganya juga menerima `urlMenu`.
   - `customer/error`: `jenis` (`qr`, `tutup`, `nonaktif`), untuk `tutup` juga `namaUsaha` dan `bukaLagi`.
   - Isian: tambah ke keranjang `id_menu, opsi[], jumlah, catatan`; ubah baris `jumlah, catatan`; checkout `email, metode (qris|tunai), catatan`. Galat: `keranjang`, `baris.{kunci}`, `bayar`.
-  - `customer/order-status`: `order`, `pelacak` (`judul, langkah_aktif 0-3 atau null, langkah[label, waktu], metode, status_bayar, tercatat_di_pos, lunas, selesai`), `jumlahItem`, `statusUrl`, `urlBayar`, `urlStruk`, `urlMenu`, `urlRiwayat`. `statusUrl` membalas data yang sama ditambah `jam` per langkah; berhenti memeriksa bila `selesai`. Jeda tampil 5 detik sebelum langkah 3 dikerjakan di controller (waktu pertama tampil disimpan di sesi); halaman hanya memuat ulang saat langkah berubah. `customer/receipt` dengan `?dari=email` tanpa akses diarahkan ke C-12. Email struk menerima `struk` dan `url`.
+  - `customer/order-status`: `order`, `pelacak` (`judul, langkah_aktif 0-4 atau null, langkah[label, waktu], metode, status_bayar, tercatat_di_pos, lunas, diterima_kasir, selesai`), `jumlahItem`, `statusUrl`, `urlBayar`, `urlStruk`, `urlMenu`, `urlRiwayat`. `statusUrl` membalas data yang sama ditambah `jam` per langkah; berhenti memeriksa bila `selesai`. Jeda tampil 5 detik sebelum langkah 3 dikerjakan di controller (waktu pertama tampil disimpan di sesi); halaman hanya memuat ulang saat langkah berubah. `customer/receipt` dengan `?dari=email` tanpa akses diarahkan ke C-12. Email struk menerima `struk` dan `url`.
   - `customer/receipt`: `order`, `struk` (`nama_usaha, alamat, kode_pesanan, meja, waktu, metode, lunas, status_bayar, items[jumlah, nama_menu, opsi, catatan, subtotal], total, catatan`), `statusStruk`, `urlRiwayat`.
   - `customer/history/index`: `transaksi` (`kode_pesanan, waktu, total, metode, status lunas|dibatalkan, url`), `email` (null bila belum lewat tautan), `filter` (`status, periode hari_ini|7|30, dari, sampai`), `urlMenu`, `urlAkses`. `history/access`: `state` (`awal|terkirim|kedaluwarsa`), `email`, `jeda` (detik), `urlMenu`.
 - Data pesanan Owner (`Owner\OrderController`): baris = `id_pesanan, kode_pesanan, waktu, meja, jumlah_item, ringkasan_item, total, metode, lunas, status, sinkron, gagal`, di T-02 ditambah `baru`; T-02 juga `tab, tabs, filter (q, meja, pos, dari, sampai), daftarMeja`. Penanda baru memakai patokan saat T-02 dibuka tanpa query, jadi tautan ke T-02 dari menu jangan membawa query.
@@ -208,7 +208,8 @@ app/Http/Middleware/
 ├── EnsureSubscriptionActive.php  # alias subscription.active
 ├── EnsurePlanFeature.php         # alias fitur:<nama>: 404 bila fitur tidak ada di paket tenant (KT-10)
 ├── EnsurePosConnected.php        # alias pos.connected: tolak impor menu bila POS belum terhubung
-└── EnsureRole.php                # alias role:super-admin / role:owner
+├── EnsureRole.php                # alias role:super-admin / role:owner
+└── PertahankanPesanSekali.php    # grup web: fetch JSON di latar tidak menghabiskan toast, banner, dan galat
 ```
 
 - Isolasi tenant tidak hanya dari middleware: model memakai global scope `BelongsToTenant` ([data-dan-status.md](data-dan-status.md) 1.1). Middleware adalah lapisan tambahan di level request.
@@ -233,6 +234,8 @@ app/Services/
 │   ├── PawoonProductService.php       # cache produk: GET /products, /products/{id}/variants, /products/categories (impor menu dan pemetaan); baca Opsi Tambahan (modifier-groups)
 │   ├── PawoonOrderService.php         # POST /orders (Submit Order)
 │   └── PawoonTransactionService.php   # GET /transactions untuk polling status (POS-12)
+├── Auth/
+│   └── KodeVerifikasiEmail.php        # P-02: kode 6 angka verifikasi email (hash di cache, batas salah dan kirim)
 ├── Billing/
 │   └── SubscriptionBilling.php        # P-03 dan T-13: buat percobaan bayar, data modal QRIS, aktivasi setelah lunas
 ├── Midtrans/
@@ -305,11 +308,14 @@ app/Jobs/
 ├── Middleware/UseTenant.php    # memasang tenant aktif selama job (Job menyimpan id_tenant)
 ├── SendOrderToPos.php          # POS-6, POS-7; retry berjeda bertahap sampai batas waktu (POS-9); idempoten (POS-10). `antrekan()` menandai Mengirim lalu dispatch; `sekali` untuk kirim ulang manual
 ├── ResendDigitalReceipt.php    # PAY-6, PAY-7: kirim struk pertama, ulangan otomatis, dan permintaan dari C-09
-└── SyncOrderStatusFromPos.php  # POS-12: per tenant, di-dispatch PollPosTransactions; GET /transactions (konfirmasi tunai, dihapus kasir, selesai)
+├── SyncOrderStatusFromPos.php  # POS-12: per tenant, di-dispatch PollPosTransactions; GET /transactions (konfirmasi tunai, dihapus kasir, selesai)
+├── LengkapiFotoMenu.php        # MNU-7: foto menu yang tidak selesai diunduh dalam permintaan impor atau Perbarui Produk
+└── SyncProductStockFromPos.php # KT-117: per tenant; GET /products lalu salin stok ke pos_products; dipicu PollProductStock dan sesudah pesanan terkirim atau tunai dikonfirmasi
 
 app/Notifications/
 ├── NewOrderNotification.php              # T-15 "Pesanan baru"
 ├── OrderSyncFailedNotification.php       # T-15 "Gagal terkirim ke POS"
+├── OrderRejectedNotification.php         # T-15 pesanan lunas dibatalkan kasir, perlu refund manual (KT-46)
 ├── SubscriptionReminderNotification.php  # T-15 + email: pengingat jatuh tempo & masuk Masa Tenggang (AKN-6)
 └── MenuUnmappedNotification.php          # T-15 "Menu belum punya produk POS" [Usulan: tidak ada di dokumen asal]
 
@@ -319,16 +325,17 @@ app/Console/Commands/
 ├── CancelExpiredOrders.php      # ordexa:batalkan-pesanan, tiap menit; pesanan QRIS yang lewat batas menjadi Dibatalkan
 ├── CheckSubscriptionStatus.php  # ordexa:periksa-langganan, harian 01:00; transisi aktif → masa_tenggang → berakhir, memicu SubscriptionReminderNotification (satu kali per langganan dan tahap)
 ├── NotifyUnmappedMenus.php      # ordexa:ingatkan-menu-belum-terhubung, harian 09:00; MenuUnmappedNotification bila ada menu tanpa produk POS
-├── PollPosTransactions.php      # ordexa:baca-transaksi-pos, terjadwal tiap 10 detik; dispatch SyncOrderStatusFromPos per tenant terhubung sesuai interval adaptif; menandai pengiriman POS yang terhenti Gagal
+├── PollProductStock.php         # ordexa:baca-stok-pos, terjadwal tiap 15 detik (KT-117); dispatch SyncProductStockFromPos per tenant terhubung yang punya menu terpetakan
+├── PollPosTransactions.php      # ordexa:baca-transaksi-pos, terjadwal tiap 5 detik; dispatch SyncOrderStatusFromPos per tenant terhubung sesuai interval adaptif; menandai pengiriman POS yang terhenti Gagal
 └── RefreshPosTokens.php         # harian; perpanjang token Pawoon yang mendekati kedaluwarsa; gagal → status koneksi Gagal
 ```
 
 - **Job** untuk apa pun yang harus bisa diulang otomatis, supaya gagal kirim tidak memblokir respons ke Customer.
 - **Notification** untuk mengisi T-15 (dan email bila perlu).
 - **Command terjadwal** untuk evaluasi berkala yang bukan retry.
-- Interval `PollPosTransactions`: jadwal tiap 10 detik, lalu per tenant `config('pawoon.poll_interval_aktif')` (10 detik, ada pesanan tunai menunggu bayar) atau `config('pawoon.poll_interval')` (1 menit, tidak ada), KT-44. Butuh `schedule:work` atau cron `schedule:run` tiap menit.
+- Interval `PollPosTransactions`: jadwal tiap 5 detik, lalu per tenant `config('pawoon.poll_interval_aktif')` (5 detik, ada pesanan tunai menunggu bayar) atau `config('pawoon.poll_interval_diterima')` (5 detik, hanya menunggu konfirmasi kasir), KT-44. Butuh `schedule:work` atau cron `schedule:run` tiap menit.
 - Job dan Command yang terikat tenant memasang konteks tenant sendiri karena tidak ada sesi; aturannya di [data-dan-status.md](data-dan-status.md) 1.1.
-- Mailable (`app/Mail/`) untuk email aktivasi, reset kata sandi, konfirmasi email baru serta pemberitahuan ganti email dan ganti kata sandi (T-16), struk digital (juga kirim ulang), tautan akses riwayat, dan pengingat langganan; templatenya di `resources/views/emails/` memakai Markdown Mail dengan tema tunggal (10.2 aturan 12).
+- Mailable (`app/Mail/`) untuk email kode verifikasi (dikirim langsung), aktivasi, reset kata sandi, konfirmasi email baru serta pemberitahuan ganti email dan ganti kata sandi (T-16), struk digital (juga kirim ulang), tautan akses riwayat, dan pengingat langganan; templatenya di `resources/views/emails/` memakai Markdown Mail dengan tema tunggal (10.2 aturan 12).
 
 ---
 
@@ -399,7 +406,7 @@ resources/views/
 │   ├── dashboard.blade.php    # shell Owner dan Super Admin (sidebar + top bar sesuai peran), termasuk P-06
 │   └── customer.blade.php     # shell mobile Customer (frame 480px)
 ├── components/                # 116 komponen dalam subfolder per section Figma, rincian di 10.1
-├── emails/                    # template email (Markdown Mail + tema tunggal, 10.2 aturan 12): activation, password-reset, new-email-verification, account-email-changed, password-changed (T-16), receipt, history-access, subscription-reminder
+├── emails/                    # template email (Markdown Mail + tema tunggal, 10.2 aturan 12): registration-code, activation, password-reset, new-email-verification, account-email-changed, password-changed (T-16), receipt, history-access, subscription-reminder
 ├── errors/                    # 404, 403, 419, 429, 500 + page.blade.php (kerangka): layout auth centered + empty-state
 ├── auth/
 │   ├── login.blade.php            # P-04
@@ -725,7 +732,7 @@ Daftar lengkap kunci data ada di komentar kepala tiap view. Nama kunci mengikuti
 | Halaman | View | Data dan flash | Form (POST) | Galat |
 |---|---|---|---|---|
 | P-01 | `owner.landing` | `plans` (hanya paket aktif) | — | — |
-| P-02 | `owner.register.account` | — | `/daftar`: `nama_usaha`, `nama`, `email`, `password`, `setuju` | per field |
+| P-02 | `owner.register.account` | `verifikasi` (null atau `email`, `jeda`, `galat`, `info`) | `/daftar`: `nama_usaha`, `nama`, `email`, `password`, `setuju`; `/daftar/verifikasi`: `kode`; `/daftar/verifikasi/kirim-ulang` | per field, `kode` |
 | P-03 | `owner.register.plan` | `plans`, `selected`, `payment`, `success` | `/daftar/paket`: `id_paket` | `id_paket`, `payment` |
 | P-04 | `auth.login` | — | `/masuk`: `email`, `password` | `auth` (alert), `email`, `password` |
 | P-05 | `auth.forgot-password` | flash `reset_email` | `/lupa-sandi`: `email` | `email`, `reset_gagal`, `reset_ditunda` |
@@ -751,8 +758,9 @@ Unduh bukti (T-13): `invoices[].unduh_url` membalas berkas dengan `Content-Dispo
 
 | Email | View | Data | Subjek (diatur Mailable) |
 |---|---|---|---|
-| Aktivasi akun (AKN-1) | `emails.activation` | `ownerName`, `businessName`, `email`, `url` (dasbor) | "Akun Ordexa kamu sudah aktif" |
+| Aktivasi akun (AKN-1) | `emails.activation` | `ownerName`, `businessName`, `url` (dasbor) | "Akun Ordexa kamu sudah aktif" |
 | Reset kata sandi (AKN-5) | `emails.password-reset` | `url` (P-07 + token), `expiresInMinutes` | "Atur ulang kata sandi Ordexa" |
+| Kode verifikasi email (AKN-1) | `emails.registration-code` | `ownerName`, `code`, `expiresInMinutes` | "Kode verifikasi Ordexa" |
 | Konfirmasi email baru (AKN-7), ke email baru | `emails.new-email-verification` | `ownerName`, `newEmail`, `url` (signed URL T-16), `expiresInMinutes` | "Konfirmasi email masuk Ordexa" |
 | Email masuk diganti (AKN-7), ke email lama | `emails.account-email-changed` | `ownerName`, `oldEmail`, `newEmail`, `changedAt` | "Email masuk Ordexa kamu diganti" |
 | Kata sandi diganti (AKN-7) | `emails.password-changed` | `ownerName`, `changedAt`, `resetUrl` (P-05) | "Kata sandi Ordexa kamu diganti" |
@@ -770,7 +778,7 @@ Unduh bukti (T-13): `invoices[].unduh_url` membalas berkas dengan `Content-Dispo
 ```text
 config/
 ├── ordexa.php     # akun awal seeder (SEED_ADMIN_EMAIL, SEED_PASSWORD)
-├── pawoon.php     # base_url (PAWOON_BASE_URL = https://open-api.pawoon.com; tanpa sandbox), timeout (PAWOON_TIMEOUT), retry_delays dan retry_deadline (PAWOON_RETRY_DELAYS, PAWOON_RETRY_DEADLINE, TBD KT-42), poll_interval, poll_interval_aktif, poll_jendela_jam, dan status_selesai (PAWOON_POLL_INTERVAL, PAWOON_POLL_INTERVAL_AKTIF, PAWOON_POLL_JENDELA_JAM, PAWOON_STATUS_SELESAI, TBD KT-44), fake (PAWOON_FAKE: pakai respons tiruan tests/Fixtures/pawoon/); kredensial dan token tenant ada di tabel integrasi_pos, bukan di sini
+├── pawoon.php     # base_url (PAWOON_BASE_URL = https://open-api.pawoon.com; tanpa sandbox), timeout (PAWOON_TIMEOUT), retry_delays dan retry_deadline (PAWOON_RETRY_DELAYS, PAWOON_RETRY_DEADLINE, TBD KT-42), poll_interval_diterima, poll_interval_aktif, poll_jendela_jam, status_batal, dan status_selesai (PAWOON_POLL_INTERVAL_DITERIMA, PAWOON_POLL_INTERVAL_AKTIF, PAWOON_POLL_JENDELA_JAM, PAWOON_STATUS_SELESAI, PAWOON_STATUS_BATAL, TBD KT-44), fake (PAWOON_FAKE: pakai respons tiruan tests/Fixtures/pawoon/); kredensial dan token tenant ada di tabel integrasi_pos, bukan di sini
 └── midtrans.php   # server_key, client_key, is_production (MIDTRANS_SERVER_KEY, MIDTRANS_CLIENT_KEY, MIDTRANS_IS_PRODUCTION; false = sandbox), qris_expiry dalam menit (MIDTRANS_QRIS_EXPIRY, TBD KT-31), fake (MIDTRANS_FAKE: respons tiruan tests/Fixtures/midtrans/)
 ```
 

@@ -73,10 +73,6 @@
         </form>
 
 
-        @if ($kategoriMenu === [])
-            <p class="text-body-sm text-text-secondary">Belum ada kategori. Tambahkan kategori pertama, lalu pilih saat membuat menu.</p>
-        @endif
-
         {{-- Satu baris per kategori (komponen Baris Kategori): nama dan jumlah menu, atau isian ubah nama. --}}
         <ul class="flex flex-col divide-y divide-border-default">
             @foreach ($kategoriMenu as $k)
@@ -84,7 +80,7 @@
             @endforeach
         </ul>
 
-        @if ($posTerhubung)
+        @if ($posTerhubung && $kategoriMenu !== [])
             <p class="text-caption text-text-muted">Kategori dari Pawoon boleh diubah namanya. Perubahan hanya berlaku di Ordexa.</p>
         @endif
     </div>

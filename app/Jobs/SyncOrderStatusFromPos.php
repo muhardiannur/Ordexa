@@ -10,21 +10,25 @@ use App\Jobs\Middleware\UseTenant;
 use App\Models\Order;
 use App\Models\PosIntegration;
 use App\Models\SyncLog;
+use App\Notifications\OrderRejectedNotification;
 use App\Services\Order\PembayaranPesanan;
 use App\Services\Pawoon\PawoonException;
 use App\Services\Pawoon\PawoonTransactionService;
+use App\Support\NotifikasiOwner;
+use App\Support\PelacakPesanan;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
  * Baca status pesanan satu tenant dari POS (POS-12), dipicu PollPosTransactions. Satu kali baca
  * transaksi dalam jendela waktu, lalu tiap pesanan yang sudah masuk POS dicocokkan lewat id_pesanan_pos:
- * - tunai menunggu bayar: kasir menerima pembayaran -> lunas; kasir menghapus -> Dibatalkan (KT-41)
- * - Pesanan Diterima: transaksi ditutup di POS -> Selesai (TBD: KT-44)
+ * - tunai menunggu bayar: kasir menekan terima -> dicatat saja, pelanggan diberi tahu; transaksi diselesaikan ->
+ *   lunas lalu Selesai (KT-43); kasir membatalkan -> Dibatalkan (KT-41)
+ * - Pesanan Diterima: kasir menekan terima atau transaksi ditutup di POS -> Selesai (TBD: KT-44); dibatalkan
+ *   kasir -> status tetap, pelanggan dan Owner diberi tahu (KT-46)
  * Pesanan yang tidak ditemukan di jendela dibiarkan; ketiadaan di daftar bukan bukti dihapus.
  */
 class SyncOrderStatusFromPos implements ShouldQueue
@@ -84,9 +88,7 @@ class SyncOrderStatusFromPos implements ShouldQueue
 
             // Satu pesanan bermasalah tidak boleh menghentikan yang lain.
             try {
-                $this->periksa($p, $data, $integrasi, $transaksi, $pembayaran);
-            } catch (PawoonException $e) {
-                Log::warning('pos.baca_pesanan_gagal', ['id_pesanan' => $p->getKey(), 'galat' => $e->getMessage()]);
+                $this->periksa($p, $data, $pembayaran);
             } catch (Throwable $e) {
                 report($e);
             }
@@ -95,9 +97,11 @@ class SyncOrderStatusFromPos implements ShouldQueue
 
     // Terapkan apa yang dilakukan kasir pada satu transaksi.
     /** @param  array<string, mixed>  $data */
-    private function periksa(Order $pesanan, array $data, PosIntegration $integrasi, PawoonTransactionService $transaksi, PembayaranPesanan $pembayaran): void
+    private function periksa(Order $pesanan, array $data, PembayaranPesanan $pembayaran): void
     {
         $dihapus = PawoonTransactionService::dihapus($data);
+        $diterima = PawoonTransactionService::diterima($data);
+        $selesai = PawoonTransactionService::selesai($data);
 
         if ($pesanan->status_pesanan === OrderStatus::MenungguPembayaranTunai) {
             if ($dihapus) {
@@ -108,26 +112,40 @@ class SyncOrderStatusFromPos implements ShouldQueue
                 return;
             }
 
-            // Panggilan pembayaran hanya untuk transaksi yang masih menunggu bayar (KT-43).
-            $baris = $transaksi->pembayaran($integrasi, (string) $pesanan->id_pesanan_pos);
+            // Uang baru dianggap diterima saat kasir menyelesaikan transaksinya, bukan saat menekan terima (KT-43).
+            // Baris pembayaran di POS tidak dipakai: Pawoon mencatat `payment` kiriman Ordexa lunas sejak pesanan masuk.
+            if (! $selesai) {
+                // Baru diterima: dicatat sekali supaya pelanggan tahu pesanannya sudah di tangan kasir.
+                if ($diterima && ! PelacakPesanan::diterimaKasir($pesanan)) {
+                    $this->catat($pesanan, PelacakPesanan::CATATAN_DITERIMA);
+                }
 
-            if ($baris !== [] && $pembayaran->konfirmasiTunai($pesanan, PawoonTransactionService::waktuBayar($baris))) {
-                $this->catat($pesanan, 'Kasir menerima pembayaran tunai.');
+                return;
             }
 
-            return;
+            if (! $pembayaran->konfirmasiTunai($pesanan)) {
+                return;
+            }
+
+            $this->catat($pesanan, 'Kasir menerima pembayaran tunai.');
+            // Pesanan tunai baru mengurangi stok di POS setelah transaksinya selesai (KT-117).
+            rescue(fn () => SyncProductStockFromPos::dispatch($this->idTenant)->delay(now()->addSeconds(5)));
         }
 
-        // Pesanan Diterima: uangnya sudah masuk, jadi dihapus kasir hanya dicatat sekali untuk refund manual (KT-46).
+        // Uangnya sudah masuk, jadi status tidak diubah. Sekali saja: dicatat, pelanggan dan Owner diberi tahu
+        // supaya uangnya dikembalikan manual (KT-46).
         if ($dihapus) {
-            if (Cache::add("hapus-lunas:{$pesanan->getKey()}", true, now()->addDay())) {
+            if (! PelacakPesanan::ditolakKasir($pesanan)) {
+                $this->catat($pesanan, PelacakPesanan::CATATAN_DITOLAK);
                 Log::warning('pos.transaksi_dihapus_setelah_lunas', ['id_pesanan' => $pesanan->getKey()]);
+                rescue(fn () => NotifikasiOwner::kirim(new OrderRejectedNotification($pesanan->kode_pesanan, $pesanan->total_harga)));
             }
 
             return;
         }
 
-        if (PawoonTransactionService::selesai($data) && $pembayaran->selesaikan($pesanan)) {
+        // QRIS sudah lunas, jadi menekan terima sudah menutup pesanan.
+        if (($selesai || $diterima) && $pembayaran->selesaikan($pesanan)) {
             $this->catat($pesanan, 'Transaksi ditutup di POS.');
         }
     }

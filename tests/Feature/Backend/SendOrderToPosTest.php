@@ -25,7 +25,7 @@ class SendOrderToPosTest extends PosSyncTestCase
         SendOrderToPos::dispatchSync((int) $pesanan->id_tenant, (int) $pesanan->getKey(), $sekali, $mulai);
     }
 
-    public function test_qris_lunas_dikirim_dengan_pembayaran_dan_langsung_terkonfirmasi(): void
+    public function test_qris_lunas_dikirim_dengan_pembayaran_dan_diterima_manual(): void
     {
         $pesanan = $this->pesanQrisLunas();
         $integrasi = $this->integrasi();
@@ -34,7 +34,7 @@ class SendOrderToPosTest extends PosSyncTestCase
         $this->assertSame($pesanan->kode_pesanan, $isi['receipt_code']);
         $this->assertSame($integrasi->id_outlet_pos, $isi['outlet_id']);
         $this->assertSame($integrasi->id_tipe_penjualan_pos, $isi['company_sales_type_id']);
-        $this->assertSame('auto', $isi['feature_flags']['order_accepted_type']);
+        $this->assertSame('manual', $isi['feature_flags']['order_accepted_type']);
         $this->assertSame(['amount' => 20000, 'method' => 'others', 'company_payment_method_id' => $integrasi->id_metode_bayar_qris_pos], $isi['payment']);
         $this->assertSame('Meja 01', $isi['customer_name']);
         $this->assertSame('Meja 01', $isi['notes']);
@@ -60,7 +60,8 @@ class SendOrderToPosTest extends PosSyncTestCase
         $isi = $this->kiriman();
 
         $this->assertSame('manual', $isi['feature_flags']['order_accepted_type']);
-        $this->assertArrayNotHasKey('payment', $isi);
+        // Pawoon mewajibkan blok payment; tunai dikirim sebagai cash dan menunggu Accept kasir.
+        $this->assertSame(['amount' => 20000, 'method' => 'cash'], $isi['payment']);
         $this->assertSame(OrderStatus::MenungguPembayaranTunai, $pesanan->status_pesanan);
         $this->assertSame(PosSyncStatus::Berhasil, $pesanan->status_sinkron_pos);
         $this->assertNotNull($pesanan->id_pesanan_pos);
