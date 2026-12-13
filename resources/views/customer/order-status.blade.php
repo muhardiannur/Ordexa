@@ -8,15 +8,28 @@
     $total = \App\Support\Format::rupiah($order->total_harga);
     $tunai = $pelacak['metode'] === \App\Enums\PaymentMethod::Tunai;
 
-    // Judul kartu ditentukan langkah aktif; kalimatnya beda antara QRIS dan tunai.
-    [$status, $penjelasan] = match ($aktif) {
-        null => [null, null],
-        0 => ['meneruskan', 'Kami sedang meneruskan pesananmu ke kasir. Tunggu sebentar, lalu bayar di kasir.'],
-        1 => ['menunggu', $urlBayar
+    // Urutan tunai: diterima dulu, baru dibayar. QRIS kebalikannya.
+    $status = match ($aktif) {
+        null => null,
+        0 => 'meneruskan',
+        1 => 'menunggu',
+        2 => $tunai ? 'diterima' : 'berhasil',
+        3 => $tunai ? 'berhasil' : 'diterima',
+        default => 'selesai',
+    };
+
+    // Kalimat di kartu, beda antara QRIS dan tunai.
+    $penjelasan = match ($status) {
+        null => null,
+        'meneruskan' => 'Kami sedang meneruskan pesananmu ke kasir. Tunggu sebentar, lalu bayar di kasir.',
+        'menunggu' => $urlBayar
             ? 'Selesaikan pembayaran QRIS supaya pesananmu diteruskan ke kasir.'
-            : "Bayar {$total} di kasir dan sebutkan kode pesanan {$order->kode_pesanan}."],
-        2 => ['berhasil', $tunai ? 'Pembayaranmu di kasir sudah tercatat. Tunggu sebentar ya.' : 'Pesananmu sedang diteruskan ke kasir.'],
-        default => ['diterima', 'Pesananmu sudah diterima kasir. Tunggu di mejamu ya.'],
+            : "Bayar {$total} di kasir dan sebutkan kode pesanan {$order->kode_pesanan}.",
+        'diterima' => $tunai
+            ? "Silakan bayar {$total} di kasir. Status berubah dalam beberapa menit."
+            : 'Pesananmu sudah sampai di kasir. Tunggu konfirmasinya ya.',
+        'berhasil' => $tunai ? 'Pembayaranmu di kasir sudah tercatat. Tunggu sebentar ya.' : 'Pesananmu sedang diteruskan ke kasir.',
+        default => 'Pesananmu sudah dikonfirmasi kasir. Tunggu di mejamu ya.',
     };
 
     // Jam hanya ada pada langkah yang sudah tercapai.
@@ -47,7 +60,10 @@
                 this.pengatur = setTimeout(async () => {
                     try {
                         const balasan = await fetch(@js($statusUrl), { headers: { Accept: 'application/json' } });
-                        if (balasan.ok && (await balasan.json()).langkah_aktif !== @js($aktif)) return window.location.reload();
+                        if (balasan.ok) {
+                            const data = await balasan.json();
+                            if (data.langkah_aktif !== @js($aktif)) return window.location.reload();
+                        }
                     } catch {}
                     this.tunggu();
                 }, 3000);
@@ -59,7 +75,11 @@
         }"
         class="flex flex-1 flex-col gap-8 px-5 py-6"
     >
-        @if ($aktif === null)
+        @if ($pelacak['ditolak'])
+            {{-- Sudah dibayar tetapi dibatalkan kasir: struk di bawah jadi bukti untuk minta uang kembali. --}}
+            {{-- teks sendiri: tidak ada di Figma awal --}}
+            <x-feedback.alert color="error" title="Pesanan Tidak Bisa Diproses">Kasir tidak bisa memproses pesanan {{ $order->kode_pesanan }}. Hubungi kasir untuk pengembalian uang.</x-feedback.alert>
+        @elseif ($aktif === null)
             {{-- Dibatalkan: tanpa kartu status dan pelacak. --}}
             <x-feedback.alert color="error" title="Pesanan Dibatalkan">Pesanan {{ $order->kode_pesanan }} dibatalkan. Kamu bisa memesan lagi dari menu.</x-feedback.alert>
         @else
@@ -69,21 +89,21 @@
                 <h2 class="text-body-sm-strong text-text-primary">Perjalanan pesanan</h2>
                 <x-customer.order-tracker :steps="$langkah" :active="$aktif" />
             </section>
+        @endif
 
-            {{-- Ringkasan dan struk hanya setelah dibayar. --}}
-            @if ($pelacak['lunas'])
-                <div class="flex flex-col gap-3">
-                    <x-customer.status-summary-row :summary="$jumlahItem.' item · '.$total" :href="$urlStruk" />
-                    <p class="text-caption break-words text-text-muted">Struk dikirim ke {{ $order->email_customer }}</p>
-                </div>
-            @endif
+        {{-- Ringkasan dan struk hanya setelah dibayar. --}}
+        @if ($pelacak['lunas'])
+            <div class="flex flex-col gap-3">
+                <x-customer.status-summary-row :summary="$jumlahItem.' item · '.$total" :href="$urlStruk" />
+                <p class="text-caption break-words text-text-muted">Struk dikirim ke {{ $order->email_customer }}</p>
+            </div>
         @endif
     </div>
 
-    {{-- Aksi mengikuti state: pesan lagi, kembali bayar, atau kembali ke menu. --}}
+    {{-- Aksi mengikuti state: tambah pesanan, kembali bayar, atau pesan lagi. --}}
     <x-customer.bottom-bar>
         <x-action.button :href="$urlBayar ?? $urlMenu" variant="secondary" size="52" class="w-full">
-            {{ $aktif === null ? 'Kembali ke Menu' : ($urlBayar ? 'Kembali ke Pembayaran' : 'Tambah Pesanan') }}
+            {{ $aktif === null ? 'Pesan Lagi' : ($urlBayar ? 'Kembali ke Pembayaran' : 'Tambah Pesanan') }}
         </x-action.button>
     </x-customer.bottom-bar>
 @endsection

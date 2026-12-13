@@ -3,6 +3,7 @@
     Mengetuk baris membuka detail item (sheet). Tombol tambah langsung memasukkan menu tanpa opsi.
     row-key diisi bila menu ini hanya satu baris di keranjang, supaya stepper bisa mengubahnya;
     bila lebih dari satu baris (pilihan berbeda), pengurangan diarahkan ke keranjang.
+    stock: sisa porsi di POS (KT-117), null bila tidak dibatasi. Tombol tambah mati saat sudah tercapai.
 --}}
 @props([
     'menuId',
@@ -14,6 +15,7 @@
     'quantity' => 0,
     'rowKey' => null,
     'hasOptions' => false,
+    'stock' => null,
     'sheet',
     'tenant',
 ])
@@ -37,6 +39,11 @@
     {{-- Pojok kanan bawah: tombol tambah, stepper, atau label Habis. --}}
     <div class="absolute right-5 bottom-3 flex flex-col items-end">
         @if ($available && $quantity > 0)
+            {{-- Muncul saat porsi di keranjang sudah sebanyak stok. teks sendiri: tidak ada di Figma --}}
+            @if ($stock !== null && $quantity >= $stock)
+                <p class="pb-1 text-caption text-text-muted">Stok tinggal {{ $stock }}</p>
+            @endif
+
             <div
                 x-data="{
                     angka: @js($quantity),
@@ -60,6 +67,7 @@
             >
                 <x-form.stepper
                     :value="$quantity"
+                    :max="$stock === null ? 99 : min(99, $stock)"
                     :removable="$rowKey !== null"
                     :min="$rowKey !== null ? 1 : 0"
                     :label="'Jumlah '.$name"

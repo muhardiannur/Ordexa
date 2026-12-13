@@ -1,6 +1,7 @@
 {{--
     DS/11 Cart Item (C-03). Jumlah dan hapus langsung dikirim ke server.
     note-sheet: nama bottom sheet untuk mengisi catatan. error: item ini tidak bisa dipesan apa adanya.
+    max: batas tombol tambah. stock: sisa porsi di POS (KT-117), null bila tidak dibatasi.
 --}}
 @props([
     'name',
@@ -9,6 +10,8 @@
     'note' => null,
     'price' => null,
     'quantity',
+    'max' => 99,
+    'stock' => null,
     'noteSheet',
     'updateUrl',
     'destroyUrl',
@@ -34,12 +37,18 @@
             <p class="text-body-sm-strong text-text-primary tabular-nums">{{ $price === null ? '' : \App\Support\Format::rupiah($price) }}</p>
             <x-form.stepper
                 :value="$quantity"
+                :max="$max"
                 removable
                 :label="'Jumlah '.$name"
                 x-on:stepper-change="$refs.jumlah.value = $event.detail.jumlah; $refs.ubah.requestSubmit()"
                 x-on:stepper-remove="$refs.hapus.requestSubmit()"
             />
         </div>
+
+        {{-- Muncul saat tombol tambah mati karena stok. teks sendiri: tidak ada di Figma --}}
+        @if (! $error && $stock !== null && $quantity >= $max)
+            <p class="self-end text-caption text-text-muted">Stok tinggal {{ $stock }}</p>
+        @endif
 
         @if ($error)
             <p role="alert" class="text-caption text-error-strong">

@@ -33,6 +33,8 @@
                 :note="$item['catatan']"
                 :price="$item['galat'] === null ? $item['subtotal'] : null"
                 :quantity="$item['jumlah']"
+                :max="$item['maks']"
+                :stock="$item['stok']"
                 :note-sheet="'catatan-'.$item['kunci']"
                 :update-url="route('customer.cart.update', [$tenant->slug, $item['kunci']])"
                 :destroy-url="route('customer.cart.destroy', [$tenant->slug, $item['kunci']])"
