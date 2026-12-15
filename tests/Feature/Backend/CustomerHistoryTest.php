@@ -58,7 +58,7 @@ class CustomerHistoryTest extends CustomerTestCase
         [$lunas, $batal] = $this->isiRiwayat();
         $this->pindai();
         $this->tambah();
-        $this->bayar('tunai', ['email' => 'orang-lain@contoh.test']);
+        $this->bayar('qris', ['email' => 'orang-lain@contoh.test']);
         $this->perangkatBaru();
 
         $this->minta(' Tamu@Contoh.test ')->assertRedirect($this->url('/riwayat/akses'));

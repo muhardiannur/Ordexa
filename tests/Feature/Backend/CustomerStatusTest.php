@@ -189,7 +189,8 @@ class CustomerStatusTest extends CustomerTestCase
         $this->get($this->halaman('pesanan'))->assertOk();
         $this->pindai()->assertOk();
         $this->tambah(jumlah: 3);
-        $this->bayar('tunai')->assertSessionHasNoErrors();
+        // Pesanan pertama belum dibayar, jadi susulannya lewat QRIS (KT-124).
+        $this->bayar('qris')->assertSessionHasNoErrors();
         $kedua = $this->pesananTerakhir();
 
         $this->assertNotSame($pertama->kode_pesanan, $kedua->kode_pesanan);

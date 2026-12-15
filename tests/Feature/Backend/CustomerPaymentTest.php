@@ -68,6 +68,40 @@ class CustomerPaymentTest extends CustomerTestCase
         $this->assertSame(OrderStatus::MenungguPembayaranTunai, $this->statusPesanan());
     }
 
+    // KT-124: satu pesanan tunai belum dibayar per perangkat, juga lewat pindah dari QRIS.
+    public function test_tunai_belum_dibayar_dibatasi_per_perangkat(): void
+    {
+        $this->pesan('tunai');
+        $this->tambah();
+        $this->bayar('tunai')->assertRedirect($this->url('/checkout'))->assertSessionHasErrors('metode');
+        $this->assertSame(1, $this->jumlahPesanan());
+
+        // QRIS tetap bisa, tetapi tidak bisa dipindah ke kasir.
+        $this->bayar('qris')->assertSessionHasNoErrors();
+        $kode = $this->pesananTerakhir()->kode_pesanan;
+        $this->post($this->url("/bayar/{$kode}/kasir"))->assertSessionHasErrors('bayar');
+        $this->assertSame(OrderStatus::MenungguPembayaran, $this->pesananTerakhir()->status_pesanan);
+    }
+
+    // KT-124: tiga per meja walaupun perangkatnya berganti; yang lewat dua jam tidak dihitung.
+    public function test_tunai_belum_dibayar_dibatasi_per_meja(): void
+    {
+        foreach (range(1, 3) as $i) {
+            $this->perangkatBaru();
+            $this->pesan('tunai');
+        }
+
+        $this->perangkatBaru();
+        $this->pindai();
+        $this->tambah();
+        $this->bayar('tunai')->assertSessionHasErrors('metode');
+        $this->assertSame(3, $this->jumlahPesanan());
+
+        $this->travel(121)->minutes();
+        $this->bayar('tunai')->assertSessionHasNoErrors();
+        $this->assertSame(4, $this->jumlahPesanan());
+    }
+
     public function test_pesanan_hanya_bisa_dibuka_perangkat_pemesan(): void
     {
         $this->pesan();
