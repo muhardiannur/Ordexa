@@ -88,7 +88,7 @@
             <div class="flex flex-col items-start gap-6">
                 <x-public.hero-label>Untuk kafe, resto, dan kedai</x-public.hero-label>
                 <h1 class="text-h1 text-text-primary xl:text-display">Pesan dari meja, pantau dari dasbor.</h1>
-                <p class="max-w-110 text-body text-pretty text-text-secondary">Pelanggan scan QR dan pesan sendiri. Pesanannya langsung masuk ke kasir.</p>
+                <p class="max-w-110 text-body text-pretty text-text-secondary">Pelanggan scan QR dan pesan sendiri. Pesanan langsung masuk ke kasir.</p>
                 <div class="flex flex-wrap items-center gap-3">
                     {{-- teks sendiri: tidak ada di Figma ("Buka Dasbor") --}}
                     <x-action.button :size="44" :href="$dasbor ?? url('/daftar')">{{ $dasbor ? 'Buka Dasbor' : 'Coba Gratis '.$hariCoba.' Hari' }}</x-action.button>
