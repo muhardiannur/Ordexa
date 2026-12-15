@@ -35,12 +35,19 @@
     >
         <x-customer.header :name="$tenant->nama_usaha" :info="$info" :logo="$logoUrl" :history-url="$urlRiwayat">
             {{-- B-09 pesanan yang masih berjalan, termasuk saat memesan susulan. --}}
-            @if ($pesananAktif)
+            @if ($pesananAktif !== [])
                 <x-slot:banner>
-                    <x-feedback.banner color="neutral" action-label="Lihat status" :action-href="$pesananAktif['url']" class="flex-nowrap!">
-                        <span class="block text-caption text-text-secondary">{{ $pesananAktif['kode'] }} · {{ $pesananAktif['lalu'] }}</span>
-                        <span class="block text-body-sm-strong">{{ $pesananAktif['label'] }}</span>
-                    </x-feedback.banner>
+                    {{-- Satu pesanan langsung ke statusnya; dua atau lebih membuka daftarnya (KT-125). --}}
+                    @if (count($pesananAktif) === 1)
+                        <x-feedback.banner color="neutral" action-label="Lihat status" :action-href="$pesananAktif[0]['url']" class="flex-nowrap!">
+                            <span class="block text-caption text-text-secondary">{{ $pesananAktif[0]['kode'] }} · {{ $pesananAktif[0]['lalu'] }}</span>
+                            <span class="block text-body-sm-strong">{{ $pesananAktif[0]['label'] }}</span>
+                        </x-feedback.banner>
+                    @else
+                        <x-feedback.banner color="neutral" action-label="Lihat status" action-sheet="pesanan-aktif" class="flex-nowrap!">
+                            <span class="block text-body-sm-strong">{{ count($pesananAktif) }} pesanan belum selesai</span>
+                        </x-feedback.banner>
+                    @endif
                 </x-slot:banner>
             @endif
 
@@ -93,6 +100,17 @@
             {{-- teks sendiri: tidak ada di Figma --}}
             <x-feedback.empty-state icon="utensils" title="Belum ada menu" description="Silakan pesan langsung ke kasir." />
         @endforelse
+
+        {{-- B-09 daftar pesanan yang masih berjalan. --}}
+        @if (count($pesananAktif) > 1)
+            <x-overlay.bottom-sheet name="pesanan-aktif" title="Pesananmu">
+                <div class="flex flex-col gap-3">
+                    @foreach ($pesananAktif as $p)
+                        <x-customer.history-item :href="$p['url']" :code="$p['kode']" :detail="$p['detail']" :total="$p['total']" :badge="$p['label']" :color="$p['warna']" />
+                    @endforeach
+                </div>
+            </x-overlay.bottom-sheet>
+        @endif
 
         {{-- C-02: satu bottom sheet per menu yang bisa dipesan. --}}
         <div>
