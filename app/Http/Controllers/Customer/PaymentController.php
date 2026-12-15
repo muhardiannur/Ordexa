@@ -7,6 +7,7 @@ use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Services\Midtrans\MidtransException;
 use App\Services\Midtrans\QrisTagihan;
+use App\Services\Order\BatasTunai;
 use App\Services\Order\PembayaranPesanan;
 use App\Services\QrCode\QrisQrRenderer;
 use App\Services\QrCode\TableQrGenerator;
@@ -124,7 +125,7 @@ class PaymentController extends CustomerController
     }
 
     // "Bayar di Kasir" dari C-05 atau C-08.
-    public function switchToCash(Request $request, string $tenant, string $kode): RedirectResponse
+    public function switchToCash(Request $request, string $tenant, string $kode, BatasTunai $batasTunai): RedirectResponse
     {
         $pesanan = $this->pesanan($request, $kode);
 
@@ -132,9 +133,22 @@ class PaymentController extends CustomerController
             return $this->tidakTersedia($request, $pesanan);
         }
 
-        $this->pembayaran->pindahTunai($pesanan);
+        // Batas yang sama dengan checkout (KT-124), supaya tidak bisa dilewati lewat pesanan QRIS.
+        $kendala = $batasTunai->kunci($pesanan->id_meja, function () use ($request, $pesanan, $batasTunai): ?string {
+            $kendala = $pesanan->status_pesanan === OrderStatus::MenungguPembayaran
+                ? $batasTunai->kendala($this->sesi($request), $pesanan->id_meja)
+                : null;
 
-        return $this->kePosisi($request, $pesanan);
+            if ($kendala === null) {
+                $this->pembayaran->pindahTunai($pesanan);
+            }
+
+            return $kendala;
+        });
+
+        $posisi = $this->kePosisi($request, $pesanan);
+
+        return $kendala === null ? $posisi : $posisi->withErrors(['bayar' => $kendala]);
     }
 
     // C-08.

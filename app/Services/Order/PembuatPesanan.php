@@ -24,7 +24,10 @@ use Illuminate\Validation\ValidationException;
  */
 class PembuatPesanan
 {
-    public function __construct(private readonly Keranjang $keranjang) {}
+    public function __construct(
+        private readonly Keranjang $keranjang,
+        private readonly BatasTunai $batasTunai,
+    ) {}
 
     public function buat(Tenant $tenant, SesiPelanggan $sesi, string $email, PaymentMethod $metode, ?string $catatan): Order
     {
@@ -65,7 +68,7 @@ class PembuatPesanan
             $this->tolak($tenant, ['keranjang' => 'Ada menu yang berubah. Cek keranjangmu.'] + $galat);
         }
 
-        $pesanan = DB::transaction(function () use ($tenant, $meja, $isi, $email, $metode, $catatan): Order {
+        $simpan = fn (): Order => DB::transaction(function () use ($tenant, $meja, $isi, $email, $metode, $catatan): Order {
             $tunai = $metode === PaymentMethod::Tunai;
             $total = array_sum(array_column($isi, 'subtotal'));
 
@@ -105,6 +108,18 @@ class PembuatPesanan
             }
 
             return $pesanan;
+        });
+
+        // Bayar di kasir dibatasi (KT-124); dikunci per meja supaya kiriman serentak tidak lolos bersamaan.
+        $pesanan = $metode !== PaymentMethod::Tunai ? $simpan() : $this->batasTunai->kunci($meja->getKey(), function () use ($tenant, $sesi, $meja, $simpan): Order {
+            $kendala = $this->batasTunai->kendala($sesi, $meja->getKey());
+
+            // Kembali ke C-04, bukan C-03, supaya pelanggan bisa langsung memilih QRIS.
+            if ($kendala !== null) {
+                throw ValidationException::withMessages(['metode' => $kendala])->redirectTo(route('customer.checkout', $tenant->slug));
+            }
+
+            return $simpan();
         });
 
         // Tunai langsung diteruskan ke POS sebagai belum dibayar, supaya kasir bisa menerima uangnya.
