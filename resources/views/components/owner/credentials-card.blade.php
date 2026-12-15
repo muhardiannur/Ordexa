@@ -17,9 +17,7 @@
             <x-icon name="lock" class="text-icon-secondary" />
             Kredensial aplikasi Pawoon
         </h2>
-        @if ($secretLast4 !== null)
-            <p class="text-caption text-text-muted">Tersimpan terenkripsi dan tidak ditampilkan utuh.</p>
-        @endif
+        <p class="text-caption text-text-muted">Tersimpan terenkripsi dan tidak ditampilkan utuh.</p>
     </div>
 
     @if ($secretLast4 !== null)
