@@ -1,6 +1,6 @@
 {{--
     DS/07 Banner (B-03 s.d. B-09). Tidak bisa ditutup. Tingkat Info memakai neutral.
-    Aksi: action-label + action-href (tautan) atau action-form (id form yang dikirim),
+    Aksi: action-label + action-href (tautan), action-form (id form yang dikirim), atau action-sheet (nama bottom sheet),
     atau slot "action". Aksi berwarna default di semua varian.
 --}}
 @props([
@@ -9,6 +9,7 @@
     'actionLabel' => null,
     'actionHref' => null,
     'actionForm' => null,
+    'actionSheet' => null,
 ])
 
 @php
@@ -39,6 +40,11 @@
             {{ $actionLabel }}
             <x-icon name="chevron-right" :size="16" class="text-icon-primary" />
         </a>
+    @elseif ($actionLabel && $actionSheet)
+        <button type="button" x-data x-on:click="$dispatch('open-modal', @js($actionSheet))" aria-haspopup="dialog" class="-my-2.5 inline-flex py-2.5 shrink-0 items-center gap-1 rounded-sm text-body-sm-strong whitespace-nowrap text-text-primary">
+            {{ $actionLabel }}
+            <x-icon name="chevron-right" :size="16" class="text-icon-primary" />
+        </button>
     @elseif ($actionLabel && $actionForm)
         <button type="submit" form="{{ $actionForm }}" class="-my-2.5 inline-flex py-2.5 shrink-0 items-center gap-1 rounded-sm text-body-sm-strong whitespace-nowrap text-text-primary">
             {{ $actionLabel }}
