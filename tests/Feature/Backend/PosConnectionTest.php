@@ -314,7 +314,9 @@ class PosConnectionTest extends BillingTestCase
         $this->assertSame('Hubungkan Lagi', collect($halaman->viewData('banners'))->filter()->first()['actionLabel']);
         // Kartu kredensial menyediakan isian kosong, jadi bisa dihubungkan langsung dari sana.
         $halaman->assertSee('name="application_id"', false)->assertSee('name="secret_key"', false)
-            ->assertSee('dashboard/pos/kredensial', false)->assertDontSee('Ganti Kredensial');
+            ->assertSee('dashboard/pos/kredensial', false)->assertDontSee('Ganti Kredensial')
+            // Teks bantu di bawah judul tampil juga saat belum tersimpan.
+            ->assertSee('Tersimpan terenkripsi dan tidak ditampilkan utuh.');
 
         // Hubungkan lagi: outlet lama dipilihkan.
         $this->kredensial($owner);
