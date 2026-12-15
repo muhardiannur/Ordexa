@@ -89,7 +89,7 @@ flowchart TD
 | State | Kapan tampil | Yang tampil | Aksi dan tujuan |
 | --- | --- | --- | --- |
 | Menu normal | QR valid, tenant buka | Nama dan meja, menu per kategori (urut nama) dengan chip Semua (awal) dan chip per kategori yang menyaring daftar, foto, harga, tombol tambah. Keranjang mengambang bila ada isi | Ketuk item: C-02. Lihat Keranjang: C-03. Ikon riwayat: C-11 atau C-12 |
-| Ada pesanan aktif | Ada pesanan dari perangkat/sesi yang sama berstatus menunggu atau Diterima | Banner B-09: baris atas "ODX-0427 · 5 menit lalu" (kode pesanan dan sudah berapa lama dibuat), baris bawah "Pesanan Diterima" (label mengikuti judul kartu C-07) | Lihat status: C-07. Pesanan Diterima hanya tampil 30 menit sejak dibayar (KT-122); yang dibatalkan kasir ("Tidak Bisa Diproses") 15 menit sejak dibatalkan (KT-46) |
+| Ada pesanan aktif | Ada pesanan dari perangkat/sesi yang sama berstatus menunggu atau Diterima | Banner B-09: baris atas "ODX-0427 · 5 menit lalu" (kode pesanan dan sudah berapa lama dibuat), baris bawah "Pesanan Diterima" (label mengikuti judul kartu C-07) | Lihat status: C-07. Bila ada **2 atau lebih** (KT-125): banner "2 pesanan belum selesai", Lihat status membuka bottom sheet "Pesananmu" berisi item riwayat per pesanan (yang belum dibayar di atas), diketuk ke C-07. Pesanan Diterima hanya tampil 30 menit sejak dibayar (KT-122); yang dibatalkan kasir ("Tidak Bisa Diproses") 15 menit sejak dibatalkan (KT-46) |
 | Item habis | Item tidak tersedia | Diredupkan, tanda Habis, tidak bisa ditambah | — |
 | Detail item (C-02) | Mengetuk item | Bottom sheet: foto, deskripsi, grup opsi (wajib atau tidak, tambahan harga), catatan, jumlah | Tambah ke Keranjang |
 | Opsi wajib belum dipilih | Grup Wajib kosong | Tombol tambah nonaktif | Memilih opsi |
