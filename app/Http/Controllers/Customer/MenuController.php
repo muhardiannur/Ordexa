@@ -121,21 +121,41 @@ class MenuController extends CustomerController
         return $sejak->diffInMinutes(now(), false) >= (int) config('ordexa.banner_diterima_menit');
     }
 
-    // 'lalu' dipakai baris atas banner: kode pesanan lalu sudah berapa menit pesanan dibuat.
-    /** @return array{kode: string, lalu: string, label: string, url: string}|null */
-    private function pesananAktif(Request $request): ?array
+    // B-09: semua pesanan yang masih berjalan. Yang belum dibayar di atas karena butuh tindakan,
+    // supaya tidak tenggelam oleh pesanan yang lebih baru (KT-125).
+    /** @return list<array{kode: string, lalu: string, label: string, warna: string, detail: string, total: int, url: string}> */
+    private function pesananAktif(Request $request): array
     {
-        $pesanan = Order::query()->whereKey($this->sesi($request)->pesanan())
+        return Order::query()->whereKey($this->sesi($request)->pesanan())
             ->whereNotIn('status_pesanan', [OrderStatus::Selesai, OrderStatus::Dibatalkan])
             ->latest('id_pesanan')->get()
             // Yang sudah lewat batas bayar dibatalkan dulu supaya tidak tampil sebagai aktif.
-            ->first(fn (Order $p): bool => ! $this->pembayaran->batalkanBilaLewat($p) && ! $this->bannerLewat($p));
+            ->filter(fn (Order $p): bool => ! $this->pembayaran->batalkanBilaLewat($p) && ! $this->bannerLewat($p))
+            ->sortBy(fn (Order $p): int => $this->caraBayar($p) === null ? 1 : 0)
+            ->map(function (Order $p) use ($request): array {
+                $lalu = Format::selisihLalu($p->waktu_dibuat);
+                $cara = $this->caraBayar($p);
+                $label = PelacakPesanan::label($p);
 
-        return $pesanan === null ? null : [
-            'kode' => $pesanan->kode_pesanan,
-            'lalu' => Format::selisihLalu($pesanan->waktu_dibuat),
-            'label' => PelacakPesanan::label($pesanan),
-            'url' => route('customer.order.status', [$this->tenant($request)->slug, $pesanan->kode_pesanan]),
-        ];
+                return [
+                    'kode' => $p->kode_pesanan,
+                    'lalu' => $lalu,
+                    'label' => $label,
+                    'warna' => $cara !== null ? 'warning' : ($label === 'Tidak Bisa Diproses' ? 'error' : 'info'),
+                    'detail' => $cara === null ? $lalu : $cara.' · '.$lalu,
+                    'total' => $p->total_harga,
+                    'url' => route('customer.order.status', [$this->tenant($request)->slug, $p->kode_pesanan]),
+                ];
+            })->values()->all();
+    }
+
+    // Cara bayar pesanan yang belum dibayar; null bila sudah lunas.
+    private function caraBayar(Order $pesanan): ?string
+    {
+        return match ($pesanan->status_pesanan) {
+            OrderStatus::MenungguPembayaranTunai => 'Bayar di kasir',
+            OrderStatus::MenungguPembayaran => 'QRIS',
+            default => null,
+        };
     }
 }
