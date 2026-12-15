@@ -481,7 +481,7 @@ credentials-form:
   guide: "tautan 'Cara mendapatkan Application ID & Secret Key' → modal panduan 600"
   fields: "'Application ID', secret-input 'Secret Key'"
   action: "button-primary 'Hubungkan' (loading 'Menghubungkan…' saat POST /oauth/token); verifikasi otomatis, TIDAK ada 'Uji Koneksi'"
-credentials-card: "kiri: 'Kredensial aplikasi Pawoon' + gembok; Application ID & Secret Key read-only (surface-hover); button-secondary 'Ganti Kredensial'. Saat tidak tersimpan (integrasi diputus): dua input kosong dan button-primary 'Hubungkan'"
+credentials-card: "kiri: 'Kredensial aplikasi Pawoon' + gembok; Application ID & Secret Key read-only (surface-hover); button-secondary 'Ganti Kredensial'. Saat tidak tersimpan (integrasi diputus): dua input kosong dan button-primary 'Hubungkan'; teks bantu \"Tersimpan terenkripsi dan tidak ditampilkan utuh.\" di bawah judul pada kedua keadaan"
 connect-step: "'Hubungkan POS: Outlet & Pesanan': select Outlet tujuan, Tipe penjualan, Metode bayar QRIS; 'Kembali' + primary 'Simpan & Mulai Sinkron'"
 connected-card: "kanan: 'Pencatatan pesanan di Pawoon' (Outlet tujuan, Tipe penjualan, Metode bayar untuk QRIS) read-only, tanpa teks petunjuk; secondary 'Putuskan Integrasi' rata kanan (dialog pakai button-danger)"
 connection-badge: "memakai status-pill-pos (8.10), bukan badge: Terhubung titik success · Gagal titik error · Nonaktif titik error · Belum terhubung titik kosong"
@@ -1011,3 +1011,4 @@ Urutan penerapan ke layar: shell dulu (Sidebar, Top Bar, Customer Header/App Bar
 | 1.17.128 | 13 Des 2026 | P-02: jarak di sekitar persetujuan syarat jadi 24px di atas (ruang helper kata sandi) dan 20px di bawah, di semua lebar (menggantikan 32px dari 1.17.26), tautan "Masuk" 24px dari tombol. Di layar sentuh area tekan checkbox tetap 44px tanpa menambah jarak |
 | 1.17.129 | 13 Des 2026 | P-02: teks "Syarat & Ketentuan Ordexa" di persetujuan digarisbawahi. Belum bertautan (KT-77) |
 | 1.17.130 | 15 Des 2026 | Banner B-09 dengan 2 pesanan atau lebih membuka bottom sheet "Pesananmu" (KT-125). Item Riwayat mendapat status pesanan berjalan. Frame dan komponen Figma disamakan. |
+| 1.17.131 | 15 Des 2026 | DS/12 Kartu Kredensial: teks bantu "Tersimpan terenkripsi dan tidak ditampilkan utuh." kini tampil juga saat kredensial belum tersimpan (sebelumnya hanya saat tersimpan). Frame T-04 nonaktif dan komponen Figma disamakan. |
