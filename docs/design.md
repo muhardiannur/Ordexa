@@ -1012,3 +1012,4 @@ Urutan penerapan ke layar: shell dulu (Sidebar, Top Bar, Customer Header/App Bar
 | 1.17.129 | 13 Des 2026 | P-02: teks "Syarat & Ketentuan Ordexa" di persetujuan digarisbawahi. Belum bertautan (KT-77) |
 | 1.17.130 | 15 Des 2026 | Banner B-09 dengan 2 pesanan atau lebih membuka bottom sheet "Pesananmu" (KT-125). Item Riwayat mendapat status pesanan berjalan. Frame dan komponen Figma disamakan. |
 | 1.17.131 | 15 Des 2026 | DS/12 Kartu Kredensial: teks bantu "Tersimpan terenkripsi dan tidak ditampilkan utuh." kini tampil juga saat kredensial belum tersimpan (sebelumnya hanya saat tersimpan). Frame T-04 nonaktif dan komponen Figma disamakan. |
+| 1.17.132 | 15 Des 2026 | DS/06 Input untuk tanggal, minggu, dan bulan memakai ikon calendar keluarga ikon (ikon bawaan browser disembunyikan) dan seluruh kotak membuka kalender. Lebar kolom tanggal dan bulan di toolbar T-02 dan S-01 dari 176 menjadi 160 (pas untuk teks terpanjang). Frame T-02 disamakan. |
