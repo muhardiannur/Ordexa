@@ -249,6 +249,7 @@ app/Services/
 │   ├── DaftarMenu.php                 # menu yang dilihat Customer dan aturan pilihannya, harga dari database
 │   ├── Keranjang.php                  # C-02, C-03: keranjang di sesi
 │   ├── PembuatPesanan.php             # C-04: periksa ulang lalu buat pesanan
+│   ├── BatasTunai.php                 # C-04, C-05, C-08: batas pesanan tunai belum dibayar (KT-124)
 │   └── PembayaranPesanan.php          # C-05, C-06, C-08: QRIS, tunai, batal, lunas, batal otomatis; dari POS: konfirmasi tunai, dihapus kasir, selesai
 ├── Menu/
 │   ├── MenuImporter.php               # MNU-7: buat menu dari produk Pawoon terpilih, langsung petakan, cek kuota, satu transaksi DB

@@ -61,6 +61,8 @@ flowchart TD
 
 Pembayaran tunai **tidak dikonfirmasi dari dasbor Owner**.
 
+**Batas pesanan fiktif (KT-124).** Pesanan bayar di kasir yang belum dibayar paling banyak **1 per perangkat** dan **3 per meja**; hanya pesanan 2 jam terakhir yang dihitung. Berlaku saat checkout (C-04, galat di bawah pilihan metode) dan saat pindah dari QRIS (C-05, C-08, banner galat). QRIS tidak dibatasi. Angkanya di `config('ordexa.tunai_belum_dibayar')`.
+
 ### 2.3 Gagal atau kedaluwarsa (PRD 7.3)
 
 ```mermaid
