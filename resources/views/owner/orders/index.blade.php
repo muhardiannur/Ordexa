@@ -64,12 +64,12 @@
             <div class="w-50">
                 <x-form.select name="pos" variant="plain" label="Status POS" placeholder="Semua status POS" :options="['berhasil' => 'Berhasil', 'gagal' => 'Gagal']" :selected="$filter['pos']" />
             </div>
-            <div class="w-44">
+            <div class="w-40">
                 {{-- Dari tidak boleh melewati Sampai, dan sebaliknya (kalender menonaktifkan tanggal yang tidak valid). --}}
                 <x-form.input name="dari" type="date" size="40" :value="$filter['dari']" :max="$filter['sampai'] ?: null" :display="$filter['dari'] ? \App\Support\Format::tanggal($filter['dari']) : null" aria-label="Dari tanggal" placeholder="Dari tanggal" />
             </div>
             <span class="text-body-sm text-text-muted" aria-hidden="true">-</span>
-            <div class="w-44">
+            <div class="w-40">
                 <x-form.input name="sampai" type="date" size="40" :value="$filter['sampai']" :min="$filter['dari'] ?: null" :display="$filter['sampai'] ? \App\Support\Format::tanggal($filter['sampai']) : null" aria-label="Sampai tanggal" placeholder="Sampai tanggal" />
             </div>
             <button type="submit" class="sr-only">Cari</button>

@@ -50,7 +50,7 @@
 
 {{-- Pilihan bulan di kanan judul; TBD: tidak ada komponen pemilih bulan di Design System, memakai input bulan bawaan browser. --}}
 @section('actions')
-    <form method="GET" action="{{ route('admin.dashboard') }}" x-data x-on:change="$el.requestSubmit()" class="w-44">
+    <form method="GET" action="{{ route('admin.dashboard') }}" x-data x-on:change="$el.requestSubmit()" class="w-40">
         <x-form.input name="bulan" type="month" size="40" :value="$bulan" :max="$bulanIni" aria-label="Pilih bulan" />
     </form>
 @endsection
