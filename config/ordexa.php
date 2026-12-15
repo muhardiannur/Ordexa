@@ -15,6 +15,13 @@ return [
     // Banner B-09 untuk pesanan lunas yang dibatalkan kasir: berapa menit tampil sejak dibatalkan. KT-46.
     'banner_ditolak_menit' => (int) env('BANNER_DITOLAK_MENIT', 15),
 
+    // Batas pesanan bayar di kasir yang belum dibayar, penahan order fiktif. Yang lebih tua dari 'jam' tidak dihitung. KT-124.
+    'tunai_belum_dibayar' => [
+        'per_perangkat' => (int) env('TUNAI_MAKS_PERANGKAT', 1),
+        'per_meja' => (int) env('TUNAI_MAKS_MEJA', 3),
+        'jam' => (int) env('TUNAI_BATAS_JAM', 2),
+    ],
+
     // Masa langganan Owner. tanggal_berakhir adalah hari terakhir yang masih tercakup.
     'langganan' => [
         // Lama masa coba gratis, dihitung sejak akun aktif.
