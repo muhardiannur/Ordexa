@@ -38,14 +38,16 @@
 
     // Kolom tanggal, minggu, dan bulan bawaan browser mengikuti bahasa browser dan tidak punya placeholder,
     // jadi teks berbahasa Indonesia (display, atau placeholder selama kosong) digambar menumpang di atasnya.
-    $teksTanggal = in_array($type, ['date', 'week', 'month'], true)
+    $isTanggal = in_array($type, ['date', 'week', 'month'], true);
+    $teksTanggal = $isTanggal
         ? ($display ?? (blank($value) ? $attributes->get('placeholder') : null))
         : null;
 @endphp
 
 {{-- Label dan pesan diurus komponen field. --}}
 <x-form.field :id="$id" :label="$label" :tag="$tag" :helper="$helper" :helper-on-focus="$helperOnFocus" :error="$error" :disabled="$disabled" :action-label="$actionLabel" :action-href="$actionHref">
-    <div @if ($isSandi) x-data="{ lihat: false }" @endif @class([
+    {{-- Kolom tanggal: seluruh kotak membuka kalender, ikonnya ikon keluarga Ordexa (bukan ikon bawaan browser). --}}
+    <div @if ($isSandi) x-data="{ lihat: false }" @endif @if ($isTanggal && ! $disabled) x-data x-on:click="$refs.tanggal.showPicker?.()" @endif @class([
         'flex items-center gap-2 border bg-bg-surface transition-shadow',
         'px-3' => ! $isSandi,
         'pr-1 pl-3' => $isSandi,
@@ -74,7 +76,7 @@
             @disabled($disabled)
             @if ($error) aria-invalid="true" @endif
             @if ($error || $helper) aria-describedby="{{ $id }}-help" @endif
-            @if ($teksTanggal !== null) x-data x-on:click="$el.showPicker?.()" @endif
+            @if ($isTanggal) x-ref="tanggal" @endif
             {{ $attributes->class([
                 'h-full w-full min-w-0 flex-1 bg-transparent outline-hidden placeholder:text-text-muted disabled:text-text-muted',
                 'text-text-primary' => $teksTanggal === null,
@@ -105,6 +107,11 @@
                 <span class="flex" x-show="! lihat"><x-icon name="eye" :size="16" /></span>
                 <span class="flex" x-show="lihat" x-cloak><x-icon name="eye-off" :size="16" /></span>
             </button>
+        @endif
+
+        {{-- Ikon kalender di ujung kanan kolom tanggal. --}}
+        @if ($isTanggal)
+            <x-icon name="calendar" :size="16" class="pointer-events-none text-icon-secondary" />
         @endif
 
         {{-- Teks akhiran. --}}

@@ -59,6 +59,11 @@
         display: none;
     }
 
+    /* Ikon kalender bawaan browser disembunyikan; kolom tanggal memakai ikon calendar dari keluarga ikon Ordexa. */
+    input:is([type='date'], [type='month'], [type='week'])::-webkit-calendar-picker-indicator {
+        display: none;
+    }
+
     /* Disembunyikan sampai Alpine siap. */
     [x-cloak] {
         display: none !important;
