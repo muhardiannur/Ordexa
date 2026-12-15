@@ -183,6 +183,21 @@ class CustomerStatusTest extends CustomerTestCase
         $this->pindai()->assertDontSee('Lihat status');
     }
 
+    // KT-125: dua pesanan berjalan jadi satu banner dengan daftar; yang tunai tidak tenggelam.
+    public function test_banner_menampilkan_daftar_bila_ada_dua_pesanan_berjalan(): void
+    {
+        $tunai = $this->pesan('tunai');
+        $this->pindai()->assertSee($tunai->kode_pesanan)->assertDontSee('pesanan belum selesai');
+
+        $this->tambah();
+        $this->bayar('qris')->assertSessionHasNoErrors();
+        $qris = $this->pesananTerakhir();
+
+        $this->pindai()->assertSee('2 pesanan belum selesai')->assertSee('Pesananmu')
+            ->assertSee($this->url('/pesanan/'.$tunai->kode_pesanan))->assertSee($this->url('/pesanan/'.$qris->kode_pesanan))
+            ->assertSee('Bayar di kasir')->assertSee('QRIS');
+    }
+
     public function test_pesanan_susulan_mendapat_kode_baru_di_meja_yang_sama(): void
     {
         $pertama = $this->pesan('tunai');
