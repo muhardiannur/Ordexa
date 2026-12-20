@@ -28,7 +28,7 @@ Ordexa adalah platform SaaS multi-tenant untuk pemesanan mandiri F&B lewat QR me
 
 | Layer | Teknologi |
 |---|---|
-| **Backend** | PHP, Laravel 10/11, Laravel Breeze |
+| **Backend** | PHP, Laravel 12, Laravel Breeze |
 | **Frontend** | Laravel Blade, Tailwind CSS |
 | **Database** | MySQL, Eloquent ORM |
 | **Payment** | Midtrans (QRIS) |
