@@ -40,6 +40,18 @@ final class StatusToko
         return ['jenis' => $bukaLagi === null ? self::NONAKTIF : self::TUTUP, 'buka_lagi' => $bukaLagi];
     }
 
+    // Kalimat untuk C-03 dan C-04 bila pesanan belum bisa dikirim. Teks sendiri: tidak ada di Figma.
+    public static function pesanKendala(Tenant $tenant): ?string
+    {
+        $kendala = self::kendala($tenant);
+
+        return match ($kendala['jenis'] ?? null) {
+            null => null,
+            self::TUTUP => 'Sedang tutup, pesanan belum bisa dikirim.',
+            default => 'Pemesanan belum tersedia. Silakan pesan langsung ke kasir.',
+        };
+    }
+
     // Toko mati di luar urusan jam: tenant, langganan, atau koneksi POS.
     public static function nonaktif(Tenant $tenant): bool
     {

@@ -8,6 +8,7 @@ use App\Services\Midtrans\MidtransException;
 use App\Services\Order\Keranjang;
 use App\Services\Order\PembayaranPesanan;
 use App\Services\Order\PembuatPesanan;
+use App\Services\Order\PenandaHalaman;
 use App\Support\StatusToko;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -20,6 +21,7 @@ class CheckoutController extends CustomerController
         private readonly Keranjang $keranjang,
         private readonly PembuatPesanan $pembuat,
         private readonly PembayaranPesanan $pembayaran,
+        private readonly PenandaHalaman $penanda,
     ) {}
 
     // Keranjang kosong, bermasalah, atau toko tidak menerima pesanan dikembalikan ke C-03.
@@ -29,13 +31,11 @@ class CheckoutController extends CustomerController
         $sesi = $this->sesi($request);
         $isi = $this->keranjang->isi($sesi);
 
-        $kendala = StatusToko::kendala($tenant);
+        $kendala = StatusToko::pesanKendala($tenant);
 
-        // Alasan toko tidak menerima pesanan ikut dibawa ke C-03. Teks sendiri: tidak ada di Figma.
+        // Alasan toko tidak menerima pesanan ikut dibawa ke C-03.
         if ($kendala !== null) {
-            return redirect()->route('customer.cart', $tenant->slug)->withErrors(['keranjang' => $kendala['jenis'] === StatusToko::TUTUP
-                ? 'Sedang tutup, pesanan belum bisa dikirim.'
-                : 'Pemesanan belum tersedia. Silakan pesan langsung ke kasir.']);
+            return redirect()->route('customer.cart', $tenant->slug)->withErrors(['keranjang' => $kendala]);
         }
 
         // Galat per item sudah dihitung ulang oleh C-03.
@@ -48,6 +48,8 @@ class CheckoutController extends CustomerController
         return view('customer.checkout', [
             'tenant' => $tenant,
             'items' => $isi,
+            'versi' => $this->penanda->keranjang($tenant, $isi),
+            'urlVersi' => route('customer.menu.version', [$tenant->slug, 'untuk' => 'keranjang'], false),
             'ringkasan' => $this->keranjang->ringkasan($sesi, $isi),
             'email' => $sesi->email(),
             'namaMeja' => $this->namaMeja($request),

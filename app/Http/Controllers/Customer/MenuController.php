@@ -10,6 +10,7 @@ use App\Models\Table;
 use App\Services\Order\DaftarMenu;
 use App\Services\Order\Keranjang;
 use App\Services\Order\PembayaranPesanan;
+use App\Services\Order\PenandaHalaman;
 use App\Support\Format;
 use App\Support\JamOperasional;
 use App\Support\PelacakPesanan;
@@ -26,6 +27,7 @@ class MenuController extends CustomerController
         private readonly DaftarMenu $menu,
         private readonly Keranjang $keranjang,
         private readonly PembayaranPesanan $pembayaran,
+        private readonly PenandaHalaman $penanda,
     ) {}
 
     // Tujuan QR meja.
@@ -60,7 +62,7 @@ class MenuController extends CustomerController
         $daftar = $this->menu->semua();
 
         return response()->view('customer.menu', [
-            'versiHarga' => $this->versiHarga($daftar),
+            'versi' => $this->penanda->menu($toko, $daftar),
             'urlVersi' => route('customer.menu.version', $toko->slug, false),
             'tenant' => $toko,
             'meja' => $meja,
@@ -73,21 +75,15 @@ class MenuController extends CustomerController
         ]);
     }
 
-    // Penanda harga terkini untuk halaman menu yang sedang terbuka. Pawoon tidak dipanggil dari sini.
-    public function version(): JsonResponse
+    // Sidik terkini untuk halaman yang sedang terbuka (C-01, atau C-03 dan C-04). Pawoon tidak dipanggil dari sini.
+    public function version(Request $request): JsonResponse
     {
-        return response()->json(['versi' => $this->versiHarga($this->menu->semua())])->header('Cache-Control', 'no-store');
-    }
+        $toko = $this->tenant($request);
+        $versi = $request->query('untuk') === 'keranjang'
+            ? $this->penanda->keranjang($toko, $this->keranjang->isi($this->sesi($request)))
+            : $this->penanda->menu($toko, $this->menu->semua());
 
-    // Berubah hanya bila harga menu atau tambahan harga pilihan yang tampil berubah.
-    /** @param  Collection<int, Menu>  $daftar */
-    private function versiHarga(Collection $daftar): string
-    {
-        return md5((string) json_encode($daftar->map(fn (Menu $m): array => [
-            $m->getKey(),
-            $m->harga,
-            $m->grupOpsi->flatMap(fn ($g) => $this->menu->opsiDijual($g))->pluck('tambahan_harga', 'id_opsi')->all(),
-        ])->all()));
+        return response()->json(['versi' => $versi])->header('Cache-Control', 'no-store');
     }
 
     // Data satu menu untuk baris C-01 dan bottom sheet C-02.

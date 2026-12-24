@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Customer;
 use App\Http\Requests\Customer\AddCartItemRequest;
 use App\Http\Requests\Customer\UpdateCartItemRequest;
 use App\Services\Order\Keranjang;
+use App\Services\Order\PenandaHalaman;
 use App\Support\StatusToko;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -14,7 +15,10 @@ use Illuminate\Validation\ValidationException;
 /** C-03 Keranjang (dan penambahan dari C-02). */
 class CartController extends CustomerController
 {
-    public function __construct(private readonly Keranjang $keranjang) {}
+    public function __construct(
+        private readonly Keranjang $keranjang,
+        private readonly PenandaHalaman $penanda,
+    ) {}
 
     public function index(Request $request): View
     {
@@ -26,6 +30,9 @@ class CartController extends CustomerController
         return view('customer.cart', [
             'tenant' => $this->tenant($request),
             'items' => $isi,
+            'kendala' => StatusToko::pesanKendala($this->tenant($request)),
+            'versi' => $this->penanda->keranjang($this->tenant($request), $isi),
+            'urlVersi' => route('customer.menu.version', [$this->tenant($request)->slug, 'untuk' => 'keranjang'], false),
             'ringkasan' => $this->keranjang->ringkasan($sesi, $isi),
             'namaMeja' => $this->namaMeja($request),
             'urlMenu' => $this->alamatMenu($request),
