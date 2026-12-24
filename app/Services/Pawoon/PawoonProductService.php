@@ -323,8 +323,8 @@ class PawoonProductService
         ];
     }
 
-    // Perbarui hanya stok produk yang sudah ada di cache, dengan satu panggilan daftar produk. Murah dipanggil
-    // sering: menu, harga, dan pemetaan tidak disentuh. Mengembalikan jumlah produk yang stoknya berubah.
+    // Perbarui stok dan harga produk yang sudah ada di cache, dengan satu panggilan daftar produk. Murah dipanggil
+    // sering: menu dan pemetaan tidak disentuh. Mengembalikan jumlah produk yang stoknya berubah.
     /** @throws PawoonException */
     public function segarkanStok(PosIntegration $integrasi): int
     {
@@ -350,11 +350,48 @@ class PawoonProductService
             $kolom = $this->kolomStok($p);
             $beda = $produk->stok_membatasi !== $kolom['stok_membatasi'] || $produk->stok !== $kolom['stok'];
 
+            // Harga induk bervarian tidak diambil dari sini; lihat segarkanHargaVarian.
+            if (! $produk->punya_varian && isset($p['price'])) {
+                $kolom['harga'] = $this->rupiah($p['price']);
+            }
+
             $produk->update($kolom);
             $berubah += (int) $beda;
         }
 
         return $berubah;
+    }
+
+    // Harga varian hanya bisa dibaca per produk induk, jadi dibatasi pada induk yang sudah dipetakan.
+    /** @throws PawoonException */
+    public function segarkanHargaVarian(PosIntegration $integrasi): void
+    {
+        $outlet = $integrasi->id_outlet_pos ?? throw new LogicException('Outlet Pawoon belum dipilih.');
+
+        foreach (PosProduct::query()->utama()->tersedia()->where('punya_varian', true)->whereHas('pemetaan')->get() as $induk) {
+            $varian = $this->auth->denganToken($integrasi, fn (string $token): array => $this->client->semuaHalaman(
+                '/products/'.rawurlencode($induk->id_produk_pos).'/variants', ['outlet_id' => $outlet], $token));
+
+            foreach ($varian as $v) {
+                if (filled($v['id'] ?? null) && isset($v['price'])) {
+                    PosProduct::query()->where('id_induk_pos', $induk->id_produk_pos)->where('id_produk_pos', (string) $v['id'])
+                        ->update(['harga' => $this->rupiah($v['price'])]);
+                }
+            }
+
+            // Sama seperti pembaruan penuh: harga induk mengikuti varian termurah yang dijual.
+            $berharga = array_filter(array_map(fn (array $v): int => $this->rupiah($v['price'] ?? 0), array_filter($varian, $this->dijual(...))));
+
+            if ($berharga !== []) {
+                $induk->update(['harga' => min($berharga)]);
+            }
+        }
+    }
+
+    // Harga Pawoon dibulatkan ke rupiah utuh.
+    private function rupiah(mixed $nilai): int
+    {
+        return max(0, (int) round((float) $nilai));
     }
 
     // Varian disimpan mencatat induknya; induk mewakili semuanya dengan harga varian termurah.

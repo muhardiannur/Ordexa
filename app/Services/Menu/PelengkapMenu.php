@@ -109,6 +109,26 @@ class PelengkapMenu
         return $berubah;
     }
 
+    // Samakan tambahan harga opsi asal Pawoon saja, tanpa mengisi apa pun; dipakai sinkron harga otomatis.
+    /**
+     * @return list<string> nama menu yang tambahan harganya berubah
+     *
+     * @throws PawoonException
+     */
+    public function samakanHargaTambahan(): array
+    {
+        $integrasi = PosIntegration::query()->first();
+
+        if ($integrasi === null) {
+            return [];
+        }
+
+        return Menu::query()->terpetakan()->with('pemetaan.produk')
+            ->whereHas('grupOpsi', fn ($g) => $g->where('dari_varian', false)->whereNotNull('id_grup_pos'))->get()
+            ->filter(fn (Menu $m): bool => $this->samakanHargaOpsi($m, $this->produk->grupOpsi($integrasi, $m->pemetaan->produk->id_produk_pos)))
+            ->pluck('nama_menu')->values()->all();
+    }
+
     // Lengkapi foto menu tertentu tanpa batas waktu, dipakai job latar.
     /** @param  list<int>  $idMenu */
     public function lengkapiFoto(array $idMenu): void
