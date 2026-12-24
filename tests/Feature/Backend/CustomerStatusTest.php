@@ -294,6 +294,25 @@ class CustomerStatusTest extends CustomerTestCase
         $this->post($this->halaman('riwayat', '/struk?dari=status'))->assertRedirect($dariStatus);
     }
 
+    public function test_kembali_dari_riwayat_ke_status_pesanan_asalnya(): void
+    {
+        Queue::fake();
+        $this->pesan();
+        $this->lunasi();
+        $kode = $this->pesananTerakhir()->kode_pesanan;
+        $status = url($this->halaman('pesanan'));
+        $riwayat = url($this->url('/riwayat?asal='.$kode));
+        $struk = url($this->halaman('riwayat', '?asal='.$kode));
+
+        $this->get($status)->assertSee('href="'.$riwayat.'"', false);
+        $this->get($riwayat.'&status=lunas')->assertSee('href="'.$status.'"', false)
+            ->assertSee('href="'.$struk.'"', false)->assertSee('name="asal" value="'.$kode.'"', false);
+        $this->get($struk)->assertSee('href="'.$riwayat.'"', false);
+
+        // Isian asal yang tidak dikenali diabaikan.
+        $this->get($this->url('/riwayat?asal=//jahat.test'))->assertOk()->assertDontSee('jahat.test');
+    }
+
     public function test_tautan_struk_di_email_dan_catatan_tidak_jadi_tautan(): void
     {
         Mail::fake();
