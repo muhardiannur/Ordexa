@@ -186,6 +186,32 @@ class CustomerMenuTest extends CustomerTestCase
         $this->assertNotSame($awal, $versi());
     }
 
+    // Saklar Tersedia dan toko tutup juga mengubah penanda, di menu maupun di keranjang.
+    public function test_penanda_berubah_saat_menu_habis_atau_toko_tutup(): void
+    {
+        $this->travelTo(now()->setTime(10, 0));
+        $this->aturJam($this->toko, '08:00', '22:00');
+        $this->pindai();
+        $this->tambah();
+        $menu = fn (): string => $this->getJson($this->url('/menu-versi'))->json('versi');
+        $keranjang = fn (): string => $this->getJson($this->url('/menu-versi?untuk=keranjang'))->json('versi');
+        [$menuAwal, $keranjangAwal] = [$menu(), $keranjang()];
+        $this->get($this->url('/keranjang'))->assertSee($keranjangAwal);
+        $this->get($this->url('/checkout'))->assertSee($keranjangAwal);
+
+        $this->sebagai($this->pemilik, fn () => $this->kopi->update(['tersedia' => false]));
+        $this->assertNotSame($menuAwal, $menu());
+        $this->assertNotSame($keranjangAwal, $keranjang());
+
+        $this->sebagai($this->pemilik, fn () => $this->kopi->update(['tersedia' => true]));
+        $this->assertSame([$menuAwal, $keranjangAwal], [$menu(), $keranjang()]);
+
+        $this->travelTo(now()->setTime(23, 0));
+        $this->assertNotSame($menuAwal, $menu());
+        $this->assertNotSame($keranjangAwal, $keranjang());
+        $this->get($this->url('/keranjang'))->assertSee('Sedang tutup, pesanan belum bisa dikirim.');
+    }
+
     public function test_checkout_wajib_email_dan_keranjang_berisi(): void
     {
         $this->pindai();
