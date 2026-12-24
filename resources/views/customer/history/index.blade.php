@@ -11,7 +11,7 @@
 @endphp
 
 @section('content')
-    <x-customer.app-bar title="Riwayat Transaksi" :back-href="$urlMenu" />
+    <x-customer.app-bar title="Riwayat Transaksi" :back-href="$urlKembali" />
 
     <div x-data class="flex flex-1 flex-col gap-6 px-5 py-6">
         <div class="flex flex-col items-start gap-3">
@@ -76,7 +76,7 @@
         >
             <div class="flex items-center justify-between gap-3">
                 <h2 class="text-h4 text-text-primary">Filter riwayat</h2>
-                <x-action.link :href="url()->current()">Reset</x-action.link>
+                <x-action.link :href="$urlReset">Reset</x-action.link>
             </div>
 
             <fieldset class="flex flex-col gap-3">
@@ -100,6 +100,11 @@
                     @endforeach
                 </div>
             </fieldset>
+
+            {{-- Filter tidak boleh menghilangkan halaman asal. --}}
+            @if ($asal)
+                <input type="hidden" name="asal" value="{{ $asal }}">
+            @endif
 
             <input type="hidden" name="periode" x-bind:value="periode">
             <input type="hidden" name="status" x-bind:value="status">
