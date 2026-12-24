@@ -51,6 +51,22 @@ class MenuStokTest extends PosSyncTestCase
         $this->assertTrue($this->kopiSegar()->stokHabis());
     }
 
+    // Harga diubah di Pawoon saat keranjang sudah terisi: sinkron otomatis menahan pembayaran (KT-126).
+    public function test_harga_baru_dari_pos_terbawa_otomatis_dan_menahan_pesanan(): void
+    {
+        $this->pindai();
+        $this->tambah();
+        $this->pawoon('/products', fn () => Http::response(['data' => [[
+            'id' => 'pos-'.$this->kopi->id_menu, 'name' => 'Kopi Susu', 'price' => 23000, 'sellable' => true,
+        ]], 'meta' => ['count' => 1, 'total' => 1, 'page' => 1, 'per_page' => 25]]));
+
+        SyncProductStockFromPos::dispatchSync((int) $this->toko->id_tenant);
+
+        $this->assertSame(23000, $this->kopiSegar()->harga);
+        $this->bayar()->assertSessionHasErrors('keranjang');
+        $this->actingAs($this->pemilik)->get('/dashboard/menu')->assertSee('menu mengikuti harga baru dari Pawoon: Kopi Susu.');
+    }
+
     public function test_stok_yang_dicatat_membatasi_walau_pos_masih_mengizinkan_dijual(): void
     {
         $this->pawoonBerisiStok(1, tolakSaatHabis: false);
