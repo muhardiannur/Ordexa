@@ -105,7 +105,8 @@
             <input type="hidden" name="status" x-bind:value="status">
         </form>
 
-        <x-slot:footer>
+        {{-- Ditambah jarak atas supaya lega, sama dengan jarak antar bagian di atasnya. --}}
+        <x-slot:footer class="mt-2">
             <x-action.button type="submit" form="form-filter" size="52">Terapkan Filter</x-action.button>
         </x-slot:footer>
     </x-overlay.bottom-sheet>
