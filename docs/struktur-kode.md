@@ -311,7 +311,7 @@ app/Jobs/
 ├── ResendDigitalReceipt.php    # PAY-6, PAY-7: kirim struk pertama, ulangan otomatis, dan permintaan dari C-09
 ├── SyncOrderStatusFromPos.php  # POS-12: per tenant, di-dispatch PollPosTransactions; GET /transactions (konfirmasi tunai, dihapus kasir, selesai)
 ├── LengkapiFotoMenu.php        # MNU-7: foto menu yang tidak selesai diunduh dalam permintaan impor atau Perbarui Produk
-└── SyncProductStockFromPos.php # KT-117: per tenant; GET /products lalu salin stok ke pos_products; dipicu PollProductStock dan sesudah pesanan terkirim atau tunai dikonfirmasi
+└── SyncProductStockFromPos.php # KT-117 dan KT-126: per tenant; GET /products lalu salin stok dan harga ke pos_products, menu terpetakan ikut harga baru (varian dan opsi tambahan tiap 1 menit); dipicu PollProductStock dan sesudah pesanan terkirim atau tunai dikonfirmasi
 
 app/Notifications/
 ├── NewOrderNotification.php              # T-15 "Pesanan baru"

@@ -122,9 +122,9 @@ flowchart TD
 12. Menu hasil impor yang dihapus melepaskan pemetaannya, sehingga produk bisa diimpor lagi.
 13. Daftar di modal **digulir, bukan dipaginasi**. Kotak pilih di header memilih/melepas semua produk yang bisa dipilih pada hasil pencarian dan filter. Pilihan tetap tersimpan saat mencari atau memfilter **[Usulan]**.
 14. **Harga menu terpetakan mengikuti Pawoon** (diputuskan 5 Des 2026):
-    - Berlaku saat pemetaan disimpan (T-06 atau T-14) dan setiap daftar produk disegarkan dari Pawoon (Perbarui Produk, modal impor, ganti outlet). Ordexa tidak sinkron berkala, jadi perubahan harga di Pawoon baru terbawa saat tombol ditekan.
+    - Berlaku saat pemetaan disimpan (T-06 atau T-14) dan setiap daftar produk disegarkan dari Pawoon (Perbarui Produk, modal impor, ganti outlet). Harga juga disinkronkan otomatis selama POS Terhubung (KT-126): harga produk ikut pembacaan stok tiap 15 detik, harga varian dan Opsi Tambahan tiap 1 menit.
     - Menu bervarian: harga = varian termurah, tambahan harga tiap pilihan = selisihnya.
-    - Harga Opsi Tambahan asal Pawoon disamakan saat Perbarui Produk dan saat pemetaan baru. Opsi buatan Owner bebas.
+    - Harga Opsi Tambahan asal Pawoon disamakan saat Perbarui Produk, saat pemetaan baru, dan lewat sinkron otomatis. Opsi buatan Owner bebas.
     - Harga Rp0 di Pawoon tidak disalin; harga lama bertahan dan bisa diubah.
     - Di T-06 harga dan tambahan harga asal Pawoon terkunci. Isian harga hanya tampil redup tanpa keterangan; modal grup opsi memuat "Tambahan harga mengikuti Pawoon.". Pemetaan dilepas: bisa diubah lagi, angka terakhir tetap.
     - Menu yang harganya berubah disebut sekali di banner info T-05 atau T-14: "n menu mengikuti harga baru dari Pawoon: ..." (lebih dari 3 cukup angkanya).
