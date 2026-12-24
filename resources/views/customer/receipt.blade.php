@@ -15,7 +15,7 @@
 @section('title', $judul)
 
 @section('content')
-    <x-customer.app-bar :title="$judul" :back-href="$urlRiwayat" />
+    <x-customer.app-bar :title="$judul" :back-href="$urlKembali" />
 
     <div class="flex flex-col gap-6 px-5 py-6">
         <x-customer.receipt-card :struk="$struk" :logo="$tenant->logo ? asset('storage/'.$tenant->logo) : null" :badge="$badge" :badge-color="$warna" />
@@ -34,7 +34,7 @@
     {{-- Kirim ulang selalu ke email pesanan. --}}
     @if ($struk['lunas'])
         <x-customer.bottom-bar>
-            <form method="POST" action="{{ route('customer.receipt.resend', [$tenant->slug, $order->kode_pesanan]) }}" class="flex">
+            <form method="POST" action="{{ $urlKirimUlang }}" class="flex">
                 @csrf
                 <x-action.button submit-loading variant="secondary" size="52" class="w-full">Kirim Ulang Struk ke Email</x-action.button>
             </form>
