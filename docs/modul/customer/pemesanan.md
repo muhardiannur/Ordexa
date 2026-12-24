@@ -203,6 +203,7 @@ Aturan:
 - Tautan akses: temporary signed URL, berlaku **15 menit** (`URL::temporarySignedRoute('customer.history', now()->addMinutes(15), ['email' => $email])`). PRD Bab 13 masih mencantumkan pertanyaan ini; nilai 15 menit dipakai di aturan dan design system.
 - Riwayat hanya transaksi pada tenant yang sedang dibuka.
 - Tombol kembali di C-09 mengikuti halaman asal: dibuka dari C-07 kembali ke C-07, selain itu ke C-11.
+- Tombol kembali di C-11 begitu juga: dibuka dari ikon riwayat C-07 kembali ke C-07 (termasuk sesudah memfilter atau membuka struk), selain itu ke C-01.
 - Akses lintas perangkat bergantung pada email yang sama.
 - Pesanan Dibatalkan tetap tampil di C-11.
 - Isi struk (PAY-6) dan kirim ulang otomatis (PAY-7): [pembayaran.md](pembayaran.md).
