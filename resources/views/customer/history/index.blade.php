@@ -72,14 +72,15 @@
                     this.sampai = '';
                 },
             }"
-            class="flex flex-col gap-6"
+            class="flex flex-col gap-4"
         >
-            <div class="flex items-center justify-between gap-3">
+            {{-- Judul diberi jarak lebih lega daripada antar isian, sama dengan jarak ke tombol. --}}
+            <div class="mb-4 flex items-center justify-between gap-3">
                 <h2 class="text-h4 text-text-primary">Filter riwayat</h2>
                 <x-action.link :href="$urlReset">Reset</x-action.link>
             </div>
 
-            <fieldset class="flex flex-col gap-3">
+            <fieldset class="flex flex-col gap-4">
                 <legend class="mb-2 text-body-sm-strong text-text-primary">Rentang tanggal</legend>
                 <div class="flex flex-wrap gap-2">
                     @foreach (['' => 'Semua', 'hari_ini' => 'Hari ini', '7' => '7 hari', '30' => '30 hari'] as $nilai => $label)
@@ -110,7 +111,7 @@
             <input type="hidden" name="status" x-bind:value="status">
         </form>
 
-        {{-- Ditambah jarak atas supaya terlihat selega jarak antar bagian di atasnya. --}}
+        {{-- Ditambah jarak atas supaya jarak ke tombol sama dengan jarak di bawah judul. --}}
         <x-slot:footer class="mt-4">
             <x-action.button type="submit" form="form-filter" size="52">Terapkan Filter</x-action.button>
         </x-slot:footer>
