@@ -42,7 +42,7 @@ class ReceiptController extends CustomerController
             // Tombol kembali mengikuti halaman asal: dari C-07 pulang ke C-07, selain itu ke C-11.
             'urlKembali' => $request->query('dari') === 'status'
                 ? route('customer.order.status', [$tenant, $kode])
-                : route('customer.history', $tenant),
+                : route('customer.history', [$tenant] + $this->asalRiwayat($request)),
             'urlKirimUlang' => route('customer.receipt.resend', [$tenant, $kode] + $this->asal($request)),
         ]);
     }
@@ -82,6 +82,6 @@ class ReceiptController extends CustomerController
     /** @return array<string, string> */
     private function asal(Request $request): array
     {
-        return $request->query('dari') === 'status' ? ['dari' => 'status'] : [];
+        return $request->query('dari') === 'status' ? ['dari' => 'status'] : $this->asalRiwayat($request);
     }
 }

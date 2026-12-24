@@ -40,7 +40,7 @@ class OrderStatusController extends CustomerController
                 ? route('customer.pay.qris', [$tenant, $kode]) : null,
             'urlStruk' => $pelacak['lunas'] ? route('customer.receipt', [$tenant, $kode, 'dari' => 'status']) : null,
             'urlMenu' => $pesanan->meja === null ? $this->alamatMenu($request) : route('customer.menu', [$tenant, $pesanan->meja->kode_qr]),
-            'urlRiwayat' => route('customer.history', $tenant),
+            'urlRiwayat' => route('customer.history', [$tenant, 'asal' => $kode]),
         ]);
     }
 

@@ -30,6 +30,15 @@ abstract class CustomerController extends Controller
         return $meja === null ? null : Table::query()->find($meja)?->nomor_meja;
     }
 
+    // Kode pesanan C-07 yang membuka riwayat, dibawa di URL supaya tombol kembali bisa pulang ke sana.
+    /** @return array<string, string> */
+    protected function asalRiwayat(Request $request): array
+    {
+        $kode = $request->query('asal');
+
+        return is_string($kode) && preg_match('/^ODX-\d+$/', $kode) ? ['asal' => $kode] : [];
+    }
+
     // C-01 untuk meja di sesi; bila mejanya hilang, ke alamat tenant (layar "pindai ulang").
     protected function alamatMenu(Request $request): string
     {

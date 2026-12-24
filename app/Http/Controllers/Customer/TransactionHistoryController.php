@@ -63,14 +63,19 @@ class TransactionHistoryController extends CustomerController
             ->with('pembayaran')
             ->latest('waktu_dibuat')->latest('id_pesanan')
             ->get()
-            ->map(fn (Order $p): array => $this->baris($p, $tenant));
+            ->map(fn (Order $p): array => $this->baris($p, $tenant, $this->asalRiwayat($request)));
+
+        $asal = $this->asalRiwayat($request);
 
         return view('customer.history.index', [
             'tenant' => $this->tenant($request),
             'transaksi' => $transaksi,
             'email' => $email,
             'filter' => $filter,
-            'urlMenu' => $this->alamatMenu($request),
+            // Dibuka dari C-07: kembali ke sana, selain itu ke menu.
+            'urlKembali' => $asal === [] ? $this->alamatMenu($request) : route('customer.order.status', [$tenant, $asal['asal']]),
+            'asal' => $asal['asal'] ?? null,
+            'urlReset' => route('customer.history', [$tenant] + $asal),
             'urlAkses' => route('customer.history.access', $tenant),
         ]);
     }
@@ -153,8 +158,11 @@ class TransactionHistoryController extends CustomerController
     }
 
     // Satu baris C-11: badge hanya Lunas atau Dibatalkan.
-    /** @return array<string, mixed> */
-    private function baris(Order $p, string $tenant): array
+    /**
+     * @param  array<string, string>  $asal
+     * @return array<string, mixed>
+     */
+    private function baris(Order $p, string $tenant, array $asal): array
     {
         $bayar = $p->pembayaran->sortByDesc('id_pembayaran');
         $metode = ($bayar->firstWhere('status_pembayaran', PaymentStatus::Dibayar) ?? $bayar->first())?->metode;
@@ -165,7 +173,7 @@ class TransactionHistoryController extends CustomerController
             'total' => $p->total_harga,
             'metode' => $metode === null ? 'QRIS' : StrukPesanan::metode($metode),
             'status' => PelacakPesanan::lunas($p) ? 'lunas' : 'dibatalkan',
-            'url' => route('customer.receipt', [$tenant, $p->kode_pesanan]),
+            'url' => route('customer.receipt', [$tenant, $p->kode_pesanan] + $asal),
         ];
     }
 }
