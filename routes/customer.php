@@ -22,6 +22,9 @@ Route::prefix('{tenant}')
         // C-01, C-02, C-10. Alamat /{tenant} tanpa meja ditangani di bootstrap/app.php.
         Route::get('/meja/{kode_meja}', [MenuController::class, 'show'])->name('menu');
 
+        // C-01: diperiksa berkala supaya harga di layar ikut berubah. Diantrekan per sesi agar tidak menimpa keranjang.
+        Route::get('/menu-versi', [MenuController::class, 'version'])->middleware('throttle:status')->block(10, 10)->name('menu.version');
+
         // C-03 Keranjang
         Route::get('/keranjang', [CartController::class, 'index'])->name('cart');
         Route::middleware('throttle:keranjang')->group(function () {

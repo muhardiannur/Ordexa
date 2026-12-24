@@ -14,6 +14,7 @@ use App\Support\Format;
 use App\Support\JamOperasional;
 use App\Support\PelacakPesanan;
 use App\Support\StatusToko;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
@@ -56,16 +57,37 @@ class MenuController extends CustomerController
         $diKeranjang = collect($isi)->groupBy('id_menu');
         $tutup = JamOperasional::tutupPada($toko->jam_operasional, now());
 
+        $daftar = $this->menu->semua();
+
         return response()->view('customer.menu', [
+            'versiHarga' => $this->versiHarga($daftar),
+            'urlVersi' => route('customer.menu.version', $toko->slug, false),
             'tenant' => $toko,
             'meja' => $meja,
             'logoUrl' => $toko->logo === null ? null : asset('storage/'.$toko->logo),
             'bukaHingga' => $tutup === null ? null : Format::jam($tutup),
-            'kategori' => $this->menu->semua()->map(fn (Menu $m): array => $this->kartu($m, $diKeranjang->get($m->getKey())))->groupBy('kategori'),
+            'kategori' => $daftar->map(fn (Menu $m): array => $this->kartu($m, $diKeranjang->get($m->getKey())))->groupBy('kategori'),
             'keranjang' => $this->keranjang->ringkasan($sesi, $isi),
             'pesananAktif' => $this->pesananAktif($request),
             'urlRiwayat' => route('customer.history', $toko->slug),
         ]);
+    }
+
+    // Penanda harga terkini untuk halaman menu yang sedang terbuka. Pawoon tidak dipanggil dari sini.
+    public function version(): JsonResponse
+    {
+        return response()->json(['versi' => $this->versiHarga($this->menu->semua())])->header('Cache-Control', 'no-store');
+    }
+
+    // Berubah hanya bila harga menu atau tambahan harga pilihan yang tampil berubah.
+    /** @param  Collection<int, Menu>  $daftar */
+    private function versiHarga(Collection $daftar): string
+    {
+        return md5((string) json_encode($daftar->map(fn (Menu $m): array => [
+            $m->getKey(),
+            $m->harga,
+            $m->grupOpsi->flatMap(fn ($g) => $this->menu->opsiDijual($g))->pluck('tambahan_harga', 'id_opsi')->all(),
+        ])->all()));
     }
 
     // Data satu menu untuk baris C-01 dan bottom sheet C-02.
