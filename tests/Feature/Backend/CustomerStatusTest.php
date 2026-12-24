@@ -278,6 +278,22 @@ class CustomerStatusTest extends CustomerTestCase
         $this->post($this->halaman('riwayat', '/struk'))->assertNotFound();
     }
 
+    // Tombol kembali di struk pulang ke halaman asalnya, juga sesudah kirim ulang.
+    public function test_kembali_dari_struk_mengikuti_halaman_asal(): void
+    {
+        Queue::fake();
+        $this->pesan();
+        $this->lunasi();
+        $status = $this->halaman('pesanan');
+        $riwayat = $this->url('/riwayat');
+        $dariStatus = $this->halaman('riwayat', '?dari=status');
+
+        $this->get($status)->assertSee($dariStatus);
+        $this->get($dariStatus)->assertSee('href="'.url($status).'"', false)->assertDontSee('href="'.url($riwayat).'"', false);
+        $this->get($this->halaman('riwayat'))->assertSee('href="'.url($riwayat).'"', false);
+        $this->post($this->halaman('riwayat', '/struk?dari=status'))->assertRedirect($dariStatus);
+    }
+
     public function test_tautan_struk_di_email_dan_catatan_tidak_jadi_tautan(): void
     {
         Mail::fake();
