@@ -38,7 +38,7 @@ class OrderStatusController extends CustomerController
             // Tombol per state: bayar lagi, lihat struk, atau pesan lagi di meja yang sama.
             'urlBayar' => $pesanan->status_pesanan === OrderStatus::MenungguPembayaran
                 ? route('customer.pay.qris', [$tenant, $kode]) : null,
-            'urlStruk' => $pelacak['lunas'] ? route('customer.receipt', [$tenant, $kode]) : null,
+            'urlStruk' => $pelacak['lunas'] ? route('customer.receipt', [$tenant, $kode, 'dari' => 'status']) : null,
             'urlMenu' => $pesanan->meja === null ? $this->alamatMenu($request) : route('customer.menu', [$tenant, $pesanan->meja->kode_qr]),
             'urlRiwayat' => route('customer.history', $tenant),
         ]);

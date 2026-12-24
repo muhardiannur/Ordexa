@@ -39,7 +39,11 @@ class ReceiptController extends CustomerController
             'order' => $pesanan,
             'struk' => StrukPesanan::data($pesanan, $this->tenant($request)),
             'statusStruk' => $pesanan->status_struk->value,
-            'urlRiwayat' => route('customer.history', $tenant),
+            // Tombol kembali mengikuti halaman asal: dari C-07 pulang ke C-07, selain itu ke C-11.
+            'urlKembali' => $request->query('dari') === 'status'
+                ? route('customer.order.status', [$tenant, $kode])
+                : route('customer.history', $tenant),
+            'urlKirimUlang' => route('customer.receipt.resend', [$tenant, $kode] + $this->asal($request)),
         ]);
     }
 
@@ -47,7 +51,7 @@ class ReceiptController extends CustomerController
     public function resend(Request $request, string $tenant, string $kode): RedirectResponse
     {
         $pesanan = AksesPesanan::cari($request, $kode);
-        $kembali = redirect()->route('customer.receipt', [$tenant, $kode]);
+        $kembali = redirect()->route('customer.receipt', [$tenant, $kode] + $this->asal($request));
 
         if (! PelacakPesanan::lunas($pesanan)) {
             return $kembali;
@@ -72,5 +76,12 @@ class ReceiptController extends CustomerController
         }
 
         return $kembali->with('toast', ['variant' => 'success', 'message' => 'Struk dikirim ulang ke email kamu']);
+    }
+
+    // Penanda asal dibawa terus supaya tombol kembali tetap benar sesudah kirim ulang.
+    /** @return array<string, string> */
+    private function asal(Request $request): array
+    {
+        return $request->query('dari') === 'status' ? ['dari' => 'status'] : [];
     }
 }
