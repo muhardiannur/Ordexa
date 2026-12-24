@@ -25,7 +25,7 @@ final class PemberitahuanHarga
         }
     }
 
-    // Banner info sekali tampil, atau kosong bila tidak ada perubahan.
+    // Banner peringatan sekali tampil, atau kosong bila tidak ada perubahan.
     /** @return array{jenis: string, message: string}|null */
     public static function banner(): ?array
     {
@@ -38,7 +38,7 @@ final class PemberitahuanHarga
         $sebut = count($nama) <= self::SEBUT_NAMA ? ': '.implode(', ', $nama) : '';
 
         // teks sendiri: tidak ada di Figma sebelumnya
-        return ['jenis' => 'info', 'message' => Format::angka(count($nama))." menu mengikuti harga baru dari Pawoon{$sebut}."];
+        return ['jenis' => 'warning', 'message' => Format::angka(count($nama))." menu mengikuti harga baru dari Pawoon{$sebut}."];
     }
 
     // Satu daftar untuk tiap tenant aktif.
