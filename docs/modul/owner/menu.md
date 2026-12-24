@@ -127,7 +127,7 @@ flowchart TD
     - Harga Opsi Tambahan asal Pawoon disamakan saat Perbarui Produk, saat pemetaan baru, dan lewat sinkron otomatis. Opsi buatan Owner bebas.
     - Harga Rp0 di Pawoon tidak disalin; harga lama bertahan dan bisa diubah.
     - Di T-06 harga dan tambahan harga asal Pawoon terkunci. Isian harga hanya tampil redup tanpa keterangan; modal grup opsi memuat "Tambahan harga mengikuti Pawoon.". Pemetaan dilepas: bisa diubah lagi, angka terakhir tetap.
-    - Menu yang harganya berubah disebut sekali di banner info T-05 atau T-14: "n menu mengikuti harga baru dari Pawoon: ..." (lebih dari 3 cukup angkanya).
+    - Menu yang harganya berubah disebut sekali di banner peringatan T-05 atau T-14: "n menu mengikuti harga baru dari Pawoon: ..." (lebih dari 3 cukup angkanya).
     - Pemetaan baru juga langsung mengisi foto, deskripsi, dan Opsi Tambahan yang masih kosong. Di T-06, bila pratinjaunya sudah tampil lengkap (5.1), deskripsi dan opsi mengikuti isian form; hanya foto yang dilengkapi.
 
 ---
