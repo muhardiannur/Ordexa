@@ -6,9 +6,9 @@
 @section('content')
     <x-customer.app-bar title="Keranjang" :back-href="$urlMenu" />
 
-    @if ($errors->has('keranjang'))
+    @if ($errors->has('keranjang') || ($kendala && $items !== []))
         <div class="px-5 pt-4">
-            <x-feedback.alert color="error" :title="$errors->first('keranjang')" />
+            <x-feedback.alert color="error" :title="$errors->first('keranjang') ?: $kendala" />
         </div>
     @endif
 
@@ -20,6 +20,14 @@
             </x-slot:action>
         </x-feedback.empty-state>
     @else
+        {{-- Diperiksa berkala; bila isi keranjang berubah halaman dimuat ulang dan pelanggan diberi tahu. --}}
+        <div x-data="pantau({ url: @js($urlVersi), versi: @js($versi) })" x-on:submit.window="hentikan()" x-on:pageshow.window="lanjutkan()">
+            {{-- teks sendiri: tidak ada di Figma --}}
+            <div x-show="diperbarui" x-cloak class="px-5 pt-4">
+                <x-feedback.alert color="warning" title="Pesananmu baru saja diperbarui. Cek lagi harga dan ketersediaannya." />
+            </div>
+        </div>
+
         <div class="px-5 pt-5 pb-1">
             <x-customer.table-info :table="$namaMeja" :tenant="$tenant->nama_usaha" />
         </div>
@@ -70,8 +78,8 @@
         </div>
 
         <x-customer.bottom-bar variant="keranjang" :count="$ringkasan['jumlah_item']" :total="$ringkasan['total']">
-            {{-- Item bermasalah harus dihapus dulu sebelum bisa lanjut. --}}
-            <x-action.button :href="route('customer.checkout', $tenant->slug)" :size="52" :disabled="array_filter(array_column($items, 'galat')) !== []" class="w-49 min-w-0 px-2! text-center whitespace-normal!">Lanjut ke Pembayaran</x-action.button>
+            {{-- Item bermasalah harus dihapus dulu, dan toko harus menerima pesanan. --}}
+            <x-action.button :href="route('customer.checkout', $tenant->slug)" :size="52" :disabled="$kendala !== null || array_filter(array_column($items, 'galat')) !== []" class="w-49 min-w-0 px-2! text-center whitespace-normal!">Lanjut ke Pembayaran</x-action.button>
         </x-customer.bottom-bar>
     @endif
 @endsection

@@ -49,6 +49,65 @@ document.addEventListener('input', (e) => {
     tunda = setTimeout(() => cariLangsung(e.target.form), 300);
 });
 
+// Halaman Customer: sidik isi diperiksa tiap 5 detik, dimuat ulang hanya bila berubah (KT-126).
+Alpine.data('pantau', ({ url, versi }) => ({
+    pengatur: null,
+    berhenti: false,
+    diperbarui: false,
+
+    init() {
+        // Penanda sekali pakai sesudah muat ulang otomatis, untuk pemberitahuan di keranjang dan checkout.
+        this.diperbarui = sessionStorage.getItem('ordexa.diperbarui') === window.location.pathname;
+        sessionStorage.removeItem('ordexa.diperbarui');
+        this.tunggu();
+    },
+
+    // Selama form dikirim, halaman tidak boleh dimuat ulang.
+    hentikan() {
+        this.berhenti = true;
+        clearTimeout(this.pengatur);
+    },
+
+    // Dilanjutkan bila halaman dibuka lagi lewat tombol kembali.
+    lanjutkan() {
+        if (! this.berhenti) return;
+        this.berhenti = false;
+        this.tunggu();
+    },
+
+    // Ditunda selama lembar terbuka atau pelanggan sedang mengetik.
+    sibuk() {
+        return document.querySelector('dialog[open]') !== null
+            || document.activeElement?.matches('input:not([type=radio]):not([type=checkbox]), textarea, select');
+    },
+
+    tunggu() {
+        this.pengatur = setTimeout(async () => {
+            try {
+                if (! document.hidden) {
+                    // Ditandai sebagai permintaan latar supaya tidak dianggap halaman sebelumnya.
+                    const balasan = await fetch(url, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+                    const berubah = balasan.ok && (await balasan.json()).versi !== versi;
+
+                    if (this.berhenti) return;
+
+                    if (berubah && ! this.sibuk()) {
+                        sessionStorage.setItem('ordexa.diperbarui', window.location.pathname);
+                        window.dispatchEvent(new CustomEvent('sebelum-muat-ulang'));
+
+                        return window.location.reload();
+                    }
+                }
+            } catch {}
+            if (! this.berhenti) this.tunggu();
+        }, 5000);
+    },
+
+    destroy() {
+        clearTimeout(this.pengatur);
+    },
+}));
+
 window.Alpine = Alpine;
 
 Alpine.start();

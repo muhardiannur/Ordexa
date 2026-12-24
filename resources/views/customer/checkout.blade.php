@@ -18,6 +18,14 @@
 
     <x-customer.app-bar title="Checkout" :back-href="route('customer.cart', $tenant->slug)" />
 
+    {{-- Diperiksa berkala; bila isi keranjang berubah halaman dimuat ulang dan pelanggan diberi tahu. --}}
+    <div x-data="pantau({ url: @js($urlVersi), versi: @js($versi) })" x-on:submit.window="hentikan()" x-on:pageshow.window="lanjutkan()">
+        {{-- teks sendiri: tidak ada di Figma --}}
+        <div x-show="diperbarui" x-cloak class="px-5 pt-4">
+            <x-feedback.alert color="warning" title="Pesananmu baru saja diperbarui. Cek lagi harga dan ketersediaannya." />
+        </div>
+    </div>
+
     {{-- Tombol Bayar aktif hanya bila format email benar dan metode sudah dipilih. --}}
     <form
         method="POST"
@@ -26,10 +34,26 @@
             email: @js((string) $emailAwal),
             metode: @js((string) $metodeAwal),
             disentuh: false,
+            kunci: 'ordexa.isian.' + window.location.pathname,
+
+            // Isian dipulihkan sesudah halaman dimuat ulang karena harga atau ketersediaan berubah.
+            init() {
+                const simpan = JSON.parse(sessionStorage.getItem(this.kunci));
+                sessionStorage.removeItem(this.kunci);
+                if (! simpan) return;
+                this.email = simpan.email;
+                this.metode = simpan.metode;
+            },
+
+            ingat() {
+                sessionStorage.setItem(this.kunci, JSON.stringify({ email: this.email, metode: this.metode }));
+            },
+
             get emailSah() {
                 return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(this.email.trim());
             },
         }"
+        x-on:sebelum-muat-ulang.window="ingat()"
         class="flex flex-1 flex-col"
     >
         @csrf

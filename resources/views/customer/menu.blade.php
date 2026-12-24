@@ -14,12 +14,9 @@
         x-data="{
             aktif: -1,
             kunci: 'ordexa.menu.' + window.location.pathname,
-            pengatur: null,
 
             // Pulihkan keadaan sebelum halaman dimuat ulang oleh tambah atau ubah item.
             init() {
-                this.tunggu();
-
                 const simpan = JSON.parse(sessionStorage.getItem(this.kunci));
                 sessionStorage.removeItem(this.kunci);
                 if (! simpan) return;
@@ -27,33 +24,9 @@
                 this.$nextTick(() => window.scrollTo(0, simpan.gulir));
             },
 
-            // Harga diperiksa tiap 5 detik; halaman dimuat ulang hanya bila berubah dan tidak ada lembar yang terbuka.
-            tunggu() {
-                this.pengatur = setTimeout(async () => {
-                    try {
-                        if (! document.hidden) {
-                            // Ditandai sebagai permintaan latar supaya tidak dianggap halaman sebelumnya.
-                            const balasan = await fetch(@js($urlVersi), { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
-                            const berubah = balasan.ok && (await balasan.json()).versi !== @js($versiHarga);
-
-                            if (berubah && ! this.$root.querySelector('dialog[open]')) {
-                                this.ingat();
-
-                                return window.location.reload();
-                            }
-                        }
-                    } catch {}
-                    this.tunggu();
-                }, 5000);
-            },
-
             // Kategori dan posisi gulir disimpan sebelum halaman dimuat ulang.
             ingat() {
                 sessionStorage.setItem(this.kunci, JSON.stringify({ aktif: this.aktif, gulir: window.scrollY }));
-            },
-
-            destroy() {
-                clearTimeout(this.pengatur);
             },
 
             // -1 berarti Semua; daftar dimulai lagi dari atas.
@@ -62,9 +35,13 @@
                 window.scrollTo(0, 0);
             },
         }"
-        x-on:submit="clearTimeout(pengatur); ingat()"
+        x-on:submit="ingat()"
+        x-on:sebelum-muat-ulang.window="ingat()"
         class="flex flex-1 flex-col"
     >
+        {{-- Harga, menu habis, dan toko tutup diikuti tanpa refresh. --}}
+        <div x-data="pantau({ url: @js($urlVersi), versi: @js($versi) })" x-on:submit.window="hentikan()" x-on:pageshow.window="lanjutkan()"></div>
+
         <x-customer.header :name="$tenant->nama_usaha" :info="$info" :logo="$logoUrl" :history-url="$urlRiwayat">
             {{-- B-09 pesanan yang masih berjalan, termasuk saat memesan susulan. --}}
             @if ($pesananAktif !== [])
