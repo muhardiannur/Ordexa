@@ -2,9 +2,11 @@
 
 namespace App\Support;
 
+use Illuminate\Support\Facades\Cache;
+
 /**
  * Menampung nama menu yang harganya berubah mengikuti Pawoon sampai T-05 atau T-14 dibuka.
- * Disimpan di sesi karena pembaruan juga terjadi lewat permintaan latar modal impor.
+ * Disimpan di cache per tenant karena harga juga berubah lewat job latar, yang tidak punya sesi.
  */
 final class PemberitahuanHarga
 {
@@ -12,12 +14,14 @@ final class PemberitahuanHarga
 
     private const SEBUT_NAMA = 3;
 
+    private const SIMPAN_HARI = 7;
+
     // Tambahkan ke daftar yang belum ditampilkan.
     /** @param  list<string>  $nama */
     public static function catat(array $nama): void
     {
         if ($nama !== []) {
-            session()->put(self::KUNCI, array_values(array_unique([...(array) session()->get(self::KUNCI, []), ...$nama])));
+            Cache::put(self::kunci(), array_values(array_unique([...(array) Cache::get(self::kunci(), []), ...$nama])), now()->addDays(self::SIMPAN_HARI));
         }
     }
 
@@ -25,7 +29,7 @@ final class PemberitahuanHarga
     /** @return array{jenis: string, message: string}|null */
     public static function banner(): ?array
     {
-        $nama = (array) session()->pull(self::KUNCI, []);
+        $nama = (array) Cache::pull(self::kunci(), []);
 
         if ($nama === []) {
             return null;
@@ -35,5 +39,11 @@ final class PemberitahuanHarga
 
         // teks sendiri: tidak ada di Figma sebelumnya
         return ['jenis' => 'info', 'message' => Format::angka(count($nama))." menu mengikuti harga baru dari Pawoon{$sebut}."];
+    }
+
+    // Satu daftar untuk tiap tenant aktif.
+    private static function kunci(): string
+    {
+        return self::KUNCI.':'.app(TenantContext::class)->id();
     }
 }
