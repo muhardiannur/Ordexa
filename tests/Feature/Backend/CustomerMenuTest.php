@@ -173,6 +173,19 @@ class CustomerMenuTest extends CustomerTestCase
         $this->assertSame(23000, $this->pesananTerakhir()->total_harga);
     }
 
+    // Halaman menu yang terbuka tahu harga berubah lewat penanda ini (KT-126).
+    public function test_penanda_harga_menu_berubah_hanya_saat_harga_berubah(): void
+    {
+        $this->pindai()->assertSee('menu-versi');
+        $versi = fn (): string => $this->getJson($this->url('/menu-versi'))->assertOk()->json('versi');
+
+        $awal = $versi();
+        $this->assertSame($awal, $versi());
+
+        $this->sebagai($this->pemilik, fn () => $this->kopi->update(['harga' => 23000]));
+        $this->assertNotSame($awal, $versi());
+    }
+
     public function test_checkout_wajib_email_dan_keranjang_berisi(): void
     {
         $this->pindai();
