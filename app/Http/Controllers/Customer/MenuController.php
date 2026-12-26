@@ -60,9 +60,10 @@ class MenuController extends CustomerController
         $tutup = JamOperasional::tutupPada($toko->jam_operasional, now());
 
         $daftar = $this->menu->semua();
+        $pesananAktif = $this->pesananAktif($request);
 
         return response()->view('customer.menu', [
-            'versi' => $this->penanda->menu($toko, $daftar),
+            'versi' => $this->versiMenu($request, $daftar, $pesananAktif),
             'urlVersi' => route('customer.menu.version', $toko->slug, false),
             'tenant' => $toko,
             'meja' => $meja,
@@ -70,7 +71,7 @@ class MenuController extends CustomerController
             'bukaHingga' => $tutup === null ? null : Format::jam($tutup),
             'kategori' => $daftar->map(fn (Menu $m): array => $this->kartu($m, $diKeranjang->get($m->getKey())))->groupBy('kategori'),
             'keranjang' => $this->keranjang->ringkasan($sesi, $isi),
-            'pesananAktif' => $this->pesananAktif($request),
+            'pesananAktif' => $pesananAktif,
             'urlRiwayat' => route('customer.history', $toko->slug),
         ]);
     }
@@ -81,9 +82,21 @@ class MenuController extends CustomerController
         $toko = $this->tenant($request);
         $versi = $request->query('untuk') === 'keranjang'
             ? $this->penanda->keranjang($toko, $this->keranjang->isi($this->sesi($request)))
-            : $this->penanda->menu($toko, $this->menu->semua());
+            : $this->versiMenu($request, $this->menu->semua(), $this->pesananAktif($request));
 
         return response()->json(['versi' => $versi])->header('Cache-Control', 'no-store');
+    }
+
+    // Sidik C-01: isi menu ditambah status pesanan di banner B-09. Waktu "sekian menit lalu" sengaja tidak ikut.
+    /**
+     * @param  Collection<int, Menu>  $daftar
+     * @param  list<array<string, mixed>>  $pesananAktif
+     */
+    private function versiMenu(Request $request, Collection $daftar, array $pesananAktif): string
+    {
+        $status = array_map(fn (array $p): array => [$p['kode'], $p['label'], $p['warna']], $pesananAktif);
+
+        return md5($this->penanda->menu($this->tenant($request), $daftar).json_encode($status));
     }
 
     // Data satu menu untuk baris C-01 dan bottom sheet C-02.
