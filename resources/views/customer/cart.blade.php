@@ -14,7 +14,7 @@
 
     @if ($items === [])
         {{-- teks sendiri: tidak ada di Figma --}}
-        <x-feedback.empty-state icon="shopping-bag" title="Keranjang masih kosong" description="Pilih menu dulu, lalu kembali ke sini.">
+        <x-feedback.empty-state class="flex-1 justify-center" icon="shopping-bag" title="Keranjang masih kosong" description="Pilih menu dulu, lalu kembali ke sini.">
             <x-slot:action>
                 <x-action.button :href="$urlMenu" :size="44">Kembali ke Menu</x-action.button>
             </x-slot:action>
