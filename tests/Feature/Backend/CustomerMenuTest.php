@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Backend;
 
+use App\Enums\OrderStatus;
 use App\Models\MenuOption;
 use App\Models\MenuOptionGroup;
 use App\Models\PosIntegration;
@@ -210,6 +211,26 @@ class CustomerMenuTest extends CustomerTestCase
         $this->assertNotSame($menuAwal, $menu());
         $this->assertNotSame($keranjangAwal, $keranjang());
         $this->get($this->url('/keranjang'))->assertSee('Sedang tutup, pesanan belum bisa dikirim.');
+    }
+
+    // Kotak status pesanan di C-01 ikut memicu muat ulang saat statusnya berganti, bukan karena waktu berjalan.
+    public function test_penanda_menu_berubah_saat_status_pesanan_berganti(): void
+    {
+        $this->freezeTime();
+        $this->pindai();
+        $versi = fn (): string => $this->getJson($this->url('/menu-versi'))->json('versi');
+        $kosong = $versi();
+
+        $this->tambah();
+        $this->bayar('tunai');
+        $menunggu = $versi();
+        $this->assertNotSame($kosong, $menunggu);
+
+        $this->travel(2)->minutes();
+        $this->assertSame($menunggu, $versi());
+
+        $this->sebagai($this->pemilik, fn () => $this->pesananTerakhir()->update(['status_pesanan' => OrderStatus::Selesai]));
+        $this->assertNotSame($menunggu, $versi());
     }
 
     public function test_checkout_wajib_email_dan_keranjang_berisi(): void
