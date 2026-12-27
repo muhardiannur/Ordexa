@@ -64,9 +64,11 @@
         </div>
 
         {{-- Email untuk struk digital. --}}
-        <div class="flex flex-col gap-3 border-t-8 border-bg-background px-5 py-6">
-            <label for="email" class="text-body-sm-strong text-text-primary">Email untuk struk digital</label>
-            <p class="text-caption text-text-muted">Struk dan tautan riwayat transaksi dikirim ke email ini.</p>
+        <div class="flex flex-col gap-2 border-t-8 border-bg-background px-5 py-6">
+            <div class="flex flex-col gap-1">
+                <label for="email" class="text-body-sm-strong text-text-primary">Email untuk struk digital</label>
+                <p class="text-caption text-text-muted">Struk dan tautan riwayat transaksi dikirim ke email ini.</p>
+            </div>
             <x-form.input
                 name="email"
                 type="email"
@@ -84,7 +86,7 @@
 
         {{-- Metode pembayaran. --}}
         <fieldset class="flex flex-col gap-3 border-t-8 border-bg-background px-5 py-6">
-            <legend class="float-left mb-4 w-full text-body-sm-strong text-text-primary">Metode pembayaran</legend>
+            <legend class="float-left w-full text-body-sm-strong text-text-primary">Metode pembayaran</legend>
             <x-customer.payment-method-option value="qris" icon="scan-qr-code" title="QRIS" description="Bayar digital instan via aplikasi e-wallet / m-banking apa saja" :checked="$metodeAwal === 'qris'" x-model="metode" />
             <x-customer.payment-method-option value="tunai" icon="banknote" title="Bayar di Kasir" description="Bayar tunai ke kasir setelah pesanan dibuat" :checked="$metodeAwal === 'tunai'" x-model="metode" />
             @error('metode')
